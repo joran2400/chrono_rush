@@ -52,6 +52,8 @@ export interface SkipStatus {
   allowed: boolean;
   cost: number;
   remaining: number;
+  /** True when the next skip is a free one (reward: ad, cosmetic...). */
+  free: boolean;
   reason?: 'noSkipsLeft' | 'notEnoughTime' | 'notPlaying';
 }
 
@@ -84,6 +86,7 @@ export class GameSession {
   private fails = 0;
   private skipsUsed = 0;
   private continuesUsed = 0;
+  private freeSkips = 0;
   private started = false;
 
   constructor(
@@ -182,15 +185,32 @@ export class GameSession {
   }
 
   skipStatus(): SkipStatus {
+    if (this.freeSkips > 0) {
+      const ok = this.phase === 'playing';
+      return {
+        allowed: ok,
+        cost: 0,
+        remaining: this.freeSkips,
+        free: true,
+        reason: ok ? undefined : 'notPlaying',
+      };
+    }
     const cost = skipCost(this.cfg, this.tierValue, this.skipsUsed);
     const remaining = Math.max(0, this.cfg.skip.maxPerRun - this.skipsUsed);
-    if (this.phase !== 'playing') return { allowed: false, cost, remaining, reason: 'notPlaying' };
-    if (remaining <= 0) return { allowed: false, cost, remaining, reason: 'noSkipsLeft' };
+    const base = { cost, remaining, free: false };
+    if (this.phase !== 'playing') return { ...base, allowed: false, reason: 'notPlaying' };
+    if (remaining <= 0) return { ...base, allowed: false, reason: 'noSkipsLeft' };
     // Strictly greater: a skip can never kill the player.
-    if (this.chrono.remaining <= cost) {
-      return { allowed: false, cost, remaining, reason: 'notEnoughTime' };
-    }
-    return { allowed: true, cost, remaining };
+    if (this.chrono.remaining <= cost) return { ...base, allowed: false, reason: 'notEnoughTime' };
+    return { ...base, allowed: true };
+  }
+
+  /**
+   * Grants a free skip (future rewards: rewarded ad, cosmetic perk...). Free
+   * skips cost no time and do not use the per-run quota.
+   */
+  grantFreeSkip(count = 1): void {
+    this.freeSkips += count;
   }
 
   /** Pays time to swap the current game for another one. Tier unchanged. */
@@ -198,7 +218,8 @@ export class GameSession {
     const status = this.skipStatus();
     if (!status.allowed) return null;
     this.record('skip');
-    this.skipsUsed++;
+    if (status.free) this.freeSkips--;
+    else this.skipsUsed++;
     this.chrono.subtract(status.cost);
     this.emit({ type: 'time', delta: -status.cost, reason: 'skip' });
     return this.newRound(this.selector.next([this.current.gameId]));

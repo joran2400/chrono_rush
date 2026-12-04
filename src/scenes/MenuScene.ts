@@ -3,7 +3,7 @@ import { formatTime, t } from '../core/i18n';
 import { services } from '../services';
 import { computeLayout, createRoot } from '../ui/layout';
 import { COLORS } from '../ui/theme';
-import { backdrop, Button, label } from '../ui/widgets';
+import { ambientShapes, backdrop, Button, label } from '../ui/widgets';
 
 export class MenuScene extends Phaser.Scene {
   constructor() {
@@ -15,6 +15,7 @@ export class MenuScene extends Phaser.Scene {
     const { vw, vh } = layout;
     const root = createRoot(this, layout);
     backdrop(this, root, vw, vh);
+    ambientShapes(this, root, vw, vh);
 
     const title = label(this, vw / 2, vh * 0.2, 'CHRONO\nRUSH', 120, COLORS.cyan);
     title.setLineSpacing(-20);

@@ -5,7 +5,7 @@ import { services } from '../services';
 import { lifecycle } from '../services/lifecycle';
 import { computeLayout, createRoot } from '../ui/layout';
 import { COLORS } from '../ui/theme';
-import { backdrop, Button, label } from '../ui/widgets';
+import { ambientShapes, backdrop, Button, confetti, label } from '../ui/widgets';
 
 export class GameOverScene extends Phaser.Scene {
   constructor() {
@@ -18,6 +18,7 @@ export class GameOverScene extends Phaser.Scene {
     const { vw, vh } = layout;
     const root = createRoot(this, layout);
     backdrop(this, root, vw, vh);
+    ambientShapes(this, root, vw, vh);
 
     root.add(label(this, vw / 2, vh * 0.12, t('over.title'), 72, COLORS.magenta));
     root.add(label(this, vw / 2, vh * 0.22, t('over.survived'), 34, COLORS.dim, false));
@@ -65,6 +66,8 @@ export class GameOverScene extends Phaser.Scene {
         `${t('over.rank', { n: res.rank })}   ·   ${t('over.best', { time: formatTime(res.best) })}`,
       );
       if (res.isBest) {
+        confetti(this, root, vw, vh);
+        services.audio.play('continue');
         newBest.setText(t('over.newBest')).setVisible(true).setScale(0.3);
         this.tweens.add({ targets: newBest, scale: 1, duration: 450, ease: 'Back.easeOut' });
         this.tweens.add({

@@ -173,4 +173,17 @@ describe('skips', () => {
     expect(s.skip()).toBeNull();
     expect(s.phase).toBe('playing');
   });
+
+  it('free skips (future reward) cost nothing and do not use the quota', () => {
+    const { s } = newSession();
+    s.grantFreeSkip();
+    const before = s.chrono.remaining;
+    const st = s.skipStatus();
+    expect(st).toMatchObject({ allowed: true, cost: 0, free: true });
+    expect(s.skip()).not.toBeNull();
+    expect(s.chrono.remaining).toBe(before);
+    const after = s.skipStatus();
+    expect(after.free).toBe(false);
+    expect(after.remaining).toBe(cfg.skip.maxPerRun);
+  });
 });

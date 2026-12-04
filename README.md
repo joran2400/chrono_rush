@@ -164,6 +164,46 @@ respectent les cibles, avec des contraintes de design (gain et pénalité qui
 `npm run calibrate -- --write` enregistre le résultat dans `balance.json`.
 À relancer après l'ajout de plusieurs mini-jeux, puis vérifier avec `npm run simulate`.
 
+## Services, monétisation, audio
+
+Tous les services sont derrière une interface (`src/services/`), choisis dans
+`src/services/index.ts` :
+
+| Service               | v1                                                                                         | Prêt pour                                   |
+| --------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------- |
+| `StorageService`      | Capacitor Preferences (localStorage sur le web)                                            | —                                           |
+| `LeaderboardService`  | `LocalLeaderboard` (global, du jour ; pures / assistées)                                   | Game Center, Google Play Games, backend     |
+| `MonetizationService` | `MockMonetization`                                                                         | `AdMobRevenueCatMonetization` (implémentée) |
+| `AnalyticsService`    | `LocalAnalytics` (mémoire + console en dev)                                                | Firebase, GameAnalytics…                    |
+| `AudioService`        | WebAudio, 100 % synthétisé (bruitages + musique procédurale dont le tempo suit la tension) | —                                           |
+| `HapticsService`      | `@capacitor/haptics` (respecte le réglage Vibrations)                                      | —                                           |
+
+### Brancher les vraies pubs et achats
+
+1. Copier `.env.example` en `.env`, mettre `VITE_MONETIZATION=live`.
+2. **AdMob** : créer l'app et un bloc « récompensé » par plateforme, renseigner
+   `VITE_ADMOB_REWARDED_ANDROID` / `_IOS` (par défaut : blocs de test publics de
+   Google). Ajouter l'ID d'application AdMob :
+   - Android : `android/app/src/main/AndroidManifest.xml`, dans `<application>` :
+     `<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-xxx~yyy"/>`
+   - iOS : `ios/App/App/Info.plist` : clé `GADApplicationIdentifier`, plus
+     `NSUserTrackingUsageDescription` (texte de la demande ATT).
+     Garder `VITE_ADMOB_TESTING=true` jusqu'à la mise en production.
+3. **RevenueCat** : créer les produits consommables `chrono_continue` (et le
+   non-consommable `chrono_remove_ads`, prévu) dans App Store Connect et Google
+   Play, les importer dans RevenueCat, renseigner `VITE_REVENUECAT_APPLE_KEY` /
+   `_GOOGLE_KEY` (clés SDK publiques).
+4. `npm run cap:sync`. Le consentement RGPD (formulaire UMP de Google) et la
+   demande ATT d'iOS sont gérés au démarrage.
+
+Sur le web et sans `.env`, le mock est utilisé : pub simulée (~1 s), achat
+toujours réussi. Une continuation est limitée à 2 par partie ; une partie
+continuée est marquée « assistée » dans le classement.
+
+Prévu dans l'architecture (non activé en v1) : passe gratuite en récompense
+(`GameSession.grantFreeSkip()`, placement de pub `freeSkip`), suppression des
+pubs (`chrono_remove_ads`), cosmétiques, passe de saison, mini-jeux premium.
+
 ## Décisions mineures
 
 - Port de dev **5199** (le 5173 est déjà utilisé par un autre projet sur cette machine).

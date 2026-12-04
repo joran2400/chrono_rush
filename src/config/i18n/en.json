@@ -72,5 +72,6 @@
   "sandbox.replay": "RETRY",
   "sandbox.list": "LIST",
   "sandbox.level": "level {n}/5",
-  "sandbox.page": "Page {p}/{n}"
+  "sandbox.page": "Page {p}/{n}",
+  "game.skipFree": "SKIP  (free)"
 }

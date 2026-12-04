@@ -9,6 +9,7 @@ import { lifecycle } from '../services/lifecycle';
 import { PRODUCTS } from '../services/MonetizationService';
 import { computeLayout, createRoot, type Layout } from '../ui/layout';
 import { MiniGameHost } from '../ui/MiniGameHost';
+import { fx } from '../services/fx';
 import { COLORS, css } from '../ui/theme';
 import { backdrop, Button, label } from '../ui/widgets';
 
@@ -43,6 +44,8 @@ export class GameScene extends Phaser.Scene {
   private overlay: Phaser.GameObjects.Container | null = null;
   private dangerGlow!: Phaser.GameObjects.Graphics;
   private areaTop = HUD_H;
+  private flash!: Phaser.GameObjects.Graphics;
+  private lastTickSecond = -1;
   private areaBottom = 0;
 
   constructor() {
@@ -68,7 +71,15 @@ export class GameScene extends Phaser.Scene {
       vw,
       this.areaBottom - this.areaTop,
       Math.max(1, Math.ceil(this.layout.s)),
+      fx,
     );
+    // Full-area flash for success / failure feedback.
+    this.flash = this.add.graphics();
+    this.flash.fillStyle(0xffffff, 1);
+    this.flash.fillRect(0, this.areaTop, vw, this.areaBottom - this.areaTop);
+    this.flash.setAlpha(0);
+    this.root.add(this.flash);
+    this.lastTickSecond = -1;
 
     this.buildHud();
     this.buildIntro();
@@ -93,8 +104,10 @@ export class GameScene extends Phaser.Scene {
       off();
       offPause();
       offBack();
+      services.audio.stopMusic();
       this.host.destroy();
     });
+    services.audio.startMusic();
     const first = this.session.start();
     this.beginRound(first);
 
@@ -189,7 +202,7 @@ export class GameScene extends Phaser.Scene {
 
     const skip = this.session.skipStatus();
     const canNow = skip.allowed && (this.phase === 'play' || this.phase === 'intro');
-    this.skipButton.setLabel(t('game.skip', { cost: skip.cost }));
+    this.skipButton.setLabel(skip.free ? t('game.skipFree') : t('game.skip', { cost: skip.cost }));
     this.skipButton.setEnabled(canNow);
     this.skipInfo.setText(
       skip.remaining > 0 ? t('game.skipsLeft', { n: skip.remaining }) : t('game.noSkips'),
@@ -232,9 +245,22 @@ export class GameScene extends Phaser.Scene {
         break;
       case 'time':
         this.floatDelta(e.delta);
+        if (e.reason === 'success') this.flashArea(COLORS.green, 0.18);
+        if (e.reason === 'fail') this.flashArea(COLORS.red, 0.25);
+        if (e.reason === 'skip') {
+          services.audio.play('skip');
+          services.haptics.impact('medium');
+        }
+        if (e.reason === 'continue') {
+          services.audio.play('continue');
+          services.audio.startMusic();
+        }
         break;
       case 'timeUp':
         this.phase = 'timeUp';
+        services.audio.stopMusic();
+        services.audio.play('timeUp');
+        services.haptics.warning();
         this.openTimeUp();
         break;
       case 'over':
@@ -256,6 +282,11 @@ export class GameScene extends Phaser.Scene {
     const retry = round.attempt > 1;
     this.introTitle.setText(def.instruction[lang]);
     this.introSub.setText(retry ? t('game.again') : round.isBoss ? `★ ${t('game.boss')} ★` : '');
+    if (round.isBoss && !retry) {
+      services.audio.play('boss');
+      services.haptics.impact('medium');
+      this.cameras.main.flash(250, 255, 60, 172);
+    }
     this.introLayer.setVisible(true).setAlpha(1);
     this.introTitle.setScale(0.6);
     this.tweens.add({ targets: this.introTitle, scale: 1, duration: 220, ease: 'Back.easeOut' });
@@ -301,6 +332,31 @@ export class GameScene extends Phaser.Scene {
     }
     this.host.render(dt);
     this.updateHud();
+    this.updateTension();
+  }
+
+  /** Music tempo + last-seconds ticking follow the danger level. */
+  private updateTension(): void {
+    if (this.phase === 'timeUp' || this.phase === 'over' || this.session.paused) return;
+    const rem = this.session.chrono.remaining;
+    const low = Math.max(0, Math.min(1, (15 - rem) / 12));
+    const late = Math.min(1, (this.session.speed - 1) * 2);
+    const progress = Math.min(1, this.session.tier / 120) * 0.5;
+    services.audio.setTension(Math.max(low, late, progress));
+    const sec = Math.ceil(rem);
+    if (rem < 5 && sec !== this.lastTickSecond) {
+      this.lastTickSecond = sec;
+      services.audio.play('tick');
+      services.haptics.impact('light');
+    }
+  }
+
+  private flashArea(color: number, alpha: number): void {
+    this.flash.clear();
+    this.flash.fillStyle(color, 1);
+    this.flash.fillRect(0, this.areaTop, this.layout.vw, this.areaBottom - this.areaTop);
+    this.flash.setAlpha(alpha);
+    this.tweens.add({ targets: this.flash, alpha: 0, duration: 260, ease: 'Quad.easeOut' });
   }
 
   private forwardPointer(kind: 'down' | 'move' | 'up', p: Phaser.Input.Pointer): void {
@@ -339,6 +395,7 @@ export class GameScene extends Phaser.Scene {
   openPause(): void {
     if (this.phase === 'timeUp' || this.phase === 'over' || this.overlay) return;
     this.session.pause();
+    services.audio.stopMusic();
     const { vw, vh } = this.layout;
     const c = this.makeOverlay();
     c.add(label(this, vw / 2, vh * 0.32, t('game.paused'), 90, COLORS.cyan));
@@ -366,6 +423,7 @@ export class GameScene extends Phaser.Scene {
   private resumeFromPause(): void {
     this.closeOverlay();
     this.session.resume();
+    services.audio.startMusic();
   }
 
   private openTimeUp(): void {
