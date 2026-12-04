@@ -1,3 +1,6 @@
+import { Capacitor } from '@capacitor/core';
+import { SplashScreen } from '@capacitor/splash-screen';
+import { StatusBar } from '@capacitor/status-bar';
 import Phaser from 'phaser';
 import { MiniGameRegistry } from './minigames/registry';
 import { BootScene } from './scenes/BootScene';
@@ -13,6 +16,13 @@ import { COLORS } from './ui/theme';
 import './style.css';
 
 lifecycle.install();
+
+// Native immersion: hide the status bar, the splash goes away once booted.
+if (Capacitor.isNativePlatform()) {
+  StatusBar.hide().catch(() => {});
+  StatusBar.setOverlaysWebView({ overlay: true }).catch(() => {});
+  setTimeout(() => SplashScreen.hide().catch(() => {}), 300);
+}
 
 // Render at device resolution (capped at 2x for low-end phones) for crisp vectors.
 const dpr = Math.min(window.devicePixelRatio || 1, 2);

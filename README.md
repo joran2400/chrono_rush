@@ -9,8 +9,13 @@ Stack : TypeScript strict, Phaser 3, Vite, Capacitor 9, Vitest, Playwright.
 
 ## Installation
 
-Prérequis : Node 20+ (testé avec Node 22), npm. Pour Android : JDK 21 et le SDK
-Android. Pour iOS : un Mac avec Xcode 16+.
+Prérequis : Node 22+, npm. Pour Android : JDK 21 et le SDK Android (Android
+Studio). Pour iOS : un Mac avec Xcode 16+.
+
+La CLI Capacitor 9 exige Node 24 : il est installé **localement** comme
+dépendance de dev (`node@24`), donc les scripts npm (`cap:sync`, `android`, …)
+fonctionnent même si ta machine a Node 22. Pour lancer la CLI à la main :
+`npm exec -- cap <commande>`.
 
 ```bash
 npm install
@@ -28,6 +33,28 @@ npm run typecheck    # tsc --noEmit
 npm run simulate     # simulateur d'équilibrage, rapport dans reports/
 npm run build        # build de production dans dist/
 ```
+
+## Build mobile
+
+```bash
+npm run assets       # régénère icônes + splash (sources vectorielles dans tools/generate-assets.ts)
+npm run cap:sync     # build web + copie dans android/ et ios/
+npm run android:apk  # APK de debug : android/app/build/outputs/apk/debug/app-debug.apk
+npm run android:aab  # AAB de release signé (voir PUBLISHING.md pour la clé)
+npm run android      # ouvre Android Studio
+npm run ios          # ouvre Xcode (sur Mac uniquement)
+```
+
+Installer l'APK sur un téléphone branché en USB (débogage USB activé) :
+`adb install -r android/app/build/outputs/apk/debug/app-debug.apk`.
+
+**iOS sans Mac** : le projet `ios/` est généré et synchronisé depuis Windows,
+mais la compilation, la signature et l'envoi se font sur un Mac. Les étapes
+exactes sont dans [PUBLISHING.md](PUBLISHING.md#4-ios-nécessite-un-mac).
+
+La checklist complète (comptes, signature, fiches, classification, données
+personnelles) est dans [PUBLISHING.md](PUBLISHING.md), le brouillon de
+politique de confidentialité dans [PRIVACY.md](PRIVACY.md).
 
 ## Architecture
 
@@ -219,3 +246,7 @@ pubs (`chrono_remove_ads`), cosmétiques, passe de saison, mini-jeux premium.
 - Le chrono est plafonné (`maxTime`, 99 s) pour éviter d'accumuler une réserve énorme.
 - Un échec relance le même mini-jeu au même niveau mais avec une nouvelle
   disposition (nouvelle graine), pour éviter le par-cœur.
+- Projets natifs : `minSdk` 26 (Android 8), portrait verrouillé, barre de statut
+  masquée (jeu plein écran), splash 0,8 s masqué dès que Phaser est prêt.
+- L'AAB de release n'est signé que si `android/keystore.properties` existe
+  (jamais commité) ; sans lui Gradle produit un AAB non signé.

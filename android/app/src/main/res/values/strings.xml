@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Chrono Rush</string>
+    <string name="title_activity_main">Chrono Rush</string>
+    <string name="package_name">com.chronorush.game</string>
+    <string name="custom_url_scheme">com.chronorush.game</string>
+</resources>

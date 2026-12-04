@@ -16,9 +16,15 @@ down; chained mini-games add time on success, remove time on failure.
 | `npm run build`       | Typecheck + production build to `dist/`                                                    |
 | `npm run cap:sync`    | Build + copy web assets into the native projects                                           |
 | `npm run android:apk` | Debug APK (`android/app/build/outputs/apk/debug/`)                                         |
+| `npm run android:aab` | Release AAB, signed if `android/keystore.properties` exists                                |
+| `npm run assets`      | Regenerate icons + splash from code (`tools/generate-assets.ts`)                           |
 
 A phase / feature is done only when `npm test`, `npm run lint`, `npm run typecheck`
 and `npm run test:e2e` all pass AND the screenshots were looked at.
+
+Capacitor 9 CLI needs Node >= 24: `node@24` is a local devDependency, so npm
+scripts work on Node 22. Run the CLI by hand with `npm exec -- cap <cmd>`.
+Publishing steps: `PUBLISHING.md`.
 
 ## Architecture
 
