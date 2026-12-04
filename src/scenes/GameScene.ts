@@ -2,16 +2,13 @@ import Phaser from 'phaser';
 import { defaultBalance } from '../core/config';
 import { GameSession, type RoundInfo, type RunStats, type SessionEvent } from '../core/GameSession';
 import { formatTime, getLang, t } from '../core/i18n';
-import { Rng, randomSeed } from '../core/rng';
+import { randomSeed } from '../core/rng';
 import { MiniGameRegistry } from '../minigames/registry';
 import { services } from '../services';
 import { lifecycle } from '../services/lifecycle';
 import { PRODUCTS } from '../services/MonetizationService';
-import type { MiniGame } from '../minigames/sdk/MiniGame';
-import { Stage } from '../minigames/sdk/Stage';
-import type { MiniGameDefinition } from '../minigames/sdk/types';
 import { computeLayout, createRoot, type Layout } from '../ui/layout';
-import { StageRenderer } from '../ui/StageRenderer';
+import { MiniGameHost } from '../ui/MiniGameHost';
 import { COLORS, css } from '../ui/theme';
 import { backdrop, Button, label } from '../ui/widgets';
 
@@ -29,14 +26,10 @@ export class GameScene extends Phaser.Scene {
   session!: GameSession;
   private layout!: Layout;
   private root!: Phaser.GameObjects.Container;
-  private stage!: Stage;
-  private stageView!: StageRenderer;
-  private mini: MiniGame | null = null;
-  private def: MiniGameDefinition | null = null;
+  private host!: MiniGameHost;
   private phase: Phase = 'intro';
   private phaseLeft = 0;
   private pending: RoundInfo | null = null;
-  private token = 0;
 
   private chronoText!: Phaser.GameObjects.Text;
   private tierText!: Phaser.GameObjects.Text;
@@ -62,23 +55,20 @@ export class GameScene extends Phaser.Scene {
     this.root = createRoot(this, this.layout);
     backdrop(this, this.root, vw, vh);
     this.phase = 'intro';
-    this.mini = null;
     this.overlay = null;
 
     this.areaTop = safeTop + HUD_H;
     this.areaBottom = vh - safeBottom - BOTTOM_H;
 
     // Mini-game area.
-    this.stage = new Stage(vw, this.areaBottom - this.areaTop);
-    const playLayer = this.add.container(0, 0);
-    this.root.add(playLayer);
-    this.stageView = new StageRenderer(
+    this.host = new MiniGameHost(
       this,
-      this.stage,
-      playLayer,
+      this.root,
+      this.areaTop,
+      vw,
+      this.areaBottom - this.areaTop,
       Math.max(1, Math.ceil(this.layout.s)),
     );
-    this.stageView.setBase(0, this.areaTop);
 
     this.buildHud();
     this.buildIntro();
@@ -103,8 +93,7 @@ export class GameScene extends Phaser.Scene {
       off();
       offPause();
       offBack();
-      this.destroyGame();
-      this.stageView.destroy();
+      this.host.destroy();
     });
     const first = this.session.start();
     this.beginRound(first);
@@ -181,7 +170,8 @@ export class GameScene extends Phaser.Scene {
 
     // Mini-game timer bar.
     const { vw } = this.layout;
-    const ratio = this.mini && this.phase !== 'intro' ? this.mini.timeLeftRatio : 1;
+    const game = this.host.game;
+    const ratio = game && this.phase !== 'intro' ? game.timeLeftRatio : 1;
     const y = this.areaTop - 8;
     this.timeBar.clear();
     this.timeBar.fillStyle(0x22224a, 1);
@@ -255,29 +245,12 @@ export class GameScene extends Phaser.Scene {
   }
 
   private beginRound(round: RoundInfo): void {
-    this.destroyGame();
     this.pending = null;
     const def = MiniGameRegistry.get(round.gameId);
-    this.def = def;
-    const token = ++this.token;
-    const game = def.create();
-    this.mini = game;
-    game.init(
-      {
-        stage: this.stage,
-        rng: new Rng(round.seed),
-        lang: getLang(),
-        success: (perfect = false) => {
-          if (token === this.token) this.session.reportSuccess(perfect);
-        },
-        fail: () => {
-          if (token === this.token) this.session.reportFail();
-        },
-        sfx: () => {},
-        haptic: () => {},
-      },
-      round.difficulty,
-    );
+    this.host.start(def, round.difficulty, round.seed, {
+      success: (perfect) => this.session.reportSuccess(perfect),
+      fail: () => this.session.reportFail(),
+    });
 
     const lang = getLang();
     const retry = round.attempt > 1;
@@ -291,19 +264,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   private destroyGame(): void {
-    if (this.mini) {
-      this.token++;
-      this.mini.destroy();
-      this.mini = null;
-    }
-    this.stage.clear();
-    this.stageView.setBase(0, this.areaTop);
+    this.host.stop();
   }
 
   override update(_time: number, deltaMs: number): void {
     const dt = Math.min(deltaMs / 1000, 0.1);
     if (this.overlay && this.session.paused) {
-      this.stageView.sync(dt);
+      this.host.render(dt);
       return;
     }
     this.session.tick(dt);
@@ -322,33 +289,23 @@ export class GameScene extends Phaser.Scene {
         }
         break;
       case 'play':
-        this.mini?.update(dt);
-        this.stage.update(dt);
+        this.host.tick(dt, true);
         break;
       case 'transition':
-        this.stage.update(dt);
+        this.host.tick(dt, false);
         this.phaseLeft -= dt;
         if (this.phaseLeft <= 0 && this.pending) this.beginRound(this.pending);
         break;
       default:
         break;
     }
-    this.stageView.sync(dt);
+    this.host.render(dt);
     this.updateHud();
   }
 
   private forwardPointer(kind: 'down' | 'move' | 'up', p: Phaser.Input.Pointer): void {
-    if (this.phase !== 'play' || this.overlay) {
-      if (kind === 'up') this.stage.pointerUp(-1, -1);
-      return;
-    }
-    const x = p.x / this.layout.s;
-    const y = p.y / this.layout.s - this.areaTop;
-    if (kind === 'down') {
-      if (y < 0 || y > this.stage.height) return;
-      this.stage.pointerDown(x, y);
-    } else if (kind === 'move') this.stage.pointerMove(x, y);
-    else this.stage.pointerUp(x, y);
+    this.host.inputEnabled = this.phase === 'play' && !this.overlay;
+    this.host.pointer(kind, p.x / this.layout.s, p.y / this.layout.s);
   }
 
   private trySkip(): void {
@@ -525,22 +482,16 @@ export class GameScene extends Phaser.Scene {
     w.__chrono = {
       scene: this,
       phase: () => this.phase,
-      currentGame: () => this.def?.id,
+      currentGame: () => this.host.def?.id,
       stats: () => this.session.stats,
       remaining: () => this.session.chrono.remaining,
       /** Solves the current mini-game through its real inputs. */
       solve: () => {
-        if (!this.mini || !this.def) return false;
         if (this.phase === 'intro') {
           this.phase = 'play';
           this.introLayer.setVisible(false);
         }
-        const step = (dt: number) => {
-          this.mini?.update(dt);
-          this.stage.update(dt);
-        };
-        this.def.testDriver.solve(this.mini, this.stage, step);
-        return true;
+        return this.host.autoSolve();
       },
     };
   }

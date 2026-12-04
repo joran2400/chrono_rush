@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
+import { MiniGameRegistry } from './minigames/registry';
 import { BootScene } from './scenes/BootScene';
 import { GameOverScene } from './scenes/GameOverScene';
 import { GameScene } from './scenes/GameScene';
 import { LeaderboardScene } from './scenes/LeaderboardScene';
 import { MenuScene } from './scenes/MenuScene';
+import { SandboxScene } from './scenes/SandboxScene';
 import { SettingsScene } from './scenes/SettingsScene';
 import { ShopScene } from './scenes/ShopScene';
 import { lifecycle } from './services/lifecycle';
@@ -38,6 +40,7 @@ const game = new Phaser.Game({
     LeaderboardScene,
     SettingsScene,
     ShopScene,
+    SandboxScene,
   ],
 });
 
@@ -51,4 +54,9 @@ window.addEventListener('resize', () => {
   }
 });
 
-if (import.meta.env.DEV) (window as unknown as { __game: Phaser.Game }).__game = game;
+if (import.meta.env.DEV) {
+  // Debug hooks for Playwright (dev builds only).
+  const w = window as unknown as Record<string, unknown>;
+  w.__game = game;
+  w.__miniGameIds = MiniGameRegistry.all.map((d) => d.id);
+}

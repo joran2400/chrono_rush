@@ -67,5 +67,10 @@
   "cat.observation": "Observation",
   "cat.quiz": "Quiz",
   "cat.precision": "Precision",
-  "cat.rhythm": "Rhythm"
+  "cat.rhythm": "Rhythm",
+  "sandbox.auto": "AUTO",
+  "sandbox.replay": "RETRY",
+  "sandbox.list": "LIST",
+  "sandbox.level": "level {n}/5",
+  "sandbox.page": "Page {p}/{n}"
 }

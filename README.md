@@ -53,6 +53,30 @@ particules). En jeu, `StageRenderer` reproduit ce `Stage` avec Phaser ; en test
 et en simulation le même `Stage` tourne sans écran. C'est ce qui permet de
 tester chaque mini-jeu en vrai (taps simulés) sous Node.
 
+## Catalogue v1 (12 mini-jeux)
+
+| id            | Nom             | Catégorie   | Mécanique                             | Ce qui monte avec la difficulté                         |
+| ------------- | --------------- | ----------- | ------------------------------------- | ------------------------------------------------------- |
+| `memory`      | Memory          | mémoire     | paires de cartes                      | 3 → 10 paires, aperçu plus court, moins de coups        |
+| `simon`       | Simon           | mémoire     | répéter une séquence                  | longueur 3 → 7, flashs plus rapides                     |
+| `odd-one-out` | Trouve l'intrus | observation | toucher l'élément différent           | grille 3×3 → 7×7, différence plus subtile, 1 → 3 intrus |
+| `cups`        | Gobelets        | observation | suivre la balle                       | 3 → 5 gobelets, 3 → 10 échanges plus rapides            |
+| `needle`      | Aiguille        | réflexe     | arrêter l'aiguille dans la zone       | vitesse, zone plus étroite, 1 → 3 touches               |
+| `targets`     | Cibles          | réflexe     | toucher les vertes, éviter les rouges | quota, durée de vie, part de rouges                     |
+| `dodge`       | Esquive         | réflexe     | glisser pour éviter les murs          | vitesse de chute, cadence, une seule ouverture          |
+| `runner`      | Saut            | arcade      | sauter au-dessus des pics             | vitesse, nombre d'obstacles, pics doubles               |
+| `sort`        | Tri             | réflexion   | glisser vers le bon bac               | nombre d'objets, tri par forme avec couleurs trompeuses |
+| `quiz`        | Quiz            | quiz        | QCM / vrai-faux (JSON FR/EN)          | 1 → 3 questions, questions plus dures, moins de temps   |
+| `math`        | Calcul mental   | quiz        | choisir le résultat                   | +, −, ×, opérations en deux temps                       |
+| `stack`       | Tour            | précision   | empiler des blocs coulissants         | 4 → 8 étages, vitesse, tolérance du « parfait »         |
+
+**Bac à sable** (menu > Bac à sable) : choisir un jeu, régler la difficulté
+(0 à 1, curseur ou −/+), jouer seul sans chrono. « AUTO » le fait jouer par
+son pilote de test (démo), « REJOUER » relance une nouvelle disposition.
+
+La banque de questions du quiz est dans `src/config/quiz/questions.json` :
+`answers[0]` est la bonne réponse (mélangée à l'affichage), `difficulty` de 1 à 3.
+
 ## Ajouter un mini-jeu (moins de 10 minutes)
 
 1. **Copier le modèle** :

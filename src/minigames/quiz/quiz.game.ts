@@ -1,0 +1,125 @@
+import bank from '../../config/quiz/questions.json';
+import { defineMiniGame } from '../sdk/define';
+import { MiniGame } from '../sdk/MiniGame';
+import { choiceButtons, type ChoiceButton } from '../sdk/choices';
+import { levelParams, logisticSuccess } from '../sdk/params';
+import { NEON } from '../sdk/palette';
+import type { StageNode, TextNode } from '../sdk/Stage';
+import type { Lang } from '../sdk/types';
+
+/**
+ * QUIZ - quick multiple-choice / true-false questions from a JSON bank
+ * (src/config/quiz/questions.json, FR + EN). Add questions there freely.
+ */
+interface Question {
+  id: string;
+  difficulty: number;
+  category: string;
+  fr: { q: string; answers: string[] };
+  en: { q: string; answers: string[] };
+}
+
+const QUESTIONS = (bank as { questions: Question[] }).questions;
+
+const LEVELS = [
+  { count: 1, perQuestion: 7, maxDifficulty: 1 },
+  { count: 1, perQuestion: 6, maxDifficulty: 2 },
+  { count: 2, perQuestion: 5.5, maxDifficulty: 2 },
+  { count: 2, perQuestion: 5, maxDifficulty: 3 },
+  { count: 3, perQuestion: 4.5, maxDifficulty: 3 },
+];
+
+export class QuizGame extends MiniGame {
+  questions: Question[] = [];
+  index = 0;
+  /** Index of the correct button for the current question. */
+  correct = 0;
+  buttons: ChoiceButton[] = [];
+  private nodes: StageNode[] = [];
+  private counter!: TextNode;
+  private lang: Lang = 'fr';
+
+  protected setup(): void {
+    const p = levelParams(LEVELS, this.difficulty);
+    this.lang = this.ctx.lang;
+    const count = Math.round(p.count);
+    const maxD = Math.round(p.maxDifficulty);
+    // Hardest allowed questions first, easier ones as a fallback.
+    const pool = this.rng.shuffle(QUESTIONS.filter((q) => q.difficulty <= maxD));
+    pool.sort((a, b) => b.difficulty - a.difficulty);
+    const hardShare = this.rng.shuffle(pool.slice(0, Math.max(count * 3, 8)));
+    this.questions = hardShare.slice(0, count);
+    this.timeLimit = count * p.perQuestion;
+    this.counter = this.stage.text(this.stage.cx, 50, '', { size: 36, color: NEON.dim });
+    this.show();
+  }
+
+  private show(): void {
+    for (const n of this.nodes) n.destroy();
+    for (const b of this.buttons) {
+      b.bg.destroy();
+      b.label.destroy();
+    }
+    const q = this.questions[this.index][this.lang];
+    this.counter.setText(
+      this.questions.length > 1 ? `${this.index + 1} / ${this.questions.length}` : '',
+    );
+    const title = this.stage.text(this.stage.cx, this.stage.height * 0.22, q.q, {
+      size: q.q.length > 34 ? 40 : 48,
+      color: NEON.yellow,
+      wrapWidth: this.stage.width - 80,
+    });
+    this.nodes = [title];
+    const order = this.rng.shuffle(q.answers.map((_, i) => i));
+    this.correct = order.indexOf(0);
+    this.buttons = choiceButtons(
+      this.stage,
+      order.map((i) => q.answers[i]),
+      this.stage.height * 0.4,
+      (i, btn) => this.answer(i, btn),
+    );
+  }
+
+  private answer(i: number, btn: ChoiceButton): void {
+    if (this.finished) return;
+    if (i !== this.correct) {
+      btn.bg.setStyle({ fill: NEON.red, stroke: NEON.red });
+      this.buttons[this.correct].bg.setStyle({ stroke: NEON.green, strokeWidth: 8 });
+      this.lose();
+      return;
+    }
+    this.ctx.sfx('pop');
+    btn.bg.setStyle({ fill: NEON.green, stroke: NEON.green });
+    this.stage.burst(btn.bg.x, btn.bg.y, NEON.green, 10);
+    this.index++;
+    if (this.index >= this.questions.length) this.win(this.elapsed < this.timeLimit * 0.5);
+    else this.show();
+  }
+}
+
+export default defineMiniGame({
+  id: 'quiz',
+  name: { fr: 'Quiz', en: 'Quiz' },
+  category: 'quiz',
+  instruction: { fr: 'Bonne réponse, vite !', en: 'Right answer, fast!' },
+  create: () => new QuizGame(),
+  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 0.9, 6, 0.97),
+  simulateDuration: (skill, d) => {
+    const p = levelParams(LEVELS, d);
+    return Math.round(p.count) * p.perQuestion * (0.55 - 0.25 * skill);
+  },
+  testDriver: {
+    solve(game, stage, step) {
+      const g = game as QuizGame;
+      for (let i = 0; i < 10 && !g.finished; i++) {
+        stage.tap(g.buttons[g.correct].bg);
+        step(0.05);
+      }
+    },
+    fail(game, stage, step) {
+      const g = game as QuizGame;
+      stage.tap(g.buttons[(g.correct + 1) % g.buttons.length].bg);
+      step(0.05);
+    },
+  },
+});

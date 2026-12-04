@@ -1,0 +1,603 @@
+{
+  "_doc": "Quiz bank. answers[0] is the correct one (shuffled at runtime). difficulty 1-3. Add entries freely.",
+  "questions": [
+    {
+      "id": "q001",
+      "difficulty": 1,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale de l'Italie ?",
+        "answers": ["Rome", "Milan", "Naples", "Turin"]
+      },
+      "en": {
+        "q": "Capital of Italy?",
+        "answers": ["Rome", "Milan", "Naples", "Turin"]
+      }
+    },
+    {
+      "id": "q002",
+      "difficulty": 1,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale de l'Espagne ?",
+        "answers": ["Madrid", "Barcelone", "Séville", "Valence"]
+      },
+      "en": {
+        "q": "Capital of Spain?",
+        "answers": ["Madrid", "Barcelona", "Seville", "Valencia"]
+      }
+    },
+    {
+      "id": "q003",
+      "difficulty": 1,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale du Japon ?",
+        "answers": ["Tokyo", "Osaka", "Kyoto", "Séoul"]
+      },
+      "en": {
+        "q": "Capital of Japan?",
+        "answers": ["Tokyo", "Osaka", "Kyoto", "Seoul"]
+      }
+    },
+    {
+      "id": "q004",
+      "difficulty": 2,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale de l'Australie ?",
+        "answers": ["Canberra", "Sydney", "Melbourne", "Perth"]
+      },
+      "en": {
+        "q": "Capital of Australia?",
+        "answers": ["Canberra", "Sydney", "Melbourne", "Perth"]
+      }
+    },
+    {
+      "id": "q005",
+      "difficulty": 2,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale du Canada ?",
+        "answers": ["Ottawa", "Toronto", "Montréal", "Vancouver"]
+      },
+      "en": {
+        "q": "Capital of Canada?",
+        "answers": ["Ottawa", "Toronto", "Montreal", "Vancouver"]
+      }
+    },
+    {
+      "id": "q006",
+      "difficulty": 2,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale du Brésil ?",
+        "answers": ["Brasília", "Rio", "São Paulo", "Lima"]
+      },
+      "en": {
+        "q": "Capital of Brazil?",
+        "answers": ["Brasília", "Rio", "São Paulo", "Lima"]
+      }
+    },
+    {
+      "id": "q007",
+      "difficulty": 3,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale de la Turquie ?",
+        "answers": ["Ankara", "Istanbul", "Izmir", "Bursa"]
+      },
+      "en": {
+        "q": "Capital of Turkey?",
+        "answers": ["Ankara", "Istanbul", "Izmir", "Bursa"]
+      }
+    },
+    {
+      "id": "q008",
+      "difficulty": 3,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale du Kazakhstan ?",
+        "answers": ["Astana", "Almaty", "Bichkek", "Tachkent"]
+      },
+      "en": {
+        "q": "Capital of Kazakhstan?",
+        "answers": ["Astana", "Almaty", "Bishkek", "Tashkent"]
+      }
+    },
+    {
+      "id": "q009",
+      "difficulty": 1,
+      "category": "geo",
+      "fr": {
+        "q": "Plus grand océan ?",
+        "answers": ["Pacifique", "Atlantique", "Indien", "Arctique"]
+      },
+      "en": {
+        "q": "Largest ocean?",
+        "answers": ["Pacific", "Atlantic", "Indian", "Arctic"]
+      }
+    },
+    {
+      "id": "q010",
+      "difficulty": 2,
+      "category": "geo",
+      "fr": {
+        "q": "Plus long fleuve d'Afrique ?",
+        "answers": ["Nil", "Congo", "Niger", "Zambèze"]
+      },
+      "en": {
+        "q": "Longest river in Africa?",
+        "answers": ["Nile", "Congo", "Niger", "Zambezi"]
+      }
+    },
+    {
+      "id": "q011",
+      "difficulty": 2,
+      "category": "geo",
+      "fr": {
+        "q": "Pays le plus peuplé (2024) ?",
+        "answers": ["Inde", "Chine", "USA", "Indonésie"]
+      },
+      "en": {
+        "q": "Most populous country (2024)?",
+        "answers": ["India", "China", "USA", "Indonesia"]
+      }
+    },
+    {
+      "id": "q012",
+      "difficulty": 3,
+      "category": "geo",
+      "fr": {
+        "q": "Plus haut sommet d'Afrique ?",
+        "answers": ["Kilimandjaro", "Mont Kenya", "Atlas", "Ruwenzori"]
+      },
+      "en": {
+        "q": "Highest peak in Africa?",
+        "answers": ["Kilimanjaro", "Mount Kenya", "Atlas", "Rwenzori"]
+      }
+    },
+    {
+      "id": "q013",
+      "difficulty": 1,
+      "category": "sci",
+      "fr": {
+        "q": "Planète la plus proche du Soleil ?",
+        "answers": ["Mercure", "Vénus", "Mars", "Terre"]
+      },
+      "en": {
+        "q": "Planet closest to the Sun?",
+        "answers": ["Mercury", "Venus", "Mars", "Earth"]
+      }
+    },
+    {
+      "id": "q014",
+      "difficulty": 1,
+      "category": "sci",
+      "fr": {
+        "q": "H2O, c'est…",
+        "answers": ["l'eau", "l'oxygène", "le sel", "l'hélium"]
+      },
+      "en": {
+        "q": "H2O is…",
+        "answers": ["water", "oxygen", "salt", "helium"]
+      }
+    },
+    {
+      "id": "q015",
+      "difficulty": 1,
+      "category": "sci",
+      "fr": {
+        "q": "Combien de pattes a une araignée ?",
+        "answers": ["8", "6", "10", "12"]
+      },
+      "en": {
+        "q": "How many legs does a spider have?",
+        "answers": ["8", "6", "10", "12"]
+      }
+    },
+    {
+      "id": "q016",
+      "difficulty": 2,
+      "category": "sci",
+      "fr": {
+        "q": "Symbole chimique de l'or ?",
+        "answers": ["Au", "Ag", "Or", "Go"]
+      },
+      "en": {
+        "q": "Chemical symbol of gold?",
+        "answers": ["Au", "Ag", "Gd", "Go"]
+      }
+    },
+    {
+      "id": "q017",
+      "difficulty": 2,
+      "category": "sci",
+      "fr": {
+        "q": "Plus grosse planète ?",
+        "answers": ["Jupiter", "Saturne", "Neptune", "Uranus"]
+      },
+      "en": {
+        "q": "Largest planet?",
+        "answers": ["Jupiter", "Saturn", "Neptune", "Uranus"]
+      }
+    },
+    {
+      "id": "q018",
+      "difficulty": 2,
+      "category": "sci",
+      "fr": {
+        "q": "Organe qui pompe le sang ?",
+        "answers": ["Cœur", "Foie", "Poumon", "Rein"]
+      },
+      "en": {
+        "q": "Organ that pumps blood?",
+        "answers": ["Heart", "Liver", "Lung", "Kidney"]
+      }
+    },
+    {
+      "id": "q019",
+      "difficulty": 3,
+      "category": "sci",
+      "fr": {
+        "q": "Vitesse de la lumière (km/s) ?",
+        "answers": ["300 000", "30 000", "3 000 000", "150 000"]
+      },
+      "en": {
+        "q": "Speed of light (km/s)?",
+        "answers": ["300,000", "30,000", "3,000,000", "150,000"]
+      }
+    },
+    {
+      "id": "q020",
+      "difficulty": 3,
+      "category": "sci",
+      "fr": {
+        "q": "Gaz le plus abondant dans l'air ?",
+        "answers": ["Azote", "Oxygène", "CO2", "Argon"]
+      },
+      "en": {
+        "q": "Most abundant gas in air?",
+        "answers": ["Nitrogen", "Oxygen", "CO2", "Argon"]
+      }
+    },
+    {
+      "id": "q021",
+      "difficulty": 3,
+      "category": "sci",
+      "fr": {
+        "q": "Os le plus long du corps ?",
+        "answers": ["Fémur", "Tibia", "Humérus", "Radius"]
+      },
+      "en": {
+        "q": "Longest bone in the body?",
+        "answers": ["Femur", "Tibia", "Humerus", "Radius"]
+      }
+    },
+    {
+      "id": "q022",
+      "difficulty": 1,
+      "category": "cult",
+      "fr": {
+        "q": "Combien de jours dans une semaine ?",
+        "answers": ["7", "5", "6", "8"]
+      },
+      "en": {
+        "q": "How many days in a week?",
+        "answers": ["7", "5", "6", "8"]
+      }
+    },
+    {
+      "id": "q023",
+      "difficulty": 1,
+      "category": "cult",
+      "fr": {
+        "q": "Couleur obtenue avec bleu + jaune ?",
+        "answers": ["Vert", "Violet", "Orange", "Marron"]
+      },
+      "en": {
+        "q": "Blue + yellow makes…",
+        "answers": ["Green", "Purple", "Orange", "Brown"]
+      }
+    },
+    {
+      "id": "q024",
+      "difficulty": 2,
+      "category": "cult",
+      "fr": {
+        "q": "Qui a peint la Joconde ?",
+        "answers": ["Léonard de Vinci", "Picasso", "Van Gogh", "Monet"]
+      },
+      "en": {
+        "q": "Who painted the Mona Lisa?",
+        "answers": ["Leonardo da Vinci", "Picasso", "Van Gogh", "Monet"]
+      }
+    },
+    {
+      "id": "q025",
+      "difficulty": 2,
+      "category": "cult",
+      "fr": {
+        "q": "Combien de touches sur un piano ?",
+        "answers": ["88", "76", "92", "64"]
+      },
+      "en": {
+        "q": "How many keys on a piano?",
+        "answers": ["88", "76", "92", "64"]
+      }
+    },
+    {
+      "id": "q026",
+      "difficulty": 2,
+      "category": "cult",
+      "fr": {
+        "q": "Instrument à 6 cordes classique ?",
+        "answers": ["Guitare", "Violon", "Harpe", "Banjo"]
+      },
+      "en": {
+        "q": "Classic 6-string instrument?",
+        "answers": ["Guitar", "Violin", "Harp", "Banjo"]
+      }
+    },
+    {
+      "id": "q027",
+      "difficulty": 3,
+      "category": "cult",
+      "fr": {
+        "q": "Auteur de « Hamlet » ?",
+        "answers": ["Shakespeare", "Molière", "Goethe", "Dante"]
+      },
+      "en": {
+        "q": "Author of “Hamlet”?",
+        "answers": ["Shakespeare", "Molière", "Goethe", "Dante"]
+      }
+    },
+    {
+      "id": "q028",
+      "difficulty": 3,
+      "category": "cult",
+      "fr": {
+        "q": "Année du premier pas sur la Lune ?",
+        "answers": ["1969", "1965", "1972", "1959"]
+      },
+      "en": {
+        "q": "Year of the first Moon landing?",
+        "answers": ["1969", "1965", "1972", "1959"]
+      }
+    },
+    {
+      "id": "q029",
+      "difficulty": 1,
+      "category": "sport",
+      "fr": {
+        "q": "Joueurs par équipe au football ?",
+        "answers": ["11", "9", "10", "12"]
+      },
+      "en": {
+        "q": "Players per football team?",
+        "answers": ["11", "9", "10", "12"]
+      }
+    },
+    {
+      "id": "q030",
+      "difficulty": 2,
+      "category": "sport",
+      "fr": {
+        "q": "Durée d'un marathon (km) ?",
+        "answers": ["42,195", "40", "21,1", "50"]
+      },
+      "en": {
+        "q": "Marathon distance (km)?",
+        "answers": ["42.195", "40", "21.1", "50"]
+      }
+    },
+    {
+      "id": "q031",
+      "difficulty": 2,
+      "category": "sport",
+      "fr": {
+        "q": "Anneaux du drapeau olympique ?",
+        "answers": ["5", "4", "6", "7"]
+      },
+      "en": {
+        "q": "Rings on the Olympic flag?",
+        "answers": ["5", "4", "6", "7"]
+      }
+    },
+    {
+      "id": "q032",
+      "difficulty": 3,
+      "category": "sport",
+      "fr": {
+        "q": "Points d'un essai au rugby à XV ?",
+        "answers": ["5", "3", "4", "7"]
+      },
+      "en": {
+        "q": "Points for a try in rugby union?",
+        "answers": ["5", "3", "4", "7"]
+      }
+    },
+    {
+      "id": "q033",
+      "difficulty": 1,
+      "category": "animal",
+      "fr": {
+        "q": "Le plus grand animal ?",
+        "answers": ["Baleine bleue", "Éléphant", "Girafe", "Requin"]
+      },
+      "en": {
+        "q": "Largest animal?",
+        "answers": ["Blue whale", "Elephant", "Giraffe", "Shark"]
+      }
+    },
+    {
+      "id": "q034",
+      "difficulty": 1,
+      "category": "animal",
+      "fr": {
+        "q": "Animal qui fait « miaou » ?",
+        "answers": ["Chat", "Chien", "Vache", "Canard"]
+      },
+      "en": {
+        "q": "Which animal says “meow”?",
+        "answers": ["Cat", "Dog", "Cow", "Duck"]
+      }
+    },
+    {
+      "id": "q035",
+      "difficulty": 2,
+      "category": "animal",
+      "fr": {
+        "q": "Le plus rapide sur terre ?",
+        "answers": ["Guépard", "Lion", "Cheval", "Antilope"]
+      },
+      "en": {
+        "q": "Fastest land animal?",
+        "answers": ["Cheetah", "Lion", "Horse", "Antelope"]
+      }
+    },
+    {
+      "id": "q036",
+      "difficulty": 3,
+      "category": "animal",
+      "fr": {
+        "q": "Un poulpe a combien de cœurs ?",
+        "answers": ["3", "1", "2", "4"]
+      },
+      "en": {
+        "q": "How many hearts does an octopus have?",
+        "answers": ["3", "1", "2", "4"]
+      }
+    },
+    {
+      "id": "q037",
+      "difficulty": 1,
+      "category": "tf",
+      "fr": {
+        "q": "Le Soleil est une étoile.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "The Sun is a star.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q038",
+      "difficulty": 1,
+      "category": "tf",
+      "fr": {
+        "q": "Les pingouins vivent au pôle Nord.",
+        "answers": ["Faux", "Vrai"]
+      },
+      "en": {
+        "q": "Penguins live at the North Pole.",
+        "answers": ["False", "True"]
+      }
+    },
+    {
+      "id": "q039",
+      "difficulty": 1,
+      "category": "tf",
+      "fr": {
+        "q": "Un triangle a 4 côtés.",
+        "answers": ["Faux", "Vrai"]
+      },
+      "en": {
+        "q": "A triangle has 4 sides.",
+        "answers": ["False", "True"]
+      }
+    },
+    {
+      "id": "q040",
+      "difficulty": 2,
+      "category": "tf",
+      "fr": {
+        "q": "La Grande Muraille se voit de la Lune à l'œil nu.",
+        "answers": ["Faux", "Vrai"]
+      },
+      "en": {
+        "q": "The Great Wall is visible from the Moon.",
+        "answers": ["False", "True"]
+      }
+    },
+    {
+      "id": "q041",
+      "difficulty": 2,
+      "category": "tf",
+      "fr": {
+        "q": "Le diamant est du carbone.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "Diamond is made of carbon.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q042",
+      "difficulty": 2,
+      "category": "tf",
+      "fr": {
+        "q": "Les chauves-souris sont aveugles.",
+        "answers": ["Faux", "Vrai"]
+      },
+      "en": {
+        "q": "Bats are blind.",
+        "answers": ["False", "True"]
+      }
+    },
+    {
+      "id": "q043",
+      "difficulty": 2,
+      "category": "tf",
+      "fr": {
+        "q": "Vénus est plus chaude que Mercure.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "Venus is hotter than Mercury.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q044",
+      "difficulty": 3,
+      "category": "tf",
+      "fr": {
+        "q": "Les tomates sont des fruits.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "Tomatoes are fruits.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q045",
+      "difficulty": 3,
+      "category": "tf",
+      "fr": {
+        "q": "Le son va plus vite dans l'eau que dans l'air.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "Sound travels faster in water than air.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q046",
+      "difficulty": 3,
+      "category": "tf",
+      "fr": {
+        "q": "L'Everest est le plus haut volcan.",
+        "answers": ["Faux", "Vrai"]
+      },
+      "en": {
+        "q": "Everest is the highest volcano.",
+        "answers": ["False", "True"]
+      }
+    }
+  ]
+}
