@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { t } from '../core/i18n';
+import { formatTime, t } from '../core/i18n';
+import { services } from '../services';
 import { computeLayout, createRoot } from '../ui/layout';
 import { COLORS } from '../ui/theme';
 import { backdrop, Button, label } from '../ui/widgets';
@@ -28,7 +29,13 @@ export class MenuScene extends Phaser.Scene {
     });
     root.add(label(this, vw / 2, vh * 0.32, t('menu.tagline'), 30, COLORS.magenta, false));
 
-    let y = vh * 0.45;
+    const best = label(this, vw / 2, vh * 0.37, '', 34, COLORS.yellow);
+    root.add(best);
+    void services.leaderboard.best().then((b) => {
+      if (b > 0 && this.sys.isActive()) best.setText(t('menu.best', { time: formatTime(b) }));
+    });
+
+    let y = vh * 0.47;
     root.add(
       new Button(this, vw / 2, y, 500, 130, t('menu.play'), () => this.scene.start('Game'), {
         fontSize: 60,

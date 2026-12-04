@@ -1,12 +1,16 @@
 import Phaser from 'phaser';
-import { detectLang, setLang } from './core/i18n';
+import { BootScene } from './scenes/BootScene';
 import { GameOverScene } from './scenes/GameOverScene';
 import { GameScene } from './scenes/GameScene';
+import { LeaderboardScene } from './scenes/LeaderboardScene';
 import { MenuScene } from './scenes/MenuScene';
+import { SettingsScene } from './scenes/SettingsScene';
+import { ShopScene } from './scenes/ShopScene';
+import { lifecycle } from './services/lifecycle';
 import { COLORS } from './ui/theme';
 import './style.css';
 
-setLang(detectLang());
+lifecycle.install();
 
 // Render at device resolution (capped at 2x for low-end phones) for crisp vectors.
 const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -26,7 +30,15 @@ const game = new Phaser.Game({
   render: { antialias: true, powerPreference: 'high-performance' },
   fps: { target: 60 },
   input: { activePointers: 2 },
-  scene: [MenuScene, GameScene, GameOverScene],
+  scene: [
+    BootScene,
+    MenuScene,
+    GameScene,
+    GameOverScene,
+    LeaderboardScene,
+    SettingsScene,
+    ShopScene,
+  ],
 });
 
 window.addEventListener('resize', () => {
@@ -35,7 +47,7 @@ window.addEventListener('resize', () => {
   game.scale.setZoom(1 / dpr);
   // Menus re-layout on resize; the running game keeps its layout.
   for (const scene of game.scene.getScenes(true)) {
-    if (scene.scene.key !== 'Game') scene.scene.restart();
+    if (scene.scene.key !== 'Game' && scene.scene.key !== 'Boot') scene.scene.restart();
   }
 });
 

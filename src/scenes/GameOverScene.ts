@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import type { RunStats } from '../core/GameSession';
 import { formatTime, t } from '../core/i18n';
+import { services } from '../services';
+import { lifecycle } from '../services/lifecycle';
 import { computeLayout, createRoot } from '../ui/layout';
 import { COLORS } from '../ui/theme';
 import { backdrop, Button, label } from '../ui/widgets';
@@ -17,9 +19,9 @@ export class GameOverScene extends Phaser.Scene {
     const root = createRoot(this, layout);
     backdrop(this, root, vw, vh);
 
-    root.add(label(this, vw / 2, vh * 0.14, t('over.title'), 72, COLORS.magenta));
-    root.add(label(this, vw / 2, vh * 0.25, t('over.survived'), 34, COLORS.dim, false));
-    const time = label(this, vw / 2, vh * 0.33, formatTime(stats.survived), 150, COLORS.cyan);
+    root.add(label(this, vw / 2, vh * 0.12, t('over.title'), 72, COLORS.magenta));
+    root.add(label(this, vw / 2, vh * 0.22, t('over.survived'), 34, COLORS.dim, false));
+    const time = label(this, vw / 2, vh * 0.3, formatTime(stats.survived), 150, COLORS.cyan);
     root.add(time);
     time.setScale(0.5);
     this.tweens.add({ targets: time, scale: 1, duration: 400, ease: 'Back.easeOut' });
@@ -27,7 +29,7 @@ export class GameOverScene extends Phaser.Scene {
       label(
         this,
         vw / 2,
-        vh * 0.42,
+        vh * 0.39,
         t('over.games', { n: stats.successes }),
         36,
         COLORS.white,
@@ -38,7 +40,7 @@ export class GameOverScene extends Phaser.Scene {
       label(
         this,
         vw / 2,
-        vh * 0.47,
+        vh * 0.44,
         t(stats.pure ? 'over.pure' : 'over.assisted'),
         28,
         COLORS.dim,
@@ -46,11 +48,41 @@ export class GameOverScene extends Phaser.Scene {
       ),
     );
 
+    const newBest = label(this, vw / 2, vh * 0.5, '', 48, COLORS.yellow).setVisible(false);
+    const rankText = label(this, vw / 2, vh * 0.56, '', 34, COLORS.white, false);
+    root.add([newBest, rankText]);
+
+    services.analytics.track('run_end', {
+      survived: Math.round(stats.survived),
+      successes: stats.successes,
+      skips: stats.skipsUsed,
+      continues: stats.continuesUsed,
+      pure: stats.pure,
+    });
+    void services.leaderboard.submit(stats, t('lb.you')).then((res) => {
+      if (!this.sys.isActive()) return;
+      rankText.setText(
+        `${t('over.rank', { n: res.rank })}   ·   ${t('over.best', { time: formatTime(res.best) })}`,
+      );
+      if (res.isBest) {
+        newBest.setText(t('over.newBest')).setVisible(true).setScale(0.3);
+        this.tweens.add({ targets: newBest, scale: 1, duration: 450, ease: 'Back.easeOut' });
+        this.tweens.add({
+          targets: newBest,
+          alpha: 0.6,
+          duration: 500,
+          yoyo: true,
+          repeat: -1,
+          delay: 450,
+        });
+      }
+    });
+
     root.add(
       new Button(
         this,
         vw / 2,
-        vh * 0.66,
+        vh * 0.7,
         520,
         130,
         t('over.replay'),
@@ -65,7 +97,7 @@ export class GameOverScene extends Phaser.Scene {
       new Button(
         this,
         vw / 2,
-        vh * 0.66 + 160,
+        vh * 0.7 + 160,
         400,
         96,
         t('over.menu'),
@@ -76,5 +108,7 @@ export class GameOverScene extends Phaser.Scene {
         },
       ),
     );
+    const off = lifecycle.onBack(() => this.scene.start('Menu'));
+    this.events.once('shutdown', off);
   }
 }

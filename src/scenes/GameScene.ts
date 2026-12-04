@@ -4,6 +4,9 @@ import { GameSession, type RoundInfo, type RunStats, type SessionEvent } from '.
 import { formatTime, getLang, t } from '../core/i18n';
 import { Rng, randomSeed } from '../core/rng';
 import { MiniGameRegistry } from '../minigames/registry';
+import { services } from '../services';
+import { lifecycle } from '../services/lifecycle';
+import { PRODUCTS } from '../services/MonetizationService';
 import type { MiniGame } from '../minigames/sdk/MiniGame';
 import { Stage } from '../minigames/sdk/Stage';
 import type { MiniGameDefinition } from '../minigames/sdk/types';
@@ -90,8 +93,16 @@ export class GameScene extends Phaser.Scene {
       randomSeed(),
     );
     const off = this.session.on((e) => this.onSessionEvent(e));
+    // Auto-pause when the app goes to background; back button = pause.
+    const offPause = lifecycle.onPause(() => this.openPause());
+    const offBack = lifecycle.onBack(() =>
+      this.overlay && this.session.paused ? this.resumeFromPause() : this.openPause(),
+    );
+    services.analytics.track('run_start', { seed: this.session.seed });
     this.events.once('shutdown', () => {
       off();
+      offPause();
+      offBack();
       this.destroyGame();
       this.stageView.destroy();
     });
@@ -342,7 +353,9 @@ export class GameScene extends Phaser.Scene {
 
   private trySkip(): void {
     if (this.phase !== 'play' && this.phase !== 'intro') return;
-    this.session.skip();
+    const from = this.session.round.gameId;
+    if (this.session.skip())
+      services.analytics.track('skip', { game: from, tier: this.session.tier });
   }
 
   // --- Overlays ------------------------------------------------------------
@@ -351,7 +364,8 @@ export class GameScene extends Phaser.Scene {
     this.closeOverlay();
     const { vw, vh } = this.layout;
     const bg = this.add.graphics();
-    bg.fillStyle(0x05050f, 0.9);
+    // Opaque on purpose: pausing must not let the player study the mini-game.
+    bg.fillStyle(0x05050f, 1);
     bg.fillRect(0, 0, vw, vh);
     bg.setInteractive(new Phaser.Geom.Rectangle(0, 0, vw, vh), Phaser.Geom.Rectangle.Contains);
     const c = this.add.container(0, 0, [bg]);
@@ -406,7 +420,33 @@ export class GameScene extends Phaser.Scene {
     c.add(
       label(this, vw / 2, vh * 0.32, formatTime(this.session.chrono.survived), 64, COLORS.white),
     );
-    let y = vh * 0.45;
+    const status = label(this, vw / 2, vh * 0.38, '', 28, COLORS.dim, false);
+    c.add(status);
+    let y = vh * 0.47;
+    let busy = false;
+    /** Runs a monetization flow; continues the run only if it succeeded. */
+    const attempt = async (kind: 'ad' | 'purchase') => {
+      if (busy) return;
+      busy = true;
+      status.setText(t('timeup.loading'));
+      const m = services.monetization;
+      const ok =
+        kind === 'ad'
+          ? (await m.showRewardedAd('continue')) === 'rewarded'
+          : (await m.purchase(PRODUCTS.continue)) === 'purchased';
+      busy = false;
+      if (!this.sys.isActive() || this.session.phase !== 'timeUp') return;
+      if (!ok) {
+        status.setText(t('timeup.unavailable'));
+        return;
+      }
+      services.analytics.track('continue', {
+        kind,
+        survived: Math.round(this.session.chrono.survived),
+      });
+      this.closeOverlay();
+      this.session.continueWith(kind);
+    };
     if (this.session.canContinue()) {
       c.add(
         new Button(
@@ -416,29 +456,32 @@ export class GameScene extends Phaser.Scene {
           560,
           110,
           t('timeup.ad', { s: cfg.continue.adSeconds }),
-          () => {
-            this.closeOverlay();
-            this.session.continueWith('ad');
+          () => void attempt('ad'),
+          {
+            stroke: COLORS.green,
+            fontSize: 36,
           },
-          { stroke: COLORS.green, fontSize: 36 },
         ),
       );
       y += 140;
-      c.add(
-        new Button(
-          this,
-          vw / 2,
-          y,
-          560,
-          110,
-          t('timeup.buy', { s: cfg.continue.purchaseSeconds, price: '0,99 €' }),
-          () => {
-            this.closeOverlay();
-            this.session.continueWith('purchase');
-          },
-          { stroke: COLORS.yellow, fontSize: 34 },
-        ),
+      const buy = new Button(
+        this,
+        vw / 2,
+        y,
+        560,
+        110,
+        t('timeup.buy', { s: cfg.continue.purchaseSeconds, price: '…' }),
+        () => void attempt('purchase'),
+        {
+          stroke: COLORS.yellow,
+          fontSize: 34,
+        },
       );
+      c.add(buy);
+      void services.monetization.getProduct(PRODUCTS.continue).then((p) => {
+        if (p && buy.active)
+          buy.setLabel(t('timeup.buy', { s: cfg.continue.purchaseSeconds, price: p.price }));
+      });
       y += 110;
       c.add(
         label(
