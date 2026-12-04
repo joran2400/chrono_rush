@@ -16,7 +16,8 @@
     "cap:sync": "npm run build && cap sync",
     "android": "npm run cap:sync && cap open android",
     "android:apk": "npm run cap:sync && cd android && gradlew assembleDebug",
-    "ios": "npm run cap:sync && cap open ios"
+    "ios": "npm run cap:sync && cap open ios",
+    "calibrate": "vite-node tools/calibrate.ts"
   },
   "repository": {
     "type": "git",

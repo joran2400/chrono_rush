@@ -117,21 +117,62 @@ simulateur et les tests le prennent en compte automatiquement.
 
 ## Équilibrage
 
-Tous les nombres sont dans `src/config/balance.json` :
+Tous les nombres sont dans `src/config/balance.json` (valeurs calibrées) :
 
-- `gain` : gain = max(min, base × decay^palier), + `perfectBonus` si parfait ;
-- `penalty` : pénalité = min(max, base + palier × perTier) ;
-- `difficulty` : sigmoïde lissée de `start` à `max`, centrée sur `midTier` ;
-- `boss` : tous les `every` paliers, difficulté + `difficultyBonus`, gain et pénalité multipliés ;
-- `drain` : « mur » de fin de partie, le chrono s'accélère après `startAt` secondes ;
-- `skip` : coût = max(base + palier × perTier, gain du palier + marge) + passes déjà utilisées × perUse ;
-- `continue` : secondes rendues par une pub / un achat, nombre max par partie.
+| Réglage                 | Valeur                                                               | Effet                                |
+| ----------------------- | -------------------------------------------------------------------- | ------------------------------------ |
+| `startTime` / `maxTime` | 60 s / 99 s                                                          | chrono de départ, plafond du chrono  |
+| `gain`                  | max(7, 12 × 0,986^palier) + 1,5 s si parfait                         | 12 s au début, 7 s dès le palier ~38 |
+| `penalty`               | min(9, 5,5 + 0,06 × palier)                                          | 5,5 s → 9 s                          |
+| `difficulty`            | sigmoïde centrée palier 34, pente 0,025                              | ~0,5 vers 7 min, ~0,9 vers 12 min    |
+| `boss`                  | tous les 10 paliers : difficulté +0,2, gain ×2, pénalité ×1,5        | pics réguliers                       |
+| `drain`                 | après 12 min, le chrono s'écoule +30 %/min plus vite (max ×6)        | le mur de fin de partie              |
+| `skip`                  | max(8 + 0,3 × palier, gain + 1) + 4 × passes utilisées, 3 par partie | toujours plus cher qu'une réussite   |
+| `continue`              | pub +10 s, achat +20 s, 2 par partie                                 |                                      |
+
+### Simulateur (`npm run simulate`)
+
+Cinq bots (débutant 0,12, moyen 0,42, bon 0,6, expert 0,76, quasi parfait 0,95)
+jouent la vraie `GameSession` (même économie, sélecteur, passes) ; chaque
+mini-jeu est résolu par son profil `simulateSuccessRate` / `simulateDuration`.
+Chaque bot a des affinités aléatoires par mini-jeu et **passe** les jeux qu'il
+maîtrise mal quand il peut se le permettre. Options : `--runs 5000`, `--no-skips`.
+
+Le rapport complet (distribution, courbe de survie minute par minute, réussite
+par palier et par mini-jeu, vérification des cibles) est écrit dans
+`reports/balance-report.md`. Résultat actuel (2000 parties par bot) :
+
+| Bot           | Moyenne           | Cible     | > 17 min |
+| ------------- | ----------------- | --------- | -------- |
+| Débutant      | 3:36              | 2–4 min   | 0 %      |
+| Moyen         | 7:40              | 6–8 min   | 0 %      |
+| Bon           | 10:33             | 9–12 min  | 0 %      |
+| Expert        | 13:19             | 13–16 min | 0 %      |
+| Quasi parfait | 15:05 (max 16:21) | ~15 min   | 0 %      |
+
+Interprétation du plafond : la moyenne du bot quasi parfait doit rester entre
+14:00 et 15:30 et moins de 5 % des parties (tous bots) peuvent dépasser 17 min.
+La survie infinie est impossible : au-delà du mur le drain dépasse ce qu'un joueur
+parfait peut gagner (vérifié par un test unitaire), et un test Vitest rejoue une
+simulation réduite à chaque `npm test` pour éviter les régressions.
+
+### Calibreur (`npm run calibrate`)
+
+Recherche automatique des réglages (gain, pénalité, difficulté, mur) qui
+respectent les cibles, avec des contraintes de design (gain et pénalité qui
+évoluent réellement avec le palier, mur entre la 9e et la 12e minute).
+`npm run calibrate -- --write` enregistre le résultat dans `balance.json`.
+À relancer après l'ajout de plusieurs mini-jeux, puis vérifier avec `npm run simulate`.
 
 ## Décisions mineures
 
 - Port de dev **5199** (le 5173 est déjà utilisé par un autre projet sur cette machine).
 - Le canvas est rendu à la résolution de l'écran (densité plafonnée à 2 pour les
   téléphones d'entrée de gamme), espace de conception 720 × 1280 minimum.
+- Les formules de départ du cahier des charges (gain 12 × 0,94^palier, min 2 s)
+  faisaient mourir même un joueur parfait vers 4 min : une manche coûte 5 à 9 s
+  (intro + transition + jeu). Le calibrage a donc relevé le plancher de gain et
+  adouci la décroissance ; c'est le mur de drain (temps) qui borne la partie.
 - Le coût d'une passe a un plancher « gain du palier + 1 s » : la règle
   « passer n'est jamais plus rentable que jouer » prime sur la formule de départ
   (8 s au début), puisque le gain de départ est de 12 s.

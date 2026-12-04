@@ -34,7 +34,7 @@ src/ui/          Phaser-side helpers: StageRenderer (Stage -> Phaser), widgets, 
 src/scenes/      Phaser scenes (Menu, Game, GameOver, ...).
 src/services/    Storage, leaderboard, monetization, analytics, audio, haptics —
                  each behind an interface with a mock/local implementation.
-tools/           simulate.ts (balance simulator).
+tools/           simulate.ts + calibrate.ts, engine in tools/sim/engine.ts (bots, targets).
 tests/unit       Vitest.   tests/e2e  Playwright.
 ```
 
