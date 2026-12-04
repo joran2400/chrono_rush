@@ -1,0 +1,51 @@
+{
+  "startTime": 60,
+  "maxTime": 99,
+  "introDuration": 1.0,
+  "retryIntroDuration": 0.6,
+  "transitionDuration": 0.35,
+  "gain": {
+    "base": 12,
+    "decay": 0.94,
+    "min": 2,
+    "perfectBonus": 1.5
+  },
+  "penalty": {
+    "base": 3,
+    "perTier": 0.15,
+    "max": 10
+  },
+  "difficulty": {
+    "start": 0.05,
+    "max": 1,
+    "midTier": 14,
+    "steepness": 0.22
+  },
+  "boss": {
+    "every": 10,
+    "difficultyBonus": 0.2,
+    "gainMultiplier": 2,
+    "penaltyMultiplier": 1.5
+  },
+  "drain": {
+    "startAt": 540,
+    "perMinute": 0.25,
+    "max": 3
+  },
+  "skip": {
+    "base": 8,
+    "perTier": 0.3,
+    "perUse": 4,
+    "maxPerRun": 3,
+    "minMarginOverGain": 1
+  },
+  "continue": {
+    "adSeconds": 10,
+    "purchaseSeconds": 20,
+    "maxPerRun": 2
+  },
+  "selector": {
+    "seenDecay": 0.7,
+    "categoryCooldown": 2
+  }
+}

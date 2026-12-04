@@ -1,0 +1,285 @@
+import {
+  difficultyFor,
+  drainMultiplier,
+  gainFor,
+  isBossTier,
+  penaltyFor,
+  skipCost,
+} from './balance';
+import { Chrono } from './Chrono';
+import type { BalanceConfig } from './config';
+import { Rng } from './rng';
+import { Selector, type SelectorEntry } from './Selector';
+
+/** Everything a scene needs to launch one mini-game attempt. */
+export interface RoundInfo {
+  gameId: string;
+  category: string;
+  tier: number;
+  difficulty: number;
+  isBoss: boolean;
+  /** Seed for the mini-game Rng (a retry gets a new layout). */
+  seed: number;
+  /** 1 for the first try, 2+ for retries after a failure. */
+  attempt: number;
+  /** Sequential index of the round in the run. */
+  index: number;
+}
+
+export type SessionPhase = 'playing' | 'timeUp' | 'over';
+export type ContinueKind = 'ad' | 'purchase';
+
+export type SessionEvent =
+  | { type: 'round'; round: RoundInfo }
+  | { type: 'time'; delta: number; reason: 'success' | 'fail' | 'skip' | 'continue' }
+  | { type: 'timeUp' }
+  | { type: 'over'; stats: RunStats };
+
+export interface RunStats {
+  /** Score: real seconds survived. */
+  survived: number;
+  successes: number;
+  fails: number;
+  skipsUsed: number;
+  continuesUsed: number;
+  /** A run is "pure" when no paid/ad continuation was used. */
+  pure: boolean;
+  tier: number;
+  seed: number;
+}
+
+export interface SkipStatus {
+  allowed: boolean;
+  cost: number;
+  remaining: number;
+  reason?: 'noSkipsLeft' | 'notEnoughTime' | 'notPlaying';
+}
+
+/** Append-only log kept for future server-side score validation. */
+export interface LogEntry {
+  t: number;
+  kind: 'start' | 'success' | 'fail' | 'skip' | 'continue' | 'timeUp' | 'end';
+  gameId?: string;
+  tier?: number;
+  perfect?: boolean;
+}
+
+/**
+ * The run state machine. It owns the chrono, the economy, the skips and the
+ * selection. The score can only change through this class: the UI reads it,
+ * never writes it.
+ */
+export class GameSession {
+  readonly chrono: Chrono;
+  readonly log: LogEntry[] = [];
+  phase: SessionPhase = 'playing';
+
+  private readonly rng: Rng;
+  private readonly selector: Selector;
+  private readonly listeners: Array<(e: SessionEvent) => void> = [];
+  private current!: RoundInfo;
+  private tierValue = 0;
+  private roundIndex = 0;
+  private successes = 0;
+  private fails = 0;
+  private skipsUsed = 0;
+  private continuesUsed = 0;
+  private started = false;
+
+  constructor(
+    readonly cfg: BalanceConfig,
+    games: readonly SelectorEntry[],
+    readonly seed: number,
+  ) {
+    this.rng = new Rng(seed);
+    this.selector = new Selector(games, this.rng.fork(), cfg.selector);
+    this.chrono = new Chrono(cfg.startTime, cfg.maxTime);
+  }
+
+  on(listener: (e: SessionEvent) => void): () => void {
+    this.listeners.push(listener);
+    return () => {
+      const i = this.listeners.indexOf(listener);
+      if (i >= 0) this.listeners.splice(i, 1);
+    };
+  }
+
+  get tier(): number {
+    return this.tierValue;
+  }
+
+  get round(): RoundInfo {
+    return this.current;
+  }
+
+  get speed(): number {
+    return drainMultiplier(this.cfg, this.chrono.survived);
+  }
+
+  get stats(): RunStats {
+    return {
+      survived: this.chrono.survived,
+      successes: this.successes,
+      fails: this.fails,
+      skipsUsed: this.skipsUsed,
+      continuesUsed: this.continuesUsed,
+      pure: this.continuesUsed === 0,
+      tier: this.tierValue,
+      seed: this.seed,
+    };
+  }
+
+  start(): RoundInfo {
+    if (this.started) throw new Error('Session already started');
+    this.started = true;
+    this.record('start');
+    return this.newRound(this.selector.next());
+  }
+
+  /** Advances the chrono. Call every frame with the real dt (seconds). */
+  tick(dt: number): void {
+    if (this.phase !== 'playing') return;
+    if (this.chrono.tick(dt, this.speed)) this.toTimeUp();
+  }
+
+  pause(): void {
+    this.chrono.paused = true;
+  }
+
+  resume(): void {
+    this.chrono.paused = false;
+  }
+
+  get paused(): boolean {
+    return this.chrono.paused;
+  }
+
+  /** The current mini-game was won: add time, next tier, next game. */
+  reportSuccess(perfect = false): RoundInfo | null {
+    if (this.phase !== 'playing') return null;
+    const gain = gainFor(this.cfg, this.tierValue, perfect);
+    this.record('success', perfect);
+    this.successes++;
+    const added = this.chrono.add(gain);
+    this.emit({ type: 'time', delta: added, reason: 'success' });
+    this.tierValue++;
+    return this.newRound(this.selector.next());
+  }
+
+  /** The current mini-game was lost: penalty, same game & level again. */
+  reportFail(): RoundInfo | null {
+    if (this.phase !== 'playing') return null;
+    const penalty = penaltyFor(this.cfg, this.tierValue);
+    this.record('fail');
+    this.fails++;
+    const dead = this.chrono.subtract(penalty);
+    this.emit({ type: 'time', delta: -penalty, reason: 'fail' });
+    if (dead) {
+      this.toTimeUp();
+      return null;
+    }
+    return this.retry();
+  }
+
+  skipStatus(): SkipStatus {
+    const cost = skipCost(this.cfg, this.tierValue, this.skipsUsed);
+    const remaining = Math.max(0, this.cfg.skip.maxPerRun - this.skipsUsed);
+    if (this.phase !== 'playing') return { allowed: false, cost, remaining, reason: 'notPlaying' };
+    if (remaining <= 0) return { allowed: false, cost, remaining, reason: 'noSkipsLeft' };
+    // Strictly greater: a skip can never kill the player.
+    if (this.chrono.remaining <= cost) {
+      return { allowed: false, cost, remaining, reason: 'notEnoughTime' };
+    }
+    return { allowed: true, cost, remaining };
+  }
+
+  /** Pays time to swap the current game for another one. Tier unchanged. */
+  skip(): RoundInfo | null {
+    const status = this.skipStatus();
+    if (!status.allowed) return null;
+    this.record('skip');
+    this.skipsUsed++;
+    this.chrono.subtract(status.cost);
+    this.emit({ type: 'time', delta: -status.cost, reason: 'skip' });
+    return this.newRound(this.selector.next([this.current.gameId]));
+  }
+
+  canContinue(): boolean {
+    return this.phase === 'timeUp' && this.continuesUsed < this.cfg.continue.maxPerRun;
+  }
+
+  get continuesLeft(): number {
+    return Math.max(0, this.cfg.continue.maxPerRun - this.continuesUsed);
+  }
+
+  /** Called once the ad was watched / the purchase validated. Replays the current game. */
+  continueWith(kind: ContinueKind): RoundInfo | null {
+    if (!this.canContinue()) return null;
+    this.continuesUsed++;
+    const seconds = kind === 'ad' ? this.cfg.continue.adSeconds : this.cfg.continue.purchaseSeconds;
+    this.phase = 'playing';
+    this.record('continue');
+    this.chrono.add(seconds);
+    this.emit({ type: 'time', delta: seconds, reason: 'continue' });
+    return this.retry();
+  }
+
+  /** Ends the run (from the time-up screen or by quitting). */
+  end(): RunStats {
+    if (this.phase !== 'over') {
+      this.phase = 'over';
+      this.record('end');
+      this.emit({ type: 'over', stats: this.stats });
+    }
+    return this.stats;
+  }
+
+  private toTimeUp(): void {
+    this.phase = 'timeUp';
+    this.record('timeUp');
+    this.emit({ type: 'timeUp' });
+  }
+
+  private retry(): RoundInfo {
+    const r: RoundInfo = {
+      ...this.current,
+      seed: this.rng.fork().seed,
+      attempt: this.current.attempt + 1,
+      index: ++this.roundIndex,
+    };
+    this.current = r;
+    this.emit({ type: 'round', round: r });
+    return r;
+  }
+
+  private newRound(entry: SelectorEntry): RoundInfo {
+    const tier = this.tierValue;
+    const r: RoundInfo = {
+      gameId: entry.id,
+      category: entry.category,
+      tier,
+      difficulty: difficultyFor(this.cfg, tier),
+      isBoss: isBossTier(this.cfg, tier),
+      seed: this.rng.fork().seed,
+      attempt: 1,
+      index: this.started && this.current ? ++this.roundIndex : this.roundIndex,
+    };
+    this.current = r;
+    this.emit({ type: 'round', round: r });
+    return r;
+  }
+
+  private record(kind: LogEntry['kind'], perfect?: boolean): void {
+    this.log.push({
+      t: Math.round(this.chrono.survived * 1000) / 1000,
+      kind,
+      gameId: this.current?.gameId,
+      tier: this.tierValue,
+      perfect,
+    });
+  }
+
+  private emit(e: SessionEvent): void {
+    for (const l of this.listeners.slice()) l(e);
+  }
+}

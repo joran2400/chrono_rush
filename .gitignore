@@ -1,0 +1,13 @@
+node_modules
+dist
+coverage
+playwright-report
+test-results
+reports/*.json
+.DS_Store
+*.log
+android/app/build
+android/build
+android/.gradle
+ios/App/Pods
+ios/App/build
