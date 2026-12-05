@@ -13,8 +13,14 @@ export interface ShapeStyle {
   fillAlpha?: number;
   stroke?: number;
   strokeWidth?: number;
+  /** Stroke opacity (default 1). */
+  strokeAlpha?: number;
   /** Rounded corners for rectangles. */
   radius?: number;
+  /** Soft drop shadow under the shape: vertical offset in virtual units (e.g. 6). */
+  shadow?: number;
+  /** Glossy highlight on the upper part (rect / circle): the modern "candy" look. */
+  shine?: boolean;
 }
 
 export interface TextStyle {
@@ -273,6 +279,9 @@ interface Timer {
 
 type PointerCb = (x: number, y: number) => void;
 
+/** Depth of burst particles, always on top. */
+const PARTICLE_DEPTH = 1000;
+
 export class Stage {
   readonly nodes: StageNode[] = [];
   private idCounter = 0;
@@ -308,7 +317,15 @@ export class Stage {
   }
 
   private add<T extends StageNode>(n: T): T {
-    n.depth = this.nodes.length ? Math.max(0, this.nodes[this.nodes.length - 1].depth) : 0;
+    // Inherit the depth of the last regular node (burst particles live at 1000).
+    let d = 0;
+    for (let i = this.nodes.length - 1; i >= 0; i--) {
+      if (this.nodes[i].depth < PARTICLE_DEPTH) {
+        d = Math.max(0, this.nodes[i].depth);
+        break;
+      }
+    }
+    n.depth = d;
     this.nodes.push(n);
     return n;
   }
@@ -456,7 +473,7 @@ export class Stage {
       const a = (i / count) * Math.PI * 2 + Math.random() * 0.5;
       const d = speed * (0.4 + Math.random() * 0.6) * 0.5;
       const p = this.circle(x, y, 6 + Math.random() * 6, { fill: color });
-      p.depth = 1000;
+      p.depth = PARTICLE_DEPTH;
       this.tween(
         p,
         { x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, alpha: 0, scale: 0.3 },

@@ -1,19 +1,19 @@
 import { defineMiniGame } from '../sdk/define';
 import { MiniGame } from '../sdk/MiniGame';
 import { levelParams, logisticSuccess } from '../sdk/params';
-import { NEON } from '../sdk/palette';
-import type { PolyNode, TextNode } from '../sdk/Stage';
+import { mix, NEON } from '../sdk/palette';
+import type { PolyNode, StageNode, TextNode } from '../sdk/Stage';
 
 /**
  * AIGUILLE / NEEDLE - a needle spins around a dial: tap while it is inside
  * the green zone. Several hits at higher levels (zone moves, direction flips).
  */
 const LEVELS = [
-  { speed: 150, zone: 70, hits: 1, time: 6 },
-  { speed: 200, zone: 55, hits: 2, time: 8 },
-  { speed: 250, zone: 45, hits: 2, time: 8 },
-  { speed: 310, zone: 34, hits: 3, time: 9 },
-  { speed: 380, zone: 24, hits: 3, time: 9 },
+  { speed: 240, zone: 48, hits: 2, time: 7 },
+  { speed: 290, zone: 40, hits: 2, time: 7 },
+  { speed: 340, zone: 34, hits: 3, time: 8 },
+  { speed: 400, zone: 28, hits: 3, time: 8 },
+  { speed: 460, zone: 22, hits: 4, time: 9 },
 ];
 
 const DEG = Math.PI / 180;
@@ -43,17 +43,62 @@ export class NeedleGame extends MiniGame {
     this.timeLimit = p.time;
     const { cx, cy } = this.stage;
     this.radius = Math.min(260, this.stage.width * 0.36);
-    this.stage.circle(cx, cy, this.radius + 26, {
-      fill: NEON.panel,
+    // Dial: glossy bezel, dark track, inner face with ticks.
+    const bezel = this.stage.circle(cx, cy, this.radius + 34, {
+      fill: NEON.panelLight,
+      shadow: 8,
+      shine: true,
+    });
+    const track = this.stage.circle(cx, cy, this.radius + 20, {
+      fill: mix(NEON.panel, NEON.bg, 0.5),
       stroke: NEON.purple,
-      strokeWidth: 6,
+      strokeWidth: 3,
+      strokeAlpha: 0.4,
     });
-    this.zone = this.stage.poly(cx, cy, [], { fill: NEON.green, fillAlpha: 0.9 });
-    this.stage.circle(cx, cy, this.radius - 50, { fill: NEON.bg });
-    this.needle = this.stage.poly(cx, cy, [-9, 0, 0, -this.radius - 10, 9, 0], {
+    this.zone = this.stage.poly(cx, cy, [], {
+      fill: NEON.green,
+      stroke: mix(NEON.green, NEON.white, 0.5),
+      strokeWidth: 3,
+    });
+    const face = this.stage.circle(cx, cy, this.radius - 50, {
+      fill: NEON.panel,
+      stroke: NEON.white,
+      strokeWidth: 2,
+      strokeAlpha: 0.12,
+    });
+    const decor: StageNode[] = [bezel, track, face];
+    const tickR = this.radius - 72;
+    for (let i = 0; i < 24; i++) {
+      const major = i % 6 === 0;
+      const a = (i * 15 - 90) * DEG;
+      const len = major ? 22 : 12;
+      const tick = this.stage.rect(
+        cx + Math.cos(a) * (tickR - len / 2),
+        cy + Math.sin(a) * (tickR - len / 2),
+        len,
+        major ? 6 : 4,
+        { fill: major ? NEON.white : NEON.dim, fillAlpha: major ? 0.8 : 0.45, radius: 2 },
+      );
+      tick.rotation = a;
+      decor.push(tick);
+    }
+    this.needle = this.stage.poly(cx, cy, [-10, 14, 0, -this.radius - 10, 10, 14], {
       fill: NEON.yellow,
+      shadow: 5,
     });
-    this.stage.circle(cx, cy, 22, { fill: NEON.yellow });
+    const hub = this.stage.circle(cx, cy, 26, { fill: NEON.yellow, shadow: 4, shine: true });
+    const pin = this.stage.circle(cx, cy, 8, { fill: mix(NEON.yellow, NEON.bg, 0.5) });
+    // Pop-in of the whole dial.
+    for (const n of [...decor, this.zone, this.needle, hub, pin]) {
+      const x = n.x;
+      const y = n.y;
+      n.scale = 0.7;
+      n.alpha = 0;
+      // Ticks sit off-center: slide them in from the center with the scale.
+      n.x = cx + (x - cx) * 0.7;
+      n.y = cy + (y - cy) * 0.7;
+      this.stage.tween(n, { scale: 1, alpha: 1, x, y }, 0.35, 'backOut');
+    }
     this.counter = this.stage.text(cx, cy + this.radius + 110, '', { size: 44, color: NEON.dim });
     this.angle = this.rng.range(0, 360);
     this.placeZone();
@@ -96,6 +141,7 @@ export class NeedleGame extends MiniGame {
     if (this.finished) return;
     const off = Math.abs(this.offset);
     if (off > this.zoneHalf) {
+      this.needle.setFill(NEON.red);
       this.lose();
       return;
     }
@@ -103,9 +149,12 @@ export class NeedleGame extends MiniGame {
     this.hits++;
     this.ctx.sfx('pop');
     this.stage.burst(this.stage.cx, this.stage.cy - this.radius * 0.7, NEON.green, 10);
-    this.stage.tween(this.zone, { scale: 1.08 }, 0.06, 'quadOut', () =>
-      this.stage.tween(this.zone, { scale: 1 }, 0.1),
-    );
+    this.zone.alpha = 1;
+    this.zone.setFill(NEON.white);
+    this.stage.tween(this.zone, { scale: 1.08 }, 0.06, 'quadOut', () => {
+      this.zone.setFill(NEON.green);
+      this.stage.tween(this.zone, { scale: 1 }, 0.1);
+    });
     if (this.hits >= this.needed) {
       this.win(this.perfectSoFar);
       return;
@@ -121,7 +170,7 @@ export default defineMiniGame({
   category: 'reflex',
   instruction: { fr: 'Touche dans la zone verte !', en: 'Tap in the green zone!' },
   create: () => new NeedleGame(),
-  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.05),
+  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.25),
   simulateDuration: (skill, d) => {
     const p = levelParams(LEVELS, d);
     // One lap at most per hit, on average ~0.6 lap.

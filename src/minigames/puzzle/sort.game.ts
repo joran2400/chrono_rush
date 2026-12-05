@@ -1,20 +1,20 @@
 import { defineMiniGame } from '../sdk/define';
 import { MiniGame } from '../sdk/MiniGame';
 import { levelParams, logisticSuccess } from '../sdk/params';
-import { DISTINCT, NEON } from '../sdk/palette';
+import { DISTINCT, mix, NEON } from '../sdk/palette';
 import { drawShape, type ShapeKind } from '../sdk/shapes';
-import type { StageNode, TextNode } from '../sdk/Stage';
+import type { RectNode, StageNode, TextNode } from '../sdk/Stage';
 
 /**
  * TRI / SORT - drag (or flick) each item into the matching bin, left or right.
  * Easy levels sort by color; harder ones sort by shape while colors lie.
  */
 const LEVELS = [
-  { items: 4, perItem: 2.2, byShape: 0.0 },
-  { items: 5, perItem: 1.9, byShape: 0.0 },
-  { items: 6, perItem: 1.6, byShape: 0.5 },
-  { items: 8, perItem: 1.35, byShape: 1.0 },
-  { items: 10, perItem: 1.15, byShape: 1.0 },
+  { items: 6, perItem: 1.6, byShape: 0.3 },
+  { items: 7, perItem: 1.4, byShape: 0.6 },
+  { items: 8, perItem: 1.25, byShape: 1.0 },
+  { items: 10, perItem: 1.1, byShape: 1.0 },
+  { items: 12, perItem: 0.95, byShape: 1.0 },
 ];
 
 interface Item {
@@ -34,6 +34,7 @@ export class SortGame extends MiniGame {
   private colors: [number, number] = [NEON.cyan, NEON.magenta];
   private counter!: TextNode;
   private itemY = 0;
+  private bins: RectNode[] = [];
 
   protected setup(): void {
     const p = levelParams(LEVELS, this.difficulty);
@@ -52,15 +53,20 @@ export class SortGame extends MiniGame {
     for (const side of [-1, 1] as const) {
       const i = side < 0 ? 0 : 1;
       const x = side < 0 ? 110 : width - 110;
-      this.stage.rect(x, height * 0.45, 190, 320, {
-        fill: NEON.panel,
-        stroke: this.byShape ? NEON.white : this.colors[i],
-        strokeWidth: 6,
-        radius: 24,
+      const tint = this.byShape ? NEON.purple : this.colors[i];
+      const bin = this.stage.rect(x, height * 0.45, 190, 320, {
+        fill: mix(tint, NEON.panel, 0.72),
+        stroke: tint,
+        strokeWidth: 4,
+        strokeAlpha: 0.5,
+        radius: 28,
+        shadow: 8,
       });
+      this.bins.push(bin);
       if (this.byShape)
-        drawShape(this.stage, this.kinds[i], x, height * 0.45, 90, { fill: NEON.white });
-      else this.stage.circle(x, height * 0.45, 50, { fill: this.colors[i] });
+        drawShape(this.stage, this.kinds[i], x, height * 0.45, 90, { fill: NEON.white, shadow: 4 });
+      else
+        this.stage.circle(x, height * 0.45, 50, { fill: this.colors[i], shadow: 4, shine: true });
       this.stage.text(x, height * 0.45 + 120, side < 0 ? '◀' : '▶', { size: 40, color: NEON.dim });
     }
     this.counter = this.stage.text(width / 2, 70, '', { size: 44, color: NEON.dim });
@@ -103,25 +109,36 @@ export class SortGame extends MiniGame {
     }
     const node = drawShape(this.stage, kind, this.stage.cx, this.itemY, 130, {
       fill: color,
-      stroke: NEON.white,
-      strokeWidth: 4,
+      shadow: 8,
+      shine: true,
     });
     node.setTag('item', { side });
     node.scale = 0.2;
-    this.stage.tween(node, { scale: 1 }, 0.12, 'backOut');
+    this.stage.tween(node, { scale: 1 }, 0.18, 'backOut');
     this.current = { node, side };
+  }
+
+  protected override step(): void {
+    // Gentle idle bob of the item waiting to be sorted.
+    if (this.current && !this.dragging)
+      this.current.node.y = this.itemY + Math.sin(this.elapsed * 5) * 6;
   }
 
   private drop(side: -1 | 1): void {
     const item = this.current!;
     this.current = null;
     const target = side < 0 ? 110 : this.stage.width - 110;
+    const bin = this.bins[side < 0 ? 0 : 1];
     if (side !== item.side) {
       this.stage.tween(item.node, { x: target }, 0.1);
+      bin.setStyle({ fill: mix(NEON.red, NEON.panel, 0.55), stroke: NEON.red, strokeAlpha: 1 });
       this.lose();
       return;
     }
     this.ctx.sfx('pop');
+    bin.scale = 1.06;
+    this.stage.tween(bin, { scale: 1 }, 0.25, 'backOut');
+    this.stage.burst(target, this.itemY, item.node.style.fill ?? NEON.white, 6);
     this.stage.tween(item.node, { x: target, scale: 0.4, alpha: 0 }, 0.14, 'quadIn', () =>
       item.node.destroy(),
     );
@@ -155,7 +172,7 @@ export default defineMiniGame({
   category: 'puzzle',
   instruction: { fr: 'Range dans le bon bac !', en: 'Sort into the right bin!' },
   create: () => new SortGame(),
-  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 0.95),
+  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.15),
   simulateDuration: (skill, d) => {
     const p = levelParams(LEVELS, d);
     return Math.round(p.items) * p.perItem * (0.65 - 0.3 * skill);

@@ -1,7 +1,7 @@
 import { defineMiniGame } from '../sdk/define';
 import { MiniGame } from '../sdk/MiniGame';
 import { levelParams, logisticSuccess } from '../sdk/params';
-import { NEON } from '../sdk/palette';
+import { mix, NEON } from '../sdk/palette';
 import type { RectNode, StageNode } from '../sdk/Stage';
 
 /**
@@ -9,11 +9,11 @@ import type { RectNode, StageNode } from '../sdk/Stage';
  * reach the finish line. One touch, rhythm-based (Geometry Dash-like feel).
  */
 const LEVELS = [
-  { speed: 430, obstacles: 4, double: 0.0, gapMin: 1.5 },
-  { speed: 490, obstacles: 5, double: 0.15, gapMin: 1.35 },
-  { speed: 550, obstacles: 6, double: 0.3, gapMin: 1.25 },
-  { speed: 620, obstacles: 7, double: 0.45, gapMin: 1.15 },
-  { speed: 690, obstacles: 9, double: 0.6, gapMin: 1.08 },
+  { speed: 540, obstacles: 6, double: 0.25, gapMin: 1.3 },
+  { speed: 600, obstacles: 7, double: 0.38, gapMin: 1.22 },
+  { speed: 660, obstacles: 8, double: 0.5, gapMin: 1.15 },
+  { speed: 730, obstacles: 10, double: 0.62, gapMin: 1.1 },
+  { speed: 800, obstacles: 12, double: 0.72, gapMin: 1.06 },
 ];
 
 const JUMP_V = 1250;
@@ -45,14 +45,32 @@ export class RunnerGame extends MiniGame {
   private flagPole!: StageNode;
   private trail: RectNode[] = [];
   private jumps = 0;
+  /** Cosmetic parallax hills and the cube's eyes (pure visuals). */
+  private hills: RectNode[] = [];
+  private eyes: StageNode[] = [];
 
   protected setup(): void {
     const p = levelParams(LEVELS, this.difficulty);
     this.speed = p.speed;
     this.ground = this.stage.height * 0.68;
     const W = this.stage.width;
-    this.stage.rect(W / 2, this.ground + 150, W, 300, { fill: NEON.panel });
-    this.stage.rect(W / 2, this.ground + 2, W, 6, { fill: NEON.cyan });
+    // Soft parallax hills behind the track (decor only).
+    for (let i = 0; i < 4; i++) {
+      const h = 120 + (i % 2) * 70;
+      this.hills.push(
+        this.stage.rect(i * 260 + 60, this.ground - h / 2 + 30, 220, h, {
+          fill: mix(NEON.purple, NEON.bg, 0.72),
+          radius: 90,
+        }),
+      );
+    }
+    this.stage.rect(W / 2, this.ground + 150, W, 300, { fill: mix(NEON.panel, NEON.bg, 0.2) });
+    this.stage.rect(W / 2, this.ground + 9, W + 40, 18, {
+      fill: mix(NEON.green, NEON.panel, 0.25),
+      radius: 9,
+      shadow: 5,
+      shine: true,
+    });
 
     // Obstacles, spaced so that every one is clearable with a single jump.
     const span = this.speed * AIRTIME;
@@ -68,9 +86,7 @@ export class RunnerGame extends MiniGame {
           0,
           this.ground - SPIKE_H / 2,
           [-SPIKE_W / 2, SPIKE_H / 2, 0, -SPIKE_H / 2, SPIKE_W / 2, SPIKE_H / 2],
-          {
-            fill: NEON.magenta,
-          },
+          { fill: NEON.red, shadow: 4, stroke: mix(NEON.red, NEON.white, 0.45), strokeWidth: 3 },
         );
         s.data.offset = k * SPIKE_W + SPIKE_W / 2;
         nodes.push(s);
@@ -80,24 +96,40 @@ export class RunnerGame extends MiniGame {
     }
     this.finishX = x + 100;
     this.timeLimit = (this.finishX - this.px) / this.speed + 2.5;
-    this.flagPole = this.stage.rect(0, this.ground - 90, 8, 180, { fill: NEON.white });
-    this.flag = this.stage.poly(0, this.ground - 150, [0, -30, 70, 0, 0, 30], { fill: NEON.green });
+    this.flagPole = this.stage.rect(0, this.ground - 90, 10, 180, {
+      fill: NEON.white,
+      radius: 5,
+      shadow: 4,
+    });
+    this.flag = this.stage.poly(0, this.ground - 150, [0, -32, 74, 0, 0, 32], {
+      fill: NEON.green,
+      shadow: 5,
+    });
 
     for (let i = 0; i < 4; i++) {
       this.trail.push(
         this.stage.rect(this.px, this.ground - SIZE / 2, SIZE * 0.7, SIZE * 0.7, {
           fill: NEON.yellow,
-          fillAlpha: 0.15,
+          fillAlpha: 0.22 - i * 0.045,
+          radius: 12,
         }),
       );
     }
     this.cube = this.stage.rect(this.px, this.ground - SIZE / 2, SIZE, SIZE, {
       fill: NEON.yellow,
-      stroke: NEON.white,
-      strokeWidth: 4,
-      radius: 6,
+      radius: 16,
+      shadow: 6,
+      shine: true,
     });
     this.cube.setTag('cube');
+    // Eyes: white sclera + dark pupil, glued to the cube in step().
+    for (const r of [8, 8, 4.5, 4.5]) {
+      this.eyes.push(
+        this.stage.circle(this.px, this.cube.y, r, { fill: r > 5 ? NEON.white : NEON.bg }),
+      );
+    }
+    this.cube.scale = 0.4;
+    this.stage.tween(this.cube, { scale: 1 }, 0.35, 'backOut');
     this.stage.onPointerDown(() => this.jump());
     this.layout();
   }
@@ -108,6 +140,30 @@ export class RunnerGame extends MiniGame {
     this.onGround = false;
     this.jumps++;
     this.ctx.sfx('tap');
+    this.cube.scaleX = 0.85;
+    this.cube.scaleY = 1.15;
+    this.stage.tween(this.cube, { scaleX: 1, scaleY: 1 }, 0.25, 'quadOut');
+  }
+
+  /** Keeps the eyes on the cube (they rotate with it). */
+  private placeEyes(): void {
+    const c = Math.cos(this.cube.rotation);
+    const s = Math.sin(this.cube.rotation);
+    const k = this.cube.scaleX;
+    const look = this.onGround ? 0 : -2;
+    const spots = [
+      [5, -8],
+      [20, -8],
+      [7, -8 + look],
+      [22, -8 + look],
+    ];
+    this.eyes.forEach((e, i) => {
+      const [lx, ly] = spots[i];
+      e.x = this.cube.x + (lx * c - ly * s) * k;
+      e.y = this.cube.y + (lx * s + ly * c) * k;
+      e.scale = k;
+      e.visible = this.cube.visible;
+    });
   }
 
   /** Distance from the cube's right edge to the next obstacle's left edge. */
@@ -136,9 +192,18 @@ export class RunnerGame extends MiniGame {
         this.vy = 0;
         this.onGround = true;
         this.cube.rotation = Math.round(this.cube.rotation / (Math.PI / 2)) * (Math.PI / 2);
+        // Landing squash.
+        this.cube.scaleX = 1.18;
+        this.cube.scaleY = 0.82;
+        this.stage.tween(this.cube, { scaleX: 1, scaleY: 1 }, 0.22, 'backOut');
       }
     }
     this.cube.y = this.ground - SIZE / 2 + this.y;
+    this.placeEyes();
+    for (const h of this.hills) {
+      h.x -= this.speed * 0.18 * dt;
+      if (h.x < -120) h.x += 4 * 260;
+    }
     this.trail.forEach((t, i) => {
       t.y += (this.cube.y - t.y) * Math.min(1, dt * (18 - i * 3));
       t.x = this.px - (i + 1) * 16;
@@ -154,6 +219,7 @@ export class RunnerGame extends MiniGame {
       if (right > o.x + 6 && left < o.x + o.width - 6 && bottom < SPIKE_H - 14) {
         this.stage.burst(this.cube.x, this.cube.y, NEON.yellow, 16);
         this.cube.visible = false;
+        for (const e of this.eyes) e.visible = false;
         this.lose();
         return;
       }
@@ -171,7 +237,7 @@ export default defineMiniGame({
   category: 'arcade',
   instruction: { fr: 'Touche pour sauter !', en: 'Tap to jump!' },
   create: () => new RunnerGame(),
-  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.1),
+  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.3),
   simulateDuration: (_skill, d) => {
     const p = levelParams(LEVELS, d);
     const span = p.speed * AIRTIME;

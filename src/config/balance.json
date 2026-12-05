@@ -5,21 +5,21 @@
   "retryIntroDuration": 0.6,
   "transitionDuration": 0.35,
   "gain": {
-    "base": 12,
-    "decay": 0.986,
+    "base": 17,
+    "decay": 0.995,
     "min": 7,
     "perfectBonus": 1.5
   },
   "penalty": {
-    "base": 5.5,
-    "perTier": 0.06,
+    "base": 3,
+    "perTier": 0.01,
     "max": 9
   },
   "difficulty": {
-    "start": 0.05,
+    "start": 0.3,
     "max": 1,
-    "midTier": 34,
-    "steepness": 0.025
+    "midTier": 33,
+    "steepness": 0.03
   },
   "boss": {
     "every": 10,

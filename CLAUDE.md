@@ -31,7 +31,8 @@ Publishing steps: `PUBLISHING.md`.
 ```
 src/core/        Pure TS game logic: GameSession (state machine), Chrono, balance
                  formulas, Selector, Rng, i18n. NO Phaser, NO DOM.
-src/config/      balance.json (every tunable number) + i18n/fr.json, en.json
+src/config/      balance.json (every tunable number), characters.json (heroes, chests,
+                 coins) + i18n/fr.json, en.json
 src/minigames/   One folder per category, one `*.game.ts` file per mini-game.
   sdk/           Contract: MiniGame base class, Stage (renderer-agnostic scene
                  graph), params helpers, palette, shapes, HeadlessRun harness.
@@ -44,7 +45,8 @@ tools/           simulate.ts + calibrate.ts, engine in tools/sim/engine.ts (bots
 tests/unit       Vitest.   tests/e2e  Playwright.
 ```
 
-Flow: `GameScene` owns a `GameSession`. Each round it creates the mini-game
+Flow: Menu > Heroes (pick a character, its `perks` go to the session) > Game.
+`GameScene` owns a `GameSession`. Each round it creates the mini-game
 (`def.create()`), calls `init(ctx, difficulty)`, then `update(dt)` every frame.
 The mini-game reports through `ctx.success(perfect)` / `ctx.fail()`; the
 session applies the economy and emits the next `round`.

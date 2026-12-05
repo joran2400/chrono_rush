@@ -12,6 +12,8 @@ import { MiniGameHost } from '../ui/MiniGameHost';
 import { fx } from '../services/fx';
 import { COLORS, css } from '../ui/theme';
 import { backdrop, Button, label } from '../ui/widgets';
+import { characterById, type CharacterDef } from '../core/characters';
+import { CharacterView } from '../ui/CharacterView';
 
 type Phase = 'intro' | 'play' | 'transition' | 'timeUp' | 'over';
 
@@ -47,6 +49,9 @@ export class GameScene extends Phaser.Scene {
   private flash!: Phaser.GameObjects.Graphics;
   private lastTickSecond = -1;
   private areaBottom = 0;
+  private hero!: CharacterView;
+  private heroDef!: CharacterDef;
+  private lifeBar!: Phaser.GameObjects.Graphics;
 
   constructor() {
     super('Game');
@@ -81,6 +86,7 @@ export class GameScene extends Phaser.Scene {
     this.root.add(this.flash);
     this.lastTickSecond = -1;
 
+    this.heroDef = characterById(services.profile.current.selected);
     this.buildHud();
     this.buildIntro();
 
@@ -92,6 +98,7 @@ export class GameScene extends Phaser.Scene {
       defaultBalance,
       MiniGameRegistry.selectorEntries(),
       randomSeed(),
+      this.heroDef.perks,
     );
     const off = this.session.on((e) => this.onSessionEvent(e));
     // Auto-pause when the app goes to background; back button = pause.
@@ -99,7 +106,7 @@ export class GameScene extends Phaser.Scene {
     const offBack = lifecycle.onBack(() =>
       this.overlay && this.session.paused ? this.resumeFromPause() : this.openPause(),
     );
-    services.analytics.track('run_start', { seed: this.session.seed });
+    services.analytics.track('run_start', { seed: this.session.seed, hero: this.heroDef.id });
     this.events.once('shutdown', () => {
       off();
       offPause();
@@ -122,20 +129,29 @@ export class GameScene extends Phaser.Scene {
     this.root.add(this.dangerGlow);
 
     const hud = this.add.graphics();
-    hud.fillStyle(0x0d0d24, 0.95);
-    hud.fillRect(0, 0, vw, safeTop + HUD_H - 14);
-    hud.lineStyle(3, COLORS.purple, 0.6);
-    hud.lineBetween(0, safeTop + HUD_H - 14, vw, safeTop + HUD_H - 14);
+    const hb = safeTop + HUD_H - 18;
+    hud.fillStyle(0x000000, 0.25);
+    hud.fillRoundedRect(-40, -40, vw + 80, hb + 46, 40);
+    hud.fillStyle(COLORS.panel, 0.92);
+    hud.fillRoundedRect(-40, -40, vw + 80, hb + 40, 40);
+    hud.fillStyle(0xffffff, 0.04);
+    hud.fillRoundedRect(20, safeTop + 10, vw - 40, 60, 30);
     this.root.add(hud);
 
-    this.chronoText = label(this, vw / 2, safeTop + 80, '60', 110, COLORS.white);
-    this.tierText = label(this, 30, safeTop + 46, '', 30, COLORS.cyan).setOrigin(0, 0.5);
-    this.speedText = label(this, 30, safeTop + 92, '', 28, COLORS.orange).setOrigin(0, 0.5);
-    this.root.add([this.chronoText, this.tierText, this.speedText]);
+    // The hero: the chrono is its life.
+    this.hero = new CharacterView(this, 92, safeTop + 92, this.heroDef, 50);
+    this.root.add(this.hero);
 
-    const pause = new Button(this, vw - 64, safeTop + 60, 84, 84, 'II', () => this.openPause(), {
-      fontSize: 36,
-      stroke: COLORS.purple,
+    this.chronoText = label(this, vw / 2, safeTop + 72, '60', 100, COLORS.white);
+    this.chronoText.setShadow(0, 4, 'rgba(0,0,0,0.35)', 0, false, true);
+    this.lifeBar = this.add.graphics();
+    this.tierText = label(this, vw - 64, safeTop + 140, '', 24, COLORS.cyan);
+    this.speedText = label(this, vw / 2, safeTop + 160, '', 22, COLORS.orange);
+    this.root.add([this.lifeBar, this.chronoText, this.tierText, this.speedText]);
+
+    const pause = new Button(this, vw - 64, safeTop + 64, 84, 84, 'II', () => this.openPause(), {
+      fontSize: 34,
+      stroke: COLORS.panelLight,
     });
     this.root.add(pause);
 
@@ -173,6 +189,25 @@ export class GameScene extends Phaser.Scene {
     this.chronoText.setScale(pulse);
     this.chronoText.setColor(css(rem < 5 ? COLORS.red : low ? COLORS.orange : COLORS.white));
 
+    // Life bar (the hero's remaining time) + hero mood.
+    const { safeTop } = this.layout;
+    const lx = 190;
+    const lw = this.layout.vw - 190 - 130;
+    const ly = safeTop + 128;
+    const life = Math.max(0, Math.min(1, rem / this.session.cfg.startTime));
+    const lifeColor = rem < 5 ? COLORS.red : low ? COLORS.orange : COLORS.green;
+    this.lifeBar.clear();
+    this.lifeBar.fillStyle(0x000000, 0.35);
+    this.lifeBar.fillRoundedRect(lx, ly, lw, 18, 9);
+    if (life > 0.01) {
+      this.lifeBar.fillStyle(lifeColor, 1);
+      this.lifeBar.fillRoundedRect(lx, ly, Math.max(18, lw * life), 18, 9);
+      this.lifeBar.fillStyle(0xffffff, 0.25);
+      this.lifeBar.fillRoundedRect(lx + 4, ly + 3, Math.max(10, lw * life - 8), 5, 2.5);
+    }
+    if (this.hero.mood === 'idle' || this.hero.mood === 'scared')
+      this.hero.setMood(low && this.phase !== 'over' ? 'scared' : 'idle');
+
     const round = this.session.round;
     this.tierText.setText(
       t('game.tier', { n: this.session.tier + 1 }) + (round?.isBoss ? `  ${t('game.boss')}` : ''),
@@ -187,17 +222,18 @@ export class GameScene extends Phaser.Scene {
     const ratio = game && this.phase !== 'intro' ? game.timeLeftRatio : 1;
     const y = this.areaTop - 8;
     this.timeBar.clear();
-    this.timeBar.fillStyle(0x22224a, 1);
-    this.timeBar.fillRect(0, y - 6, vw, 10);
+    this.timeBar.fillStyle(0x000000, 0.3);
+    this.timeBar.fillRoundedRect(24, y - 6, vw - 48, 10, 5);
     this.timeBar.fillStyle(ratio < 0.25 ? COLORS.red : COLORS.cyan, 1);
-    this.timeBar.fillRect(0, y - 6, vw * ratio, 10);
+    if (ratio > 0.01)
+      this.timeBar.fillRoundedRect(24, y - 6, Math.max(10, (vw - 48) * ratio), 10, 5);
 
     // Red vignette pulsing when the chrono is low.
     this.dangerGlow.clear();
     if (low && this.phase !== 'over') {
       const a = (1 - rem / 10) * (0.25 + 0.2 * Math.abs(Math.sin(this.time.now / 200)));
-      this.dangerGlow.lineStyle(40, COLORS.red, a);
-      this.dangerGlow.strokeRect(0, 0, vw, this.layout.vh);
+      this.dangerGlow.lineStyle(48, COLORS.red, a);
+      this.dangerGlow.strokeRoundedRect(0, 0, vw, this.layout.vh, 40);
     }
 
     const skip = this.session.skipStatus();
@@ -243,10 +279,25 @@ export class GameScene extends Phaser.Scene {
         this.phase = 'transition';
         this.phaseLeft = this.session.cfg.transitionDuration;
         break;
+      case 'perk':
+        this.perkBanner(
+          e.perk === 'revive' ? t('game.revive', { n: e.seconds }) : t('game.shield'),
+          e.perk === 'revive' ? COLORS.yellow : COLORS.cyan,
+        );
+        this.hero.cheer();
+        services.haptics.impact('heavy');
+        if (e.perk === 'shield') this.flashArea(COLORS.cyan, 0.2);
+        break;
       case 'time':
         this.floatDelta(e.delta);
-        if (e.reason === 'success') this.flashArea(COLORS.green, 0.18);
-        if (e.reason === 'fail') this.flashArea(COLORS.red, 0.25);
+        if (e.reason === 'success') {
+          this.flashArea(COLORS.green, 0.18);
+          this.hero.cheer();
+        }
+        if (e.reason === 'fail') {
+          this.flashArea(COLORS.red, 0.25);
+          this.hero.hurt();
+        }
         if (e.reason === 'skip') {
           services.audio.play('skip');
           services.haptics.impact('medium');
@@ -351,6 +402,25 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  /** Big centered banner for character powers (revive, shield). */
+  private perkBanner(text: string, color: number): void {
+    const { vw } = this.layout;
+    const y = (this.areaTop + this.areaBottom) / 2;
+    const txt = label(this, vw / 2, y, text, 64, color);
+    txt.setShadow(0, 5, 'rgba(0,0,0,0.6)', 8, false, true);
+    txt.setScale(0.4);
+    this.root.add(txt);
+    this.tweens.add({ targets: txt, scale: 1, duration: 260, ease: 'Back.easeOut' });
+    this.tweens.add({
+      targets: txt,
+      alpha: 0,
+      y: y - 80,
+      delay: 900,
+      duration: 400,
+      onComplete: () => txt.destroy(),
+    });
+  }
+
   private flashArea(color: number, alpha: number): void {
     this.flash.clear();
     this.flash.fillStyle(color, 1);
@@ -378,7 +448,7 @@ export class GameScene extends Phaser.Scene {
     const { vw, vh } = this.layout;
     const bg = this.add.graphics();
     // Opaque on purpose: pausing must not let the player study the mini-game.
-    bg.fillStyle(0x05050f, 1);
+    bg.fillStyle(0x0a0c1c, 1);
     bg.fillRect(0, 0, vw, vh);
     bg.setInteractive(new Phaser.Geom.Rectangle(0, 0, vw, vh), Phaser.Geom.Rectangle.Contains);
     const c = this.add.container(0, 0, [bg]);
@@ -530,7 +600,9 @@ export class GameScene extends Phaser.Scene {
 
   private finish(stats: RunStats): void {
     this.destroyGame();
-    this.time.delayedCall(250, () => this.scene.start('GameOver', { stats }));
+    this.time.delayedCall(250, () =>
+      this.scene.start('GameOver', { stats, hero: this.heroDef.id }),
+    );
   }
 
   // --- Debug hooks (dev builds only), used by Playwright -----------------------

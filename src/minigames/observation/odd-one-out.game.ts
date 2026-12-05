@@ -1,7 +1,7 @@
 import { defineMiniGame } from '../sdk/define';
 import { MiniGame } from '../sdk/MiniGame';
 import { levelParams, logisticSuccess } from '../sdk/params';
-import { hsl, NEON } from '../sdk/palette';
+import { hsl, mix, NEON } from '../sdk/palette';
 import { drawShape, type ShapeKind } from '../sdk/shapes';
 import type { StageNode, TextNode } from '../sdk/Stage';
 import type { Lang } from '../sdk/types';
@@ -12,11 +12,11 @@ import type { Lang } from '../sdk/types';
  * category. Several successive intruders at higher difficulty.
  */
 const LEVELS = [
-  { grid: 3, subtlety: 0.0, perFind: 6.0, finds: 1 },
-  { grid: 4, subtlety: 0.3, perFind: 5.5, finds: 1 },
-  { grid: 5, subtlety: 0.55, perFind: 5.0, finds: 2 },
-  { grid: 6, subtlety: 0.78, perFind: 4.6, finds: 2 },
-  { grid: 7, subtlety: 1.0, perFind: 4.2, finds: 3 },
+  { grid: 4, subtlety: 0.35, perFind: 4.5, finds: 1 },
+  { grid: 5, subtlety: 0.55, perFind: 4.2, finds: 2 },
+  { grid: 6, subtlety: 0.72, perFind: 3.9, finds: 2 },
+  { grid: 7, subtlety: 0.86, perFind: 3.6, finds: 3 },
+  { grid: 7, subtlety: 1.0, perFind: 3.3, finds: 3 },
 ];
 
 type Variant = 'color' | 'shape' | 'rotation' | 'size' | 'word';
@@ -51,6 +51,7 @@ export class OddOneOutGame extends MiniGame {
   private grid = 3;
   private subtlety = 0;
   private items: StageNode[] = [];
+  private oddNode?: StageNode;
   private counter!: TextNode;
   private wrongTaps = 0;
 
@@ -81,6 +82,19 @@ export class OddOneOutGame extends MiniGame {
     const x0 = width / 2 - (n * size) / 2 + size / 2;
     const y0 = top + (height - top - n * size) / 2 + size / 2;
     const s = this.subtlety;
+    // One soft rounded board behind the grid.
+    const board = this.stage.rect(
+      width / 2,
+      y0 - size / 2 + (n * size) / 2,
+      n * size + 24,
+      n * size + 24,
+      {
+        fill: NEON.panel,
+        radius: 28,
+        shadow: 8,
+      },
+    );
+    this.items.push(board);
 
     const hue = this.rng.int(0, 359);
     const baseShape = this.rng.pick<ShapeKind>(['circle', 'square', 'hexagon', 'diamond']);
@@ -95,6 +109,8 @@ export class OddOneOutGame extends MiniGame {
       const x = x0 + (i % n) * size;
       const y = y0 + Math.floor(i / n) * size;
       const d = size * 0.78;
+      // Diagonal pop-in wave (kept short: it is visual only).
+      const wave = ((i % n) + Math.floor(i / n)) * 0.015;
       let node: StageNode;
       switch (variant) {
         case 'color': {
@@ -102,12 +118,16 @@ export class OddOneOutGame extends MiniGame {
           const gap = 0.22 - 0.16 * s;
           node = drawShape(this.stage, baseShape, x, y, d, {
             fill: hsl(hue, 0.85, isOdd ? 0.55 + gap : 0.55),
+            shadow: 4,
+            shine: true,
           });
           break;
         }
         case 'shape':
           node = drawShape(this.stage, isOdd ? pair[1] : pair[0], x, y, d, {
             fill: hsl(hue, 0.85, 0.6),
+            shadow: 4,
+            shine: true,
           });
           break;
         case 'rotation': {
@@ -115,9 +135,7 @@ export class OddOneOutGame extends MiniGame {
             x,
             y,
             [0, -d * 0.45, d * 0.32, d * 0.4, 0, d * 0.2, -d * 0.32, d * 0.4],
-            {
-              fill: hsl(hue, 0.85, 0.6),
-            },
+            { fill: hsl(hue, 0.85, 0.6), shadow: 4 },
           );
           // Angle gap shrinks: 180° -> 25°.
           if (isOdd) node.rotation = ((180 - 155 * s) * Math.PI) / 180;
@@ -127,14 +145,21 @@ export class OddOneOutGame extends MiniGame {
           const shrink = 0.45 - 0.33 * s;
           node = drawShape(this.stage, baseShape, x, y, isOdd ? d * (1 - shrink) : d, {
             fill: hsl(hue, 0.85, 0.6),
+            shadow: 4,
+            shine: true,
           });
           break;
         }
         case 'word': {
           const bg = this.stage.rect(x, y, size * 0.94, size * 0.6, {
-            fill: NEON.panel,
-            radius: 14,
+            fill: NEON.panelLight,
+            radius: 20,
+            shadow: 5,
+            shine: true,
           });
+          bg.scale = 0.6;
+          this.stage.tween(bg, { scale: 1 }, 0.2, 'backOut', undefined, wave);
+          if (isOdd) this.oddNode = bg;
           bg.hitPadding = 0;
           this.items.push(bg);
           const label = isOdd ? oddWord : mainWords[i % mainWords.length];
@@ -152,8 +177,9 @@ export class OddOneOutGame extends MiniGame {
         node.hitPadding = size * 0.1;
         node.onTap(() => this.pick(isOdd, node));
       }
+      if (isOdd && variant !== 'word') this.oddNode = node;
       node.scale = 0.2;
-      this.stage.tween(node, { scale: 1 }, 0.15, 'backOut');
+      this.stage.tween(node, { scale: 1 }, 0.2, 'backOut', undefined, wave);
       this.items.push(node);
     }
   }
@@ -162,8 +188,15 @@ export class OddOneOutGame extends MiniGame {
     if (this.finished) return;
     if (!isOdd) {
       this.wrongTaps++;
-      node.setStyle({ stroke: NEON.red, strokeWidth: 6 });
+      node.setStyle({ stroke: NEON.red, strokeWidth: 6, strokeAlpha: 1 });
+      if (node.kind !== 'text') node.setFill(mix(NEON.red, NEON.panel, 0.3));
       this.lose();
+      // Reveal where the intruder was.
+      const odd = this.oddNode;
+      if (odd) {
+        odd.setStyle({ stroke: NEON.green, strokeWidth: 6, strokeAlpha: 1 });
+        this.stage.tween(odd, { scale: 1.25 }, 0.3, 'backOut');
+      }
       return;
     }
     this.ctx.sfx('pop');
@@ -184,7 +217,7 @@ export default defineMiniGame({
   category: 'observation',
   instruction: { fr: "Touche l'intrus !", en: 'Tap the odd one!' },
   create: () => new OddOneOutGame(),
-  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.0),
+  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.2),
   simulateDuration: (skill, d) => {
     const p = levelParams(LEVELS, d);
     return Math.round(p.finds) * (1.0 + p.grid * 0.35 * (1.3 - skill));

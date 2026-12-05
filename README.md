@@ -50,7 +50,7 @@ Installer l'APK sur un téléphone branché en USB (débogage USB activé) :
 
 **iOS sans Mac** : le projet `ios/` est généré et synchronisé depuis Windows,
 mais la compilation, la signature et l'envoi se font sur un Mac. Les étapes
-exactes sont dans [PUBLISHING.md](PUBLISHING.md#4-ios-nécessite-un-mac).
+exactes sont dans [PUBLISHING.md](PUBLISHING.md#5-ios-nécessite-un-mac).
 
 La checklist complète (comptes, signature, fiches, classification, données
 personnelles) est dans [PUBLISHING.md](PUBLISHING.md), le brouillon de
@@ -80,22 +80,43 @@ particules). En jeu, `StageRenderer` reproduit ce `Stage` avec Phaser ; en test
 et en simulation le même `Stage` tourne sans écran. C'est ce qui permet de
 tester chaque mini-jeu en vrai (taps simulés) sous Node.
 
-## Catalogue v1 (12 mini-jeux)
+## Catalogue (27 mini-jeux)
 
-| id            | Nom             | Catégorie   | Mécanique                             | Ce qui monte avec la difficulté                         |
-| ------------- | --------------- | ----------- | ------------------------------------- | ------------------------------------------------------- |
-| `memory`      | Memory          | mémoire     | paires de cartes                      | 3 → 10 paires, aperçu plus court, moins de coups        |
-| `simon`       | Simon           | mémoire     | répéter une séquence                  | longueur 3 → 7, flashs plus rapides                     |
-| `odd-one-out` | Trouve l'intrus | observation | toucher l'élément différent           | grille 3×3 → 7×7, différence plus subtile, 1 → 3 intrus |
-| `cups`        | Gobelets        | observation | suivre la balle                       | 3 → 5 gobelets, 3 → 10 échanges plus rapides            |
-| `needle`      | Aiguille        | réflexe     | arrêter l'aiguille dans la zone       | vitesse, zone plus étroite, 1 → 3 touches               |
-| `targets`     | Cibles          | réflexe     | toucher les vertes, éviter les rouges | quota, durée de vie, part de rouges                     |
-| `dodge`       | Esquive         | réflexe     | glisser pour éviter les murs          | vitesse de chute, cadence, une seule ouverture          |
-| `runner`      | Saut            | arcade      | sauter au-dessus des pics             | vitesse, nombre d'obstacles, pics doubles               |
-| `sort`        | Tri             | réflexion   | glisser vers le bon bac               | nombre d'objets, tri par forme avec couleurs trompeuses |
-| `quiz`        | Quiz            | quiz        | QCM / vrai-faux (JSON FR/EN)          | 1 → 3 questions, questions plus dures, moins de temps   |
-| `math`        | Calcul mental   | quiz        | choisir le résultat                   | +, −, ×, opérations en deux temps                       |
-| `stack`       | Tour            | précision   | empiler des blocs coulissants         | 4 → 8 étages, vitesse, tolérance du « parfait »         |
+Tous les jeux sont durs dès le niveau 0 (la difficulté d'une partie démarre à
+0,30) et deviennent très durs au niveau max.
+
+| id              | Nom               | Catégorie   | Mécanique                                         |
+| --------------- | ----------------- | ----------- | ------------------------------------------------- |
+| `memory`        | Memory            | mémoire     | paires de cartes (4 → 10 paires)                  |
+| `simon`         | Simon             | mémoire     | répéter une séquence (4 → 8)                      |
+| `odd-one-out`   | Trouve l'intrus   | observation | toucher l'élément différent (4×4 → 7×7)           |
+| `cups`          | Gobelets          | observation | suivre la balle (6 → 13 échanges)                 |
+| `color-mix`     | Mélange           | observation | doser des pots de peinture pour une teinte        |
+| `shadow-match`  | Ombre             | observation | trouver la bonne silhouette (miroir, rotation)    |
+| `needle`        | Aiguille          | réflexe     | arrêter l'aiguille dans la zone (2 → 4 fois)      |
+| `targets`       | Cibles            | réflexe     | toucher les vertes, éviter les rouges             |
+| `dodge`         | Esquive           | réflexe     | glisser pour passer dans l'ouverture              |
+| `traffic`       | Carrefour         | réflexe     | arrêter/relancer des voitures sans accident       |
+| `meteor-rain`   | Pluie de météores | esquive     | piloter le vaisseau entre les météores annoncés   |
+| `laser-grid`    | Grille laser      | esquive     | sauter de case avant le tir des lasers            |
+| `orbit-switch`  | Orbite            | esquive     | changer d'anneau pour éviter les mines            |
+| `spiral-hell`   | Spirale infernale | esquive     | bullet hell : spirales, anneaux, éventails        |
+| `gravity-flip`  | Gravité           | esquive     | inverser la gravité entre pics et scies           |
+| `runner`        | Saut              | arcade      | sauter au-dessus des pics                         |
+| `slice`         | Tranche           | arcade      | trancher les fruits d'un geste, éviter les bombes |
+| `sort`          | Tri               | réflexion   | glisser vers le bon bac (6 → 12 objets)           |
+| `mini-sudoku`   | Mini Sudoku       | logique     | sudoku 4×4 à solution unique                      |
+| `lights-out`    | Extinction        | logique     | éteindre toutes les lampes en N coups             |
+| `pipe-connect`  | Tuyaux            | logique     | tourner les tuyaux pour relier source et sortie   |
+| `pattern-next`  | La suite          | logique     | trouver l'élément suivant d'une suite             |
+| `mini-nonogram` | Picross           | logique     | remplir la grille selon les indices (4×4 → 5×5)   |
+| `quiz`          | Quiz              | quiz        | QCM / vrai-faux (JSON FR/EN)                      |
+| `math`          | Calcul mental     | quiz        | choisir le résultat (3 → 5 calculs)               |
+| `stack`         | Tour              | précision   | empiler des blocs coulissants (5 → 9 étages)      |
+| `rhythm-tap`    | Rythme            | rythme      | toucher les notes sur la ligne, accords           |
+
+Chaque jeu a un test d'équité (toujours faisable : couloir sûr garanti pour
+les esquives, solution unique pour les puzzles…) en plus du test de contrat.
 
 **Bac à sable** (menu > Bac à sable) : choisir un jeu, régler la difficulté
 (0 à 1, curseur ou −/+), jouer seul sans chrono. « AUTO » le fait jouer par
@@ -146,16 +167,16 @@ simulateur et les tests le prennent en compte automatiquement.
 
 Tous les nombres sont dans `src/config/balance.json` (valeurs calibrées) :
 
-| Réglage                 | Valeur                                                               | Effet                                |
-| ----------------------- | -------------------------------------------------------------------- | ------------------------------------ |
-| `startTime` / `maxTime` | 60 s / 99 s                                                          | chrono de départ, plafond du chrono  |
-| `gain`                  | max(7, 12 × 0,986^palier) + 1,5 s si parfait                         | 12 s au début, 7 s dès le palier ~38 |
-| `penalty`               | min(9, 5,5 + 0,06 × palier)                                          | 5,5 s → 9 s                          |
-| `difficulty`            | sigmoïde centrée palier 34, pente 0,025                              | ~0,5 vers 7 min, ~0,9 vers 12 min    |
-| `boss`                  | tous les 10 paliers : difficulté +0,2, gain ×2, pénalité ×1,5        | pics réguliers                       |
-| `drain`                 | après 12 min, le chrono s'écoule +30 %/min plus vite (max ×6)        | le mur de fin de partie              |
-| `skip`                  | max(8 + 0,3 × palier, gain + 1) + 4 × passes utilisées, 3 par partie | toujours plus cher qu'une réussite   |
-| `continue`              | pub +10 s, achat +20 s, 2 par partie                                 |                                      |
+| Réglage                 | Valeur                                                               | Effet                               |
+| ----------------------- | -------------------------------------------------------------------- | ----------------------------------- |
+| `startTime` / `maxTime` | 60 s / 99 s                                                          | chrono de départ, plafond du chrono |
+| `gain`                  | max(7, 17 × 0,995^palier) + 1,5 s si parfait                         | 17 s au début, lent à décroître     |
+| `penalty`               | min(9, 3 + 0,01 × palier)                                            | l'échec coûte surtout le rejeu      |
+| `difficulty`            | 0,30 au départ, sigmoïde centrée palier 33, pente 0,03               | dur dès le début, très dur ensuite  |
+| `boss`                  | tous les 10 paliers : difficulté +0,2, gain ×2, pénalité ×1,5        | pics réguliers                      |
+| `drain`                 | après 12 min, le chrono s'écoule +30 %/min plus vite (max ×6)        | le mur de fin de partie             |
+| `skip`                  | max(8 + 0,3 × palier, gain + 1) + 4 × passes utilisées, 3 par partie | toujours plus cher qu'une réussite  |
+| `continue`              | pub +10 s, achat +20 s, 2 par partie                                 |                                     |
 
 ### Simulateur (`npm run simulate`)
 
@@ -167,15 +188,15 @@ maîtrise mal quand il peut se le permettre. Options : `--runs 5000`, `--no-skip
 
 Le rapport complet (distribution, courbe de survie minute par minute, réussite
 par palier et par mini-jeu, vérification des cibles) est écrit dans
-`reports/balance-report.md`. Résultat actuel (2000 parties par bot) :
+`reports/balance-report.md`. Résultat actuel (2000 parties par bot, 27 mini-jeux) :
 
 | Bot           | Moyenne           | Cible     | > 17 min |
 | ------------- | ----------------- | --------- | -------- |
-| Débutant      | 3:36              | 2–4 min   | 0 %      |
-| Moyen         | 7:40              | 6–8 min   | 0 %      |
-| Bon           | 10:33             | 9–12 min  | 0 %      |
-| Expert        | 13:19             | 13–16 min | 0 %      |
-| Quasi parfait | 15:05 (max 16:21) | ~15 min   | 0 %      |
+| Débutant      | 2:03              | 2–4 min   | 0 %      |
+| Moyen         | 7:57              | 6–8 min   | 0 %      |
+| Bon           | 11:00             | 9–12 min  | 0 %      |
+| Expert        | 13:20             | 13–16 min | 0 %      |
+| Quasi parfait | 15:13 (max 16:49) | ~15 min   | 0 %      |
 
 Interprétation du plafond : la moyenne du bot quasi parfait doit rester entre
 14:00 et 15:30 et moins de 5 % des parties (tous bots) peuvent dépasser 17 min.
@@ -190,6 +211,30 @@ respectent les cibles, avec des contraintes de design (gain et pénalité qui
 évoluent réellement avec le palier, mur entre la 9e et la 12e minute).
 `npm run calibrate -- --write` enregistre le résultat dans `balance.json`.
 À relancer après l'ajout de plusieurs mini-jeux, puis vérifier avec `npm run simulate`.
+
+## Personnages, coffres et pièces
+
+Avant chaque partie, le joueur choisit un **personnage** débloqué. Il est
+visible pendant la partie, en haut à gauche : le chrono est sa vie (barre de
+vie), il se réjouit quand tu réussis, grimace quand tu rates et transpire
+quand il reste moins de 10 s.
+
+- 12 personnages vectoriels (`src/ui/CharacterView.ts`), 4 raretés.
+  Les pouvoirs sont des `Perks` appliqués par `GameSession` (le score reste
+  dans la logique pure) : secondes au départ, +x % de gain, −x % de pénalité,
+  passes gratuites, échecs pardonnés (bouclier) et, pour les légendaires,
+  **résurrection gratuite** (Drako : +15 s une fois par partie).
+- **Pièces** : gagnées en jouant (3 par réussite + 4 par minute), plafonnées à
+  600 par jour (les achats ne sont pas plafonnés) ; 250 au départ.
+- **Coffres** : 250 / 700 / 1800 pièces, chances affichées dans la boutique ;
+  un doublon rend des pièces.
+- **Packs de pièces** (achats intégrés) : `coins_small`, `coins_medium`,
+  `coins_large`.
+
+Tous ces nombres sont dans `src/config/characters.json`. Ajouter un
+personnage : une entrée dans `characters` (espèce parmi celles de
+`CharacterView`, couleur de la palette, pouvoirs). Voir aussi la section
+« Coffres » de [PUBLISHING.md](PUBLISHING.md) (règles sur les loot boxes).
 
 ## Services, monétisation, audio
 

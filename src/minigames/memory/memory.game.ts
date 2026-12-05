@@ -1,7 +1,7 @@
 import { defineMiniGame } from '../sdk/define';
 import { MiniGame } from '../sdk/MiniGame';
 import { durationFromLimit, levelParams, logisticSuccess } from '../sdk/params';
-import { DISTINCT, NEON } from '../sdk/palette';
+import { DISTINCT, mix, NEON } from '../sdk/palette';
 import { drawShape, SHAPES, type ShapeKind } from '../sdk/shapes';
 import type { RectNode, StageNode, TextNode } from '../sdk/Stage';
 
@@ -10,14 +10,17 @@ import type { RectNode, StageNode, TextNode } from '../sdk/Stage';
  * then flipped. Find all pairs before the time / move budget runs out.
  */
 const LEVELS = [
-  { pairs: 3, preview: 2.0, extraMoves: 6, time: 18 },
-  { pairs: 4, preview: 1.7, extraMoves: 5, time: 20 },
-  { pairs: 6, preview: 1.5, extraMoves: 5, time: 24 },
-  { pairs: 8, preview: 1.2, extraMoves: 4, time: 28 },
-  { pairs: 10, preview: 0.9, extraMoves: 4, time: 30 },
+  { pairs: 4, preview: 1.4, extraMoves: 4, time: 15 },
+  { pairs: 5, preview: 1.2, extraMoves: 4, time: 17 },
+  { pairs: 6, preview: 1.0, extraMoves: 3, time: 19 },
+  { pairs: 8, preview: 0.85, extraMoves: 3, time: 23 },
+  { pairs: 10, preview: 0.7, extraMoves: 3, time: 26 },
 ];
 
 type Theme = 'shapes' | 'colors' | 'symbols';
+/** Card colors: face down = glossy violet back, face up = light-ish panel. */
+const BACK = mix(NEON.purple, NEON.panel, 0.35);
+const FRONT = NEON.panelLight;
 const SYMBOLS = ['A', 'K', '7', 'Z', '3', 'M', 'X', 'Q', '8', 'R', 'W', '5'];
 
 interface Card {
@@ -68,22 +71,36 @@ export class MemoryGame extends MiniGame {
       const x = x0 + (i % cols) * cell;
       const y = y0 + Math.floor(i / cols) * cell;
       const back = this.stage.rect(x, y, cw, ch, {
-        fill: NEON.panelLight,
-        radius: 18,
-        stroke: NEON.purple,
-        strokeWidth: 4,
+        fill: FRONT,
+        radius: 20,
+        shadow: 6,
+        shine: true,
+        stroke: NEON.white,
+        strokeWidth: 3,
+        strokeAlpha: 0.25,
       });
       back.setTag('card', { key, index: i });
       let face: StageNode;
       if (theme === 'colors') {
-        face = this.stage.circle(x, y, cw * 0.3, { fill: colorOrder[key % colorOrder.length] });
+        face = this.stage.circle(x, y, cw * 0.3, {
+          fill: colorOrder[key % colorOrder.length],
+          shadow: 4,
+          shine: true,
+        });
       } else if (theme === 'symbols') {
         face = this.stage.text(x, y, symbolOrder[key], { size: cw * 0.5, color: NEON.yellow });
       } else {
         const kind: ShapeKind = shapeOrder[key % shapeOrder.length];
         // Beyond 8 pairs shapes repeat with a different color.
         const color = key < shapeOrder.length ? NEON.cyan : NEON.magenta;
-        face = drawShape(this.stage, kind, x, y, cw * 0.6, { fill: color });
+        face = drawShape(this.stage, kind, x, y, cw * 0.6, { fill: color, shadow: 4 });
+      }
+      // Staggered pop-in (capped so it is over before the preview ends).
+      const delay = Math.min(i * 0.02, 0.25);
+      for (const n of [back, face]) {
+        n.scale = 0.6;
+        n.alpha = 0;
+        this.stage.tween(n, { scale: 1, alpha: 1 }, 0.3, 'backOut', undefined, delay);
       }
       const card: Card = { back, face, key, up: true, matched: false };
       back.onTap(() => this.flip(card));
@@ -106,8 +123,12 @@ export class MemoryGame extends MiniGame {
     card.up = up;
     const sx = card.back.scaleX;
     this.stage.tween(card.back, { scaleX: 0 }, 0.08, 'linear', () => {
-      card.back.setFill(up ? NEON.panel : NEON.panelLight);
+      card.back.setFill(up ? FRONT : BACK);
       card.face.visible = up;
+      if (up) {
+        card.face.scale = 0.7;
+        this.stage.tween(card.face, { scale: 1 }, 0.2, 'backOut');
+      }
       this.stage.tween(card.back, { scaleX: sx || 1 }, 0.08, 'linear');
     });
     if (!up) card.face.visible = false;
@@ -128,7 +149,13 @@ export class MemoryGame extends MiniGame {
       a.matched = b.matched = true;
       this.ctx.sfx('pop');
       for (const c of [a, b]) {
-        c.back.setStyle({ stroke: NEON.green });
+        c.back.setStyle({ stroke: NEON.green, strokeWidth: 6, strokeAlpha: 1 });
+        // After the flip animation (which owns scaleX and the fill) has ended.
+        this.stage.delay(0.2, () => {
+          c.back.setFill(mix(NEON.green, NEON.panel, 0.7));
+          c.back.scale = 1.1;
+          this.stage.tween(c.back, { scale: 1 }, 0.3, 'backOut');
+        });
         this.stage.burst(c.back.x, c.back.y, NEON.green, 8);
       }
       if (this.cards.every((c) => c.matched)) {
@@ -138,7 +165,11 @@ export class MemoryGame extends MiniGame {
     } else {
       this.mistakes++;
       this.locked = true;
+      this.stage.shake(5);
+      for (const c of [a, b]) c.back.setStyle({ stroke: NEON.red, strokeWidth: 6, strokeAlpha: 1 });
       this.stage.delay(0.45, () => {
+        for (const c of [a, b])
+          c.back.setStyle({ stroke: NEON.white, strokeWidth: 3, strokeAlpha: 0.25 });
         this.turn(a, false);
         this.turn(b, false);
         this.locked = false;
@@ -161,7 +192,7 @@ export default defineMiniGame({
   category: 'memory',
   instruction: { fr: 'Trouve toutes les paires !', en: 'Find all the pairs!' },
   create: () => new MemoryGame(),
-  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.05),
+  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.25),
   simulateDuration: (skill, d) => {
     const p = levelParams(LEVELS, d);
     return p.preview + durationFromLimit(skill, p.time, 0.4, 0.85);

@@ -26,7 +26,7 @@ export function drawShape(
     case 'circle':
       return stage.circle(x, y, r, style);
     case 'square':
-      return stage.rect(x, y, size * 0.85, size * 0.85, { radius: size * 0.08, ...style });
+      return stage.rect(x, y, size * 0.85, size * 0.85, { radius: size * 0.16, ...style });
     case 'triangle':
       return stage.regular(x, y + r * 0.15, 3, r * 1.1, style);
     case 'diamond':

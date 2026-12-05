@@ -11,6 +11,7 @@ const run = (survived: number, pure = true, successes = 10): RunStats => ({
   fails: 0,
   skipsUsed: 0,
   continuesUsed: pure ? 0 : 1,
+  revivesUsed: 0,
   pure,
   tier: successes,
   seed: 1,

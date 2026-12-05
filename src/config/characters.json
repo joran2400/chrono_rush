@@ -1,0 +1,132 @@
+{
+  "economy": {
+    "startCoins": 250,
+    "coinsPerSuccess": 3,
+    "coinsPerMinute": 4,
+    "dailyCap": 600
+  },
+  "duplicateRefund": { "common": 40, "rare": 120, "epic": 300, "legendary": 800 },
+  "chests": [
+    {
+      "id": "basic",
+      "price": 250,
+      "color": "cyan",
+      "odds": { "common": 0.78, "rare": 0.2, "epic": 0.02, "legendary": 0 }
+    },
+    {
+      "id": "super",
+      "price": 700,
+      "color": "purple",
+      "odds": { "common": 0.35, "rare": 0.45, "epic": 0.16, "legendary": 0.04 }
+    },
+    {
+      "id": "legend",
+      "price": 1800,
+      "color": "yellow",
+      "odds": { "common": 0, "rare": 0.45, "epic": 0.4, "legendary": 0.15 }
+    }
+  ],
+  "coinPacks": [
+    { "id": "coins_small", "coins": 600 },
+    { "id": "coins_medium", "coins": 2000 },
+    { "id": "coins_large", "coins": 5000 }
+  ],
+  "characters": [
+    {
+      "id": "pip",
+      "rarity": "common",
+      "species": "blob",
+      "color": "cyan",
+      "name": { "fr": "Pip", "en": "Pip" },
+      "perks": {}
+    },
+    {
+      "id": "mochi",
+      "rarity": "common",
+      "species": "bunny",
+      "color": "magenta",
+      "name": { "fr": "Mochi", "en": "Mochi" },
+      "perks": { "startBonus": 4 }
+    },
+    {
+      "id": "kiko",
+      "rarity": "common",
+      "species": "chick",
+      "color": "yellow",
+      "name": { "fr": "Kiko", "en": "Kiko" },
+      "perks": { "penaltyMultiplier": 0.9 }
+    },
+    {
+      "id": "tako",
+      "rarity": "common",
+      "species": "octo",
+      "color": "orange",
+      "name": { "fr": "Tako", "en": "Tako" },
+      "perks": { "gainMultiplier": 1.04 }
+    },
+    {
+      "id": "neko",
+      "rarity": "rare",
+      "species": "cat",
+      "color": "purple",
+      "name": { "fr": "Neko", "en": "Neko" },
+      "perks": { "gainMultiplier": 1.08 }
+    },
+    {
+      "id": "ribbit",
+      "rarity": "rare",
+      "species": "frog",
+      "color": "green",
+      "name": { "fr": "Ribbit", "en": "Ribbit" },
+      "perks": { "penaltyMultiplier": 0.8 }
+    },
+    {
+      "id": "bubu",
+      "rarity": "rare",
+      "species": "bear",
+      "color": "orange",
+      "name": { "fr": "Bubu", "en": "Bubu" },
+      "perks": { "startBonus": 8 }
+    },
+    {
+      "id": "foxy",
+      "rarity": "rare",
+      "species": "fox",
+      "color": "red",
+      "name": { "fr": "Foxy", "en": "Foxy" },
+      "perks": { "shields": 1 }
+    },
+    {
+      "id": "zap",
+      "rarity": "epic",
+      "species": "robot",
+      "color": "blue",
+      "name": { "fr": "Zap", "en": "Zap" },
+      "perks": { "freeSkips": 2 }
+    },
+    {
+      "id": "boo",
+      "rarity": "epic",
+      "species": "ghost",
+      "color": "white",
+      "name": { "fr": "Boo", "en": "Boo" },
+      "perks": { "shields": 2, "startBonus": 3 }
+    },
+    {
+      "id": "drako",
+      "rarity": "legendary",
+      "species": "dragon",
+      "color": "red",
+      "name": { "fr": "Drako", "en": "Drako" },
+      "perks": { "revives": 1, "reviveSeconds": 15 }
+    },
+    {
+      "id": "nova",
+      "rarity": "legendary",
+      "species": "alien",
+      "color": "green",
+      "name": { "fr": "Nova", "en": "Nova" },
+      "perks": { "revives": 1, "reviveSeconds": 10, "gainMultiplier": 1.05 }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import { defineMiniGame } from '../sdk/define';
 import { MiniGame } from '../sdk/MiniGame';
-import { choiceButtons, type ChoiceButton } from '../sdk/choices';
+import { choiceButtons, markRight, markWrong, type ChoiceButton } from '../sdk/choices';
 import { levelParams, logisticSuccess } from '../sdk/params';
 import { NEON } from '../sdk/palette';
 import type { StageNode, TextNode } from '../sdk/Stage';
@@ -10,11 +10,11 @@ import type { StageNode, TextNode } from '../sdk/Stage';
  * ops: 0 = additions, 1 = +/-, 2 = +/-/x, 3 = two-step operations.
  */
 const LEVELS = [
-  { count: 2, perProblem: 4.5, ops: 0, range: 10 },
-  { count: 2, perProblem: 4.2, ops: 1, range: 20 },
-  { count: 3, perProblem: 4.0, ops: 2, range: 30 },
-  { count: 3, perProblem: 3.8, ops: 2.6, range: 50 },
-  { count: 4, perProblem: 3.6, ops: 3, range: 80 },
+  { count: 3, perProblem: 3.8, ops: 1, range: 20 },
+  { count: 3, perProblem: 3.5, ops: 2, range: 30 },
+  { count: 4, perProblem: 3.3, ops: 2.5, range: 50 },
+  { count: 4, perProblem: 3.1, ops: 3, range: 80 },
+  { count: 5, perProblem: 2.9, ops: 3, range: 120 },
 ];
 
 export interface Problem {
@@ -103,12 +103,24 @@ export class MathGame extends MiniGame {
     }
     const pb = this.problems[this.index];
     this.counter.setText(`${this.index + 1} / ${this.problems.length}`);
-    this.nodes = [
-      this.stage.text(this.stage.cx, this.stage.height * 0.24, `${pb.text} = ?`, {
-        size: 84,
-        color: NEON.yellow,
-      }),
-    ];
+    const y = this.stage.height * 0.24;
+    const card = this.stage.rect(this.stage.cx, y, this.stage.width - 80, 190, {
+      fill: NEON.panel,
+      radius: 32,
+      shadow: 8,
+      stroke: NEON.yellow,
+      strokeWidth: 3,
+      strokeAlpha: 0.35,
+    });
+    const title = this.stage.text(this.stage.cx, y, `${pb.text} = ?`, {
+      size: pb.text.length > 12 ? 72 : 84,
+      color: NEON.yellow,
+    });
+    for (const n of [card, title]) {
+      n.scale = 0.8;
+      this.stage.tween(n, { scale: 1 }, 0.25, 'backOut');
+    }
+    this.nodes = [card, title];
     this.buttons = choiceButtons(
       this.stage,
       pb.choices.map(String),
@@ -125,8 +137,8 @@ export class MathGame extends MiniGame {
   private answer(i: number, btn: ChoiceButton): void {
     if (this.finished) return;
     if (i !== this.correctIndex) {
-      btn.bg.setStyle({ fill: NEON.red, stroke: NEON.red });
-      this.buttons[this.correctIndex].bg.setStyle({ stroke: NEON.green, strokeWidth: 8 });
+      markWrong(this.stage, btn);
+      markRight(this.stage, this.buttons[this.correctIndex], false);
       this.lose();
       return;
     }
@@ -144,7 +156,7 @@ export default defineMiniGame({
   category: 'quiz',
   instruction: { fr: 'Calcule vite !', en: 'Quick maths!' },
   create: () => new MathGame(),
-  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.0),
+  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.2),
   simulateDuration: (skill, d) => {
     const p = levelParams(LEVELS, d);
     return Math.round(p.count) * p.perProblem * (0.6 - 0.3 * skill);

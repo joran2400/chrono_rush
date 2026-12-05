@@ -82,9 +82,18 @@ export class MiniGameHost {
   }
 
   /** Advances the stage animations, and the game logic when `runGame`. */
+  /**
+   * Advances the game and its stage. Long frames (slow phone, GC pause) are
+   * split into <= 1/60 s sub-steps so collisions and timings never depend on
+   * the frame rate.
+   */
   tick(dt: number, runGame: boolean): void {
-    if (runGame) this.game?.update(dt);
-    this.stage.update(dt);
+    const n = Math.max(1, Math.ceil(dt * 60 - 1e-6));
+    const h = dt / n;
+    for (let i = 0; i < n; i++) {
+      if (runGame) this.game?.update(h);
+      this.stage.update(h);
+    }
   }
 
   render(dt: number): void {

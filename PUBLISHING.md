@@ -19,7 +19,21 @@ le premier envoi : il ne peut plus changer ensuite.
       classement en ligne, implémenter `LeaderboardService` (Play Games / Game
       Center ou backend maison), sinon présenter l'écran comme « records locaux ».
 
-## 1. Contenu de l'app
+## 1. Coffres et pièces (loot boxes)
+
+- [x] Les chances de chaque coffre sont affichées dans la boutique (obligatoire
+      sur l'App Store et Google Play pour les objets aléatoires achetables).
+- [ ] Les coffres s'achètent avec des pièces, elles-mêmes achetables : en
+      **Belgique** (et selon l'évolution de la loi, aux **Pays-Bas**), les loot
+      boxes payantes sont restreintes. Options : désactiver l'achat de pièces
+      dans ces pays (disponibilité par pays dans les consoles) ou rendre les
+      coffres uniquement achetables avec les pièces gagnées en jouant.
+- [ ] Produits consommables à créer : `coins_small`, `coins_medium`,
+      `coins_large` (en plus de `chrono_continue`).
+- [ ] Classification : cocher « achats intégrés incluant des objets aléatoires »
+      (IARC / Google Play) ; mention dans la description de l'App Store.
+
+## 2. Contenu de l'app
 
 - [x] Icônes et splash générés depuis du vectoriel maison (`npm run assets`,
       sources dans `assets/`, générées par `tools/generate-assets.ts`).
@@ -29,7 +43,7 @@ le premier envoi : il ne peut plus changer ensuite.
 - [ ] Incrémenter `versionCode` / `versionName` (Android, `android/app/build.gradle`)
       et `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` (Xcode) à chaque envoi.
 
-## 2. Monétisation en production
+## 3. Monétisation en production
 
 1. Copier `.env.example` en `.env.local` et remplir :
    `VITE_MONETIZATION=live`, `VITE_ADMOB_REWARDED_ANDROID`, `VITE_ADMOB_REWARDED_IOS`,
@@ -45,7 +59,7 @@ le premier envoi : il ne peut plus changer ensuite.
 4. Ajouter `app-ads.txt` sur le site du développeur.
 5. Tester avec `VITE_ADMOB_TESTING=true` sur un appareil réel avant de passer à false.
 
-## 3. Android
+## 4. Android
 
 ```bash
 npm run android:apk     # APK de debug : android/app/build/outputs/apk/debug/app-debug.apk
@@ -90,7 +104,7 @@ Play Console :
 - [ ] Déclaration « Identifiant publicitaire » : oui (AdMob).
 - [ ] Test interne → test fermé → production.
 
-## 4. iOS (nécessite un Mac)
+## 5. iOS (nécessite un Mac)
 
 Le projet `ios/` est généré et synchronisé depuis Windows ; il reste à faire sur un Mac :
 
@@ -100,7 +114,7 @@ Le projet `ios/` est généré et synchronisé depuis Windows ; il reste à fair
    la signature automatique, vérifier le Bundle Identifier `com.chronorush.game`.
 3. Ajouter la capacité **In-App Purchase** (et **Game Center** si un classement
    Game Center est implémenté).
-4. Compléter `Info.plist` (voir § 2) : `GADApplicationIdentifier`,
+4. Compléter `Info.plist` (voir § 3) : `GADApplicationIdentifier`,
    `SKAdNetworkItems`, `NSUserTrackingUsageDescription`.
 5. Tester sur un iPhone réel (pub de test, achat en Sandbox).
 6. _Product → Archive_ → _Distribute App_ → App Store Connect.
@@ -116,7 +130,7 @@ App Store Connect :
 - [ ] URL de la politique de confidentialité et URL d'assistance.
 - [ ] TestFlight, puis soumission.
 
-## 5. Avant chaque envoi
+## 6. Avant chaque envoi
 
 ```bash
 npm test && npm run lint && npm run typecheck && npm run test:e2e && npm run simulate

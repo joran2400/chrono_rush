@@ -9,7 +9,7 @@ import { writeFileSync } from 'node:fs';
 const drawIcon = `
 function drawIcon(ctx, size, withBg) {
   const s = size / 1024;
-  if (withBg) { ctx.fillStyle = '#0b0b1a'; ctx.fillRect(0, 0, size, size); }
+  if (withBg) { ctx.fillStyle = '#0f1226'; ctx.fillRect(0, 0, size, size); }
   ctx.save();
   ctx.translate(size / 2, size / 2 + 30 * s);
   ctx.lineCap = 'round';
@@ -48,7 +48,7 @@ async function render(width: number, height: number, body: string): Promise<Buff
 }
 
 const splashBody = (size: number) => `
-  ctx.fillStyle = '#0b0b1a'; ctx.fillRect(0, 0, ${size}, ${size});
+  ctx.fillStyle = '#0f1226'; ctx.fillRect(0, 0, ${size}, ${size});
   ctx.save(); ctx.translate(${size / 2 - 300}, ${size / 2 - 420}); drawIcon(ctx, 600, false); ctx.restore();
   ctx.fillStyle = '#22e4ff'; ctx.shadowColor = '#22e4ff'; ctx.shadowBlur = 30;
   ctx.font = 'bold 150px Segoe UI, Roboto, Arial'; ctx.textAlign = 'center';
@@ -57,7 +57,7 @@ const splashBody = (size: number) => `
 writeFileSync('assets/icon-only.png', await render(1024, 1024, 'drawIcon(ctx, 1024, true);'));
 writeFileSync(
   'assets/icon-background.png',
-  await render(1024, 1024, "ctx.fillStyle='#0b0b1a';ctx.fillRect(0,0,1024,1024);"),
+  await render(1024, 1024, "ctx.fillStyle='#0f1226';ctx.fillRect(0,0,1024,1024);"),
 );
 // Adaptive icon foreground: keep the drawing inside the 66 % safe zone.
 writeFileSync(

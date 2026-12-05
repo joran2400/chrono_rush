@@ -6,6 +6,8 @@ import { MiniGameRegistry } from './minigames/registry';
 import { BootScene } from './scenes/BootScene';
 import { GameOverScene } from './scenes/GameOverScene';
 import { GameScene } from './scenes/GameScene';
+import { CHESTS } from './core/characters';
+import { HeroesScene } from './scenes/HeroesScene';
 import { LeaderboardScene } from './scenes/LeaderboardScene';
 import { MenuScene } from './scenes/MenuScene';
 import { SandboxScene } from './scenes/SandboxScene';
@@ -45,6 +47,7 @@ const game = new Phaser.Game({
   scene: [
     BootScene,
     MenuScene,
+    HeroesScene,
     GameScene,
     GameOverScene,
     LeaderboardScene,
@@ -69,4 +72,5 @@ if (import.meta.env.DEV) {
   const w = window as unknown as Record<string, unknown>;
   w.__game = game;
   w.__miniGameIds = MiniGameRegistry.all.map((d) => d.id);
+  w.__chests = CHESTS;
 }

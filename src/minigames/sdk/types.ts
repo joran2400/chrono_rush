@@ -6,7 +6,16 @@ export type Lang = 'fr' | 'en';
 export type Localized = Record<Lang, string>;
 
 export type Category =
-  'reflex' | 'arcade' | 'puzzle' | 'memory' | 'observation' | 'quiz' | 'precision' | 'rhythm';
+  | 'reflex'
+  | 'dodge'
+  | 'arcade'
+  | 'puzzle'
+  | 'logic'
+  | 'memory'
+  | 'observation'
+  | 'quiz'
+  | 'precision'
+  | 'rhythm';
 
 export type SfxName =
   'tap' | 'good' | 'bad' | 'pop' | 'tick' | 'whoosh' | 'note1' | 'note2' | 'note3' | 'note4';

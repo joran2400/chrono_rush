@@ -1,18 +1,21 @@
-/** Shared neon palette: every mini-game draws from it for a coherent look. */
+/**
+ * Shared palette (modern, vibrant but soft): every mini-game draws from it for
+ * a coherent look. The name NEON is historical.
+ */
 export const NEON = {
-  bg: 0x0b0b1a,
-  panel: 0x16163a,
-  panelLight: 0x24245a,
-  white: 0xf4f4ff,
-  dim: 0x8a8ab8,
-  cyan: 0x22e4ff,
-  magenta: 0xff3cac,
-  yellow: 0xffe23c,
-  green: 0x3cff8f,
-  orange: 0xff8a3c,
-  red: 0xff3c5a,
-  purple: 0xa45cff,
-  blue: 0x3c7bff,
+  bg: 0x0f1226,
+  panel: 0x1e2244,
+  panelLight: 0x2c3263,
+  white: 0xf6f7fc,
+  dim: 0x9198c4,
+  cyan: 0x3fd4f4,
+  magenta: 0xff5fa2,
+  yellow: 0xffc84a,
+  green: 0x3ddc97,
+  orange: 0xff9452,
+  red: 0xff5a6b,
+  purple: 0x8f7cff,
+  blue: 0x4f8cff,
 } as const;
 
 /** Distinct colors for things that must be told apart. */

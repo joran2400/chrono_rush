@@ -10,10 +10,10 @@ import { HeadlessRun } from '../../src/minigames/sdk/harness';
 const get = (id: string) => MiniGameRegistry.get(id);
 
 describe('v1 catalogue', () => {
-  it('has the 12 required mini-games, covering at least 6 categories', () => {
-    const ids = MiniGameRegistry.all.map((d) => d.id).sort();
+  it('keeps the 12 original mini-games, covering at least 6 categories', () => {
+    const ids = MiniGameRegistry.all.map((d) => d.id);
     expect(ids).toEqual(
-      [
+      expect.arrayContaining([
         'cups',
         'dodge',
         'math',
@@ -26,7 +26,7 @@ describe('v1 catalogue', () => {
         'sort',
         'stack',
         'targets',
-      ].sort(),
+      ]),
     );
     expect(new Set(MiniGameRegistry.all.map((d) => d.category)).size).toBeGreaterThanOrEqual(6);
   });
@@ -87,10 +87,10 @@ describe('odd one out', () => {
 });
 
 describe('memory', () => {
-  it('pair count follows the difficulty (3 to 10 pairs)', () => {
+  it('pair count follows the difficulty (4 to 10 pairs)', () => {
     const pairs = (d: number) =>
       (new HeadlessRun(get('memory'), d, 1).game as MemoryGame).cards.length / 2;
-    expect(pairs(0)).toBe(3);
+    expect(pairs(0)).toBe(4);
     expect(pairs(1)).toBe(10);
     expect(pairs(0.5)).toBeGreaterThan(pairs(0));
   });

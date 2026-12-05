@@ -1,0 +1,78 @@
+import {
+  creditRun,
+  localDay,
+  openChest,
+  sanitizeProfile,
+  type ChestResult,
+  type Profile,
+} from '../core/characters';
+import { randomSeed, Rng } from '../core/rng';
+import type { StorageService } from './StorageService';
+
+const KEY = 'profile.v1';
+
+/** Coins, character collection and selection, persisted locally. */
+export class ProfileService {
+  private profile: Profile = sanitizeProfile(null);
+  private loaded = false;
+  private readonly listeners: Array<(p: Profile) => void> = [];
+
+  constructor(private readonly storage: StorageService) {}
+
+  async load(): Promise<Profile> {
+    if (!this.loaded) {
+      this.profile = sanitizeProfile(await this.storage.get<Partial<Profile>>(KEY));
+      this.loaded = true;
+    }
+    return this.profile;
+  }
+
+  get current(): Profile {
+    return this.profile;
+  }
+
+  onChange(cb: (p: Profile) => void): () => void {
+    this.listeners.push(cb);
+    return () => {
+      const i = this.listeners.indexOf(cb);
+      if (i >= 0) this.listeners.splice(i, 1);
+    };
+  }
+
+  async select(id: string): Promise<void> {
+    await this.load();
+    if (!this.profile.owned.includes(id)) return;
+    await this.commit({ ...this.profile, selected: id });
+  }
+
+  /** Coins earned by a finished run (daily cap applied). */
+  async creditRun(stats: {
+    successes: number;
+    survived: number;
+  }): Promise<{ earned: number; capped: boolean }> {
+    await this.load();
+    const r = creditRun(this.profile, stats, localDay());
+    await this.commit(r.profile);
+    return { earned: r.earned, capped: r.capped };
+  }
+
+  async openChest(chestId: string): Promise<ChestResult | null> {
+    await this.load();
+    const r = openChest(this.profile, chestId, new Rng(randomSeed()));
+    if (!r) return null;
+    await this.commit(r.profile);
+    return r.result;
+  }
+
+  /** Purchased coins: never capped. */
+  async addCoins(n: number): Promise<void> {
+    await this.load();
+    await this.commit({ ...this.profile, coins: this.profile.coins + n });
+  }
+
+  private async commit(p: Profile): Promise<void> {
+    this.profile = p;
+    await this.storage.set(KEY, p);
+    for (const l of this.listeners.slice()) l(p);
+  }
+}

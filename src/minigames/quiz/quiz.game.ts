@@ -1,7 +1,7 @@
 import bank from '../../config/quiz/questions.json';
 import { defineMiniGame } from '../sdk/define';
 import { MiniGame } from '../sdk/MiniGame';
-import { choiceButtons, type ChoiceButton } from '../sdk/choices';
+import { choiceButtons, markRight, markWrong, type ChoiceButton } from '../sdk/choices';
 import { levelParams, logisticSuccess } from '../sdk/params';
 import { NEON } from '../sdk/palette';
 import type { StageNode, TextNode } from '../sdk/Stage';
@@ -22,11 +22,11 @@ interface Question {
 const QUESTIONS = (bank as { questions: Question[] }).questions;
 
 const LEVELS = [
-  { count: 1, perQuestion: 7, maxDifficulty: 1 },
-  { count: 1, perQuestion: 6, maxDifficulty: 2 },
-  { count: 2, perQuestion: 5.5, maxDifficulty: 2 },
-  { count: 2, perQuestion: 5, maxDifficulty: 3 },
-  { count: 3, perQuestion: 4.5, maxDifficulty: 3 },
+  { count: 1, perQuestion: 5, maxDifficulty: 2 },
+  { count: 2, perQuestion: 4.6, maxDifficulty: 2 },
+  { count: 2, perQuestion: 4.2, maxDifficulty: 3 },
+  { count: 3, perQuestion: 4, maxDifficulty: 3 },
+  { count: 3, perQuestion: 3.6, maxDifficulty: 3 },
 ];
 
 export class QuizGame extends MiniGame {
@@ -64,12 +64,25 @@ export class QuizGame extends MiniGame {
     this.counter.setText(
       this.questions.length > 1 ? `${this.index + 1} / ${this.questions.length}` : '',
     );
-    const title = this.stage.text(this.stage.cx, this.stage.height * 0.22, q.q, {
-      size: q.q.length > 34 ? 40 : 48,
-      color: NEON.yellow,
-      wrapWidth: this.stage.width - 80,
+    const y = this.stage.height * 0.22;
+    const card = this.stage.rect(this.stage.cx, y, this.stage.width - 60, 230, {
+      fill: NEON.panel,
+      radius: 32,
+      shadow: 8,
+      stroke: NEON.yellow,
+      strokeWidth: 3,
+      strokeAlpha: 0.35,
     });
-    this.nodes = [title];
+    const title = this.stage.text(this.stage.cx, y, q.q, {
+      size: q.q.length > 34 ? 40 : 48,
+      color: NEON.white,
+      wrapWidth: this.stage.width - 120,
+    });
+    for (const n of [card, title]) {
+      n.scale = 0.85;
+      this.stage.tween(n, { scale: 1 }, 0.25, 'backOut');
+    }
+    this.nodes = [card, title];
     const order = this.rng.shuffle(q.answers.map((_, i) => i));
     this.correct = order.indexOf(0);
     this.buttons = choiceButtons(
@@ -83,13 +96,13 @@ export class QuizGame extends MiniGame {
   private answer(i: number, btn: ChoiceButton): void {
     if (this.finished) return;
     if (i !== this.correct) {
-      btn.bg.setStyle({ fill: NEON.red, stroke: NEON.red });
-      this.buttons[this.correct].bg.setStyle({ stroke: NEON.green, strokeWidth: 8 });
+      markWrong(this.stage, btn);
+      markRight(this.stage, this.buttons[this.correct], false);
       this.lose();
       return;
     }
     this.ctx.sfx('pop');
-    btn.bg.setStyle({ fill: NEON.green, stroke: NEON.green });
+    markRight(this.stage, btn);
     this.stage.burst(btn.bg.x, btn.bg.y, NEON.green, 10);
     this.index++;
     if (this.index >= this.questions.length) this.win(this.elapsed < this.timeLimit * 0.5);
@@ -103,7 +116,7 @@ export default defineMiniGame({
   category: 'quiz',
   instruction: { fr: 'Bonne réponse, vite !', en: 'Right answer, fast!' },
   create: () => new QuizGame(),
-  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 0.9, 6, 0.97),
+  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.1, 6, 0.97),
   simulateDuration: (skill, d) => {
     const p = levelParams(LEVELS, d);
     return Math.round(p.count) * p.perQuestion * (0.55 - 0.25 * skill);

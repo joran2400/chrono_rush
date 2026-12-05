@@ -14,6 +14,9 @@ export type PurchaseResult = 'purchased' | 'cancelled' | 'failed';
 export const PRODUCTS = {
   continue: 'chrono_continue',
   removeAds: 'chrono_remove_ads',
+  coinsSmall: 'coins_small',
+  coinsMedium: 'coins_medium',
+  coinsLarge: 'coins_large',
 } as const;
 export type ProductId = (typeof PRODUCTS)[keyof typeof PRODUCTS];
 
@@ -61,6 +64,9 @@ export class MockMonetization implements MonetizationService {
     const prices: Record<ProductId, string> = {
       chrono_continue: '0,99 €',
       chrono_remove_ads: '2,99 €',
+      coins_small: '0,99 €',
+      coins_medium: '2,99 €',
+      coins_large: '6,99 €',
     };
     return { id, price: prices[id], title: id };
   }

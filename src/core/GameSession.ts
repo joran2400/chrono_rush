@@ -29,8 +29,40 @@ export interface RoundInfo {
 export type SessionPhase = 'playing' | 'timeUp' | 'over';
 export type ContinueKind = 'ad' | 'purchase';
 
+/**
+ * Character powers, applied by the session (the UI never touches the chrono).
+ * Defaults (NO_PERKS) leave the economy unchanged.
+ */
+export interface Perks {
+  /** Extra seconds at the start of the run. */
+  startBonus: number;
+  /** Multiplies every time gain. */
+  gainMultiplier: number;
+  /** Multiplies every failure penalty. */
+  penaltyMultiplier: number;
+  /** Free skips granted at the start. */
+  freeSkips: number;
+  /** Failures forgiven (no penalty) per run. */
+  shields: number;
+  /** Automatic free revivals when the time runs out. */
+  revives: number;
+  /** Seconds granted by a revival. */
+  reviveSeconds: number;
+}
+
+export const NO_PERKS: Perks = {
+  startBonus: 0,
+  gainMultiplier: 1,
+  penaltyMultiplier: 1,
+  freeSkips: 0,
+  shields: 0,
+  revives: 0,
+  reviveSeconds: 0,
+};
+
 export type SessionEvent =
   | { type: 'round'; round: RoundInfo }
+  | { type: 'perk'; perk: 'shield' | 'revive'; seconds: number }
   | { type: 'time'; delta: number; reason: 'success' | 'fail' | 'skip' | 'continue' }
   | { type: 'timeUp' }
   | { type: 'over'; stats: RunStats };
@@ -42,6 +74,7 @@ export interface RunStats {
   fails: number;
   skipsUsed: number;
   continuesUsed: number;
+  revivesUsed: number;
   /** A run is "pure" when no paid/ad continuation was used. */
   pure: boolean;
   tier: number;
@@ -88,15 +121,35 @@ export class GameSession {
   private continuesUsed = 0;
   private freeSkips = 0;
   private started = false;
+  private shieldsLeft = 0;
+  private revivesLeft = 0;
+  private revivesUsed = 0;
+  readonly perks: Perks;
 
   constructor(
     readonly cfg: BalanceConfig,
     games: readonly SelectorEntry[],
     readonly seed: number,
+    perks: Partial<Perks> = {},
   ) {
+    this.perks = { ...NO_PERKS, ...perks };
     this.rng = new Rng(seed);
     this.selector = new Selector(games, this.rng.fork(), cfg.selector);
-    this.chrono = new Chrono(cfg.startTime, cfg.maxTime);
+    this.chrono = new Chrono(
+      Math.min(cfg.maxTime, cfg.startTime + this.perks.startBonus),
+      cfg.maxTime,
+    );
+    this.freeSkips = this.perks.freeSkips;
+    this.shieldsLeft = this.perks.shields;
+    this.revivesLeft = this.perks.revives;
+  }
+
+  get shields(): number {
+    return this.shieldsLeft;
+  }
+
+  get revives(): number {
+    return this.revivesLeft;
   }
 
   on(listener: (e: SessionEvent) => void): () => void {
@@ -126,6 +179,7 @@ export class GameSession {
       fails: this.fails,
       skipsUsed: this.skipsUsed,
       continuesUsed: this.continuesUsed,
+      revivesUsed: this.revivesUsed,
       pure: this.continuesUsed === 0,
       tier: this.tierValue,
       seed: this.seed,
@@ -142,7 +196,7 @@ export class GameSession {
   /** Advances the chrono. Call every frame with the real dt (seconds). */
   tick(dt: number): void {
     if (this.phase !== 'playing') return;
-    if (this.chrono.tick(dt, this.speed)) this.toTimeUp();
+    if (this.chrono.tick(dt, this.speed) && !this.tryRevive()) this.toTimeUp();
   }
 
   pause(): void {
@@ -160,7 +214,7 @@ export class GameSession {
   /** The current mini-game was won: add time, next tier, next game. */
   reportSuccess(perfect = false): RoundInfo | null {
     if (this.phase !== 'playing') return null;
-    const gain = gainFor(this.cfg, this.tierValue, perfect);
+    const gain = gainFor(this.cfg, this.tierValue, perfect) * this.perks.gainMultiplier;
     this.record('success', perfect);
     this.successes++;
     const added = this.chrono.add(gain);
@@ -172,12 +226,18 @@ export class GameSession {
   /** The current mini-game was lost: penalty, same game & level again. */
   reportFail(): RoundInfo | null {
     if (this.phase !== 'playing') return null;
-    const penalty = penaltyFor(this.cfg, this.tierValue);
     this.record('fail');
     this.fails++;
+    if (this.shieldsLeft > 0) {
+      this.shieldsLeft--;
+      this.emit({ type: 'perk', perk: 'shield', seconds: 0 });
+      return this.retry();
+    }
+    const penalty = penaltyFor(this.cfg, this.tierValue) * this.perks.penaltyMultiplier;
     const dead = this.chrono.subtract(penalty);
     this.emit({ type: 'time', delta: -penalty, reason: 'fail' });
     if (dead) {
+      if (this.tryRevive()) return this.current;
       this.toTimeUp();
       return null;
     }
@@ -253,6 +313,19 @@ export class GameSession {
       this.emit({ type: 'over', stats: this.stats });
     }
     return this.stats;
+  }
+
+  /** Character revival: free seconds and the current game again. */
+  private tryRevive(): boolean {
+    if (this.revivesLeft <= 0) return false;
+    this.revivesLeft--;
+    this.revivesUsed++;
+    const seconds = this.perks.reviveSeconds;
+    this.chrono.add(seconds);
+    this.emit({ type: 'perk', perk: 'revive', seconds });
+    this.emit({ type: 'time', delta: seconds, reason: 'continue' });
+    this.retry();
+    return true;
   }
 
   private toTimeUp(): void {

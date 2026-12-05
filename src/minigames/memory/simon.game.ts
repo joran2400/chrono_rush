@@ -9,15 +9,17 @@ import type { SfxName } from '../sdk/types';
  * SIMON - watch the sequence of lit pads, then repeat it.
  */
 const LEVELS = [
-  { length: 3, flash: 0.5, gap: 0.18 },
-  { length: 4, flash: 0.42, gap: 0.15 },
-  { length: 5, flash: 0.36, gap: 0.12 },
+  { length: 4, flash: 0.4, gap: 0.13 },
+  { length: 5, flash: 0.34, gap: 0.11 },
   { length: 6, flash: 0.3, gap: 0.1 },
-  { length: 7, flash: 0.25, gap: 0.08 },
+  { length: 7, flash: 0.26, gap: 0.08 },
+  { length: 8, flash: 0.22, gap: 0.07 },
 ];
 
 const COLORS = [NEON.green, NEON.red, NEON.yellow, NEON.blue];
 const NOTES: SfxName[] = ['note1', 'note2', 'note3', 'note4'];
+/** Idle (unlit) pad color: a soft tinted panel. */
+const dimmed = (c: number) => mix(c, NEON.panel, 0.55);
 
 export class SimonGame extends MiniGame {
   sequence: number[] = [];
@@ -36,18 +38,32 @@ export class SimonGame extends MiniGame {
     const size = Math.min(250, (this.stage.width - 100) / 2);
     const cx = this.stage.cx;
     const cy = this.stage.cy + 20;
+    // Rounded console behind the pads.
+    const plate = this.stage.rect(cx, cy, size * 2 + 70, size * 2 + 70, {
+      fill: NEON.panel,
+      radius: 48,
+      shadow: 8,
+    });
+    plate.alpha = 0;
+    this.stage.tween(plate, { alpha: 1 }, 0.25);
     for (let i = 0; i < 4; i++) {
       const x = cx + (i % 2 === 0 ? -1 : 1) * (size / 2 + 12);
       const y = cy + (i < 2 ? -1 : 1) * (size / 2 + 12);
       const pad = this.stage.rect(x, y, size, size, {
-        fill: mix(COLORS[i], NEON.bg, 0.65),
-        radius: 28,
+        fill: dimmed(COLORS[i]),
+        radius: 36,
+        shadow: 6,
+        shine: true,
       });
+      pad.scale = 0.5;
+      this.stage.tween(pad, { scale: 1 }, 0.3, 'backOut', undefined, i * 0.04);
       pad.setTag('pad', { index: i });
       pad.onTap(() => this.press(i));
       this.pads.push(pad);
     }
-    this.status = this.stage.text(cx, 70, '👀', { size: 44, color: NEON.dim });
+    // Center hub (decor).
+    this.stage.circle(cx, cy, 46, { fill: NEON.panelLight, shadow: 4, shine: true });
+    this.status = this.stage.text(cx, 80, '', { size: 46, color: NEON.dim });
     this.status.setText(this.ctx.lang === 'fr' ? 'Regarde…' : 'Watch…');
 
     let t = 0.5;
@@ -64,12 +80,12 @@ export class SimonGame extends MiniGame {
 
   private light(i: number, duration: number): void {
     const pad = this.pads[i];
-    pad.setFill(COLORS[i]);
+    pad.setStyle({ fill: COLORS[i], stroke: NEON.white, strokeWidth: 5, strokeAlpha: 0.7 });
     pad.scale = 1.06;
     this.ctx.sfx(NOTES[i]);
     this.stage.delay(duration, () => {
-      pad.setFill(mix(COLORS[i], NEON.bg, 0.65));
-      pad.scale = 1;
+      pad.setStyle({ fill: dimmed(COLORS[i]), strokeWidth: 0 });
+      this.stage.tween(pad, { scale: 1 }, 0.12, 'quadOut');
     });
   }
 
@@ -78,12 +94,15 @@ export class SimonGame extends MiniGame {
     this.light(i, 0.15);
     if (this.sequence[this.progress] !== i) {
       this.inputEnabled = false;
+      this.status.setText('✗');
+      this.status.setColor(NEON.red);
       this.lose();
       return;
     }
     this.progress++;
     if (this.progress >= this.sequence.length) {
       this.inputEnabled = false;
+      this.stage.burst(this.stage.cx, this.stage.cy + 20, NEON.green, 14);
       this.win(this.elapsed < this.timeLimit * 0.7);
     }
   }
@@ -95,7 +114,7 @@ export default defineMiniGame({
   category: 'memory',
   instruction: { fr: 'Répète la séquence !', en: 'Repeat the sequence!' },
   create: () => new SimonGame(),
-  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.0),
+  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.2),
   simulateDuration: (skill, d) => {
     const p = levelParams(LEVELS, d);
     const len = Math.round(p.length);

@@ -38,10 +38,14 @@ test('the game boots, a run is played and ends', async ({ page }) => {
   await shot(page, '01-menu');
   const H = await vh(page);
 
-  // Tap PLAY.
-  await tapVirtual(page, 'center', H * 0.47);
+  // Tap PLAY -> character selection -> PLAY.
+  await tapVirtual(page, 'center', H * 0.59);
+  await activeScene(page, 'Heroes');
+  await page.waitForTimeout(400);
+  await shot(page, '02-heroes');
+  await tapVirtual(page, 'center', H - 90);
   await page.waitForFunction(() => (window as any).__chrono?.phase?.() === 'intro');
-  await shot(page, '02-intro');
+  await shot(page, '02b-intro');
   await page.waitForFunction(() => (window as any).__chrono.phase() === 'play');
   await page.waitForTimeout(300);
   await shot(page, '03-play');
@@ -87,7 +91,7 @@ test('the game boots, a run is played and ends', async ({ page }) => {
   await activeScene(page, 'Menu');
   await page.waitForTimeout(300);
   await shot(page, '08-menu-best');
-  await tapVirtual(page, 'center', H * 0.47 + 170);
+  await tapVirtual(page, 515, H * 0.59 + 160);
   await activeScene(page, 'Leaderboard');
   await page.waitForTimeout(400);
   await shot(page, '09-leaderboard');
@@ -104,6 +108,14 @@ test('the game boots, a run is played and ends', async ({ page }) => {
   await activeScene(page, 'Shop');
   await page.waitForTimeout(300);
   await shot(page, '11-shop');
+
+  // Open the first chest with the starting coins.
+  await page.evaluate(() => {
+    const shop = (window as any).__game.scene.getScene('Shop');
+    shop.open((window as any).__chests[0]);
+  });
+  await page.waitForTimeout(2200);
+  await shot(page, '12-chest');
 
   expect(errors).toEqual([]);
 });

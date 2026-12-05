@@ -7,6 +7,7 @@ import { fx } from './fx';
 import { HapticsService } from './HapticsService';
 import { LocalLeaderboard, type LeaderboardService } from './LeaderboardService';
 import { MockMonetization, type MonetizationService } from './MonetizationService';
+import { ProfileService } from './ProfileService';
 import { SettingsService } from './SettingsService';
 import { PreferencesStorage, type StorageService } from './StorageService';
 
@@ -22,6 +23,7 @@ export interface Services {
   monetization: MonetizationService;
   audio: AudioService;
   haptics: HapticsService;
+  profile: ProfileService;
 }
 
 const storage = new PreferencesStorage();
@@ -42,6 +44,7 @@ export const services: Services = {
       : new MockMonetization(),
   audio: new AudioService(),
   haptics: new HapticsService(),
+  profile: new ProfileService(storage),
 };
 
 // Mini-games get their feedback through these hooks.
@@ -57,6 +60,7 @@ export async function initServices(): Promise<void> {
     services.haptics.enabled = ns.haptics;
   };
   apply(s);
+  await services.profile.load();
   services.settings.onChange(apply);
   services.audio.install();
   // Ads/IAP init must never block the game start.

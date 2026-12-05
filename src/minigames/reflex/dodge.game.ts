@@ -1,19 +1,19 @@
 import { defineMiniGame } from '../sdk/define';
 import { MiniGame } from '../sdk/MiniGame';
 import { levelParams, logisticSuccess } from '../sdk/params';
-import { NEON } from '../sdk/palette';
-import type { PolyNode, RectNode } from '../sdk/Stage';
+import { mix, NEON } from '../sdk/palette';
+import type { CircleNode, PolyNode, RectNode } from '../sdk/Stage';
 
 /**
  * ESQUIVE / DODGE - slide your finger to move the ship and avoid the falling
  * walls. Survive until the end: running out of time is a WIN here.
  */
 const LEVELS = [
-  { duration: 6, fall: 420, interval: 1.0, gaps: 2 },
-  { duration: 6.5, fall: 520, interval: 0.85, gaps: 2 },
-  { duration: 7, fall: 620, interval: 0.72, gaps: 1 },
-  { duration: 7.5, fall: 720, interval: 0.62, gaps: 1 },
-  { duration: 8, fall: 820, interval: 0.55, gaps: 1 },
+  { duration: 6.5, fall: 600, interval: 0.75, gaps: 1 },
+  { duration: 7, fall: 680, interval: 0.66, gaps: 1 },
+  { duration: 7.5, fall: 760, interval: 0.58, gaps: 1 },
+  { duration: 8, fall: 840, interval: 0.52, gaps: 1 },
+  { duration: 8.5, fall: 920, interval: 0.47, gaps: 1 },
 ];
 
 const LANES = 5;
@@ -34,6 +34,9 @@ export class DodgeGame extends MiniGame {
   private lastGap = 2;
   private laneW = 144;
   private shipY = 0;
+  /** Cosmetic parts that follow the ship. */
+  private cockpit!: CircleNode;
+  private flame!: PolyNode;
 
   protected setup(): void {
     this.p = levelParams(LEVELS, this.difficulty);
@@ -41,14 +44,28 @@ export class DodgeGame extends MiniGame {
     this.laneW = this.stage.width / LANES;
     this.shipY = this.stage.height - 110;
     for (let i = 1; i < LANES; i++) {
-      this.stage.rect(i * this.laneW, this.stage.cy, 2, this.stage.height, {
+      this.stage.rect(i * this.laneW, this.stage.cy, 4, this.stage.height, {
         fill: NEON.panelLight,
+        fillAlpha: 0.45,
+        radius: 2,
       });
     }
+    this.flame = this.stage.poly(this.stage.cx, this.shipY + 30, [-12, 0, 12, 0, 0, 34], {
+      fill: NEON.orange,
+    });
     this.ship = this.stage.poly(this.stage.cx, this.shipY, [0, -40, 34, 32, 0, 18, -34, 32], {
       fill: NEON.cyan,
+      shadow: 6,
+      stroke: mix(NEON.cyan, NEON.white, 0.5),
+      strokeWidth: 3,
     });
     this.ship.setTag('ship');
+    this.cockpit = this.stage.circle(this.stage.cx, this.shipY + 2, 10, {
+      fill: NEON.white,
+      shine: true,
+    });
+    this.ship.scale = 0.3;
+    this.stage.tween(this.ship, { scale: 1 }, 0.35, 'backOut');
     this.targetX = this.ship.x;
     const follow = (x: number) => {
       if (this.stage.pointerIsDown) this.targetX = Math.max(30, Math.min(this.stage.width - 30, x));
@@ -73,7 +90,9 @@ export class DodgeGame extends MiniGame {
       if (gapLanes.includes(i)) continue;
       const b = this.stage.rect(this.laneCenter(i), -40, this.laneW - 16, 56, {
         fill: NEON.magenta,
-        radius: 10,
+        radius: 18,
+        shadow: 6,
+        shine: true,
       });
       b.setTag('wall');
       blocks.push(b);
@@ -87,6 +106,12 @@ export class DodgeGame extends MiniGame {
     const maxStep = SHIP_SPEED * dt;
     this.ship.x += Math.abs(dx) <= maxStep ? dx : Math.sign(dx) * maxStep;
     this.ship.rotation = Math.max(-0.35, Math.min(0.35, dx / 300));
+    this.cockpit.x = this.ship.x + Math.sin(this.ship.rotation) * -2;
+    this.cockpit.scale = this.ship.scaleX;
+    this.flame.x = this.ship.x - Math.sin(this.ship.rotation) * 24;
+    this.flame.rotation = this.ship.rotation;
+    this.flame.scaleY = 0.75 + 0.35 * Math.abs(Math.sin(this.elapsed * 22));
+    this.flame.scaleX = this.ship.scaleX;
 
     this.spawnIn -= dt;
     if (this.spawnIn <= 0 && this.elapsed < this.timeLimit - 0.6) {
@@ -107,6 +132,8 @@ export class DodgeGame extends MiniGame {
         if (blocked) {
           this.stage.burst(this.ship.x, this.shipY, NEON.cyan, 16);
           this.ship.visible = false;
+          this.cockpit.visible = false;
+          this.flame.visible = false;
           this.lose();
           return;
         }
@@ -129,7 +156,7 @@ export default defineMiniGame({
   category: 'reflex',
   instruction: { fr: 'Glisse pour esquiver !', en: 'Slide to dodge!' },
   create: () => new DodgeGame(),
-  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.1),
+  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.3),
   // Survival game: a win always lasts the full duration.
   simulateDuration: (skill, d) => levelParams(LEVELS, d).duration * (0.75 + 0.25 * skill),
   simulatePerfectRate: (skill, d) => logisticSuccess(skill, d, 1.1),

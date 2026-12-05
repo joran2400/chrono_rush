@@ -14,6 +14,8 @@ interface SandboxData {
   id?: string;
   difficulty?: number;
   page?: number;
+  /** Test hook: start the game frozen (advanced manually). */
+  frozen?: boolean;
 }
 
 const PER_PAGE = 12;
@@ -37,7 +39,7 @@ export class SandboxScene extends Phaser.Scene {
     this.host = null;
     this.running = false;
     if (data.difficulty !== undefined) lastDifficulty = data.difficulty;
-    if (data.id) this.buildPlay(MiniGameRegistry.get(data.id));
+    if (data.id) this.buildPlay(MiniGameRegistry.get(data.id), data.frozen === true);
     else this.buildList(data.page ?? 0);
   }
 
@@ -65,12 +67,12 @@ export class SandboxScene extends Phaser.Scene {
         def.name[lang],
         () => this.scene.restart({ id: def.id }),
         {
-          fontSize: 32,
-          stroke: COLORS.purple,
+          fontSize: 30,
+          stroke: COLORS.panelLight,
         },
       );
       b.label.setY(-12);
-      b.add(label(this, 0, 28, t(`cat.${def.category}`), 22, COLORS.dim, false));
+      b.add(label(this, 0, 26, t(`cat.${def.category}`), 22, COLORS.cyan, false));
       root.add(b);
     });
     if (pages > 1) {
@@ -145,7 +147,7 @@ export class SandboxScene extends Phaser.Scene {
 
   // --- Play mode ----------------------------------------------------------------
 
-  private buildPlay(def: MiniGameDefinition): void {
+  private buildPlay(def: MiniGameDefinition, frozen = false): void {
     const back = () => this.scene.restart({});
     const { root, layout, top } = makeScreen(this, def.name[getLang()], back);
     const { vw, vh, safeBottom } = layout;
@@ -235,6 +237,7 @@ export class SandboxScene extends Phaser.Scene {
       this.input.removeAllListeners();
     });
     start();
+    if (frozen) this.running = false;
 
     if (import.meta.env.DEV) {
       (window as unknown as Record<string, unknown>).__sandbox = {

@@ -1,7 +1,7 @@
 import { defineMiniGame } from '../sdk/define';
 import { MiniGame } from '../sdk/MiniGame';
 import { levelParams, logisticSuccess } from '../sdk/params';
-import { NEON } from '../sdk/palette';
+import { mix, NEON } from '../sdk/palette';
 import type { CircleNode, StageNode, TextNode } from '../sdk/Stage';
 
 /**
@@ -9,11 +9,11 @@ import type { CircleNode, StageNode, TextNode } from '../sdk/Stage';
  * Reach the quota before the time runs out.
  */
 const LEVELS = [
-  { quota: 4, life: 1.7, interval: 0.6, red: 0.2, size: 80 },
-  { quota: 5, life: 1.4, interval: 0.5, red: 0.28, size: 72 },
-  { quota: 6, life: 1.2, interval: 0.45, red: 0.34, size: 64 },
-  { quota: 8, life: 1.0, interval: 0.38, red: 0.4, size: 56 },
-  { quota: 10, life: 0.8, interval: 0.32, red: 0.45, size: 50 },
+  { quota: 6, life: 1.15, interval: 0.45, red: 0.32, size: 66 },
+  { quota: 7, life: 1.0, interval: 0.4, red: 0.38, size: 60 },
+  { quota: 8, life: 0.9, interval: 0.36, red: 0.42, size: 56 },
+  { quota: 9, life: 0.8, interval: 0.32, red: 0.46, size: 52 },
+  { quota: 11, life: 0.7, interval: 0.28, red: 0.5, size: 48 },
 ];
 
 interface Target {
@@ -55,19 +55,31 @@ export class TargetsGame extends MiniGame {
       y = this.rng.range(140 + r, this.stage.height - r - 20);
       if (this.targets.every((t) => Math.hypot(t.node.x - x, t.node.y - y) > r * 2.4)) break;
     }
+    const color = good ? NEON.green : NEON.red;
     const node = this.stage.circle(x, y, r, {
-      fill: good ? NEON.green : NEON.red,
+      fill: color,
       stroke: NEON.white,
-      strokeWidth: good ? 0 : 6,
+      strokeWidth: 4,
+      strokeAlpha: 0.7,
+      shadow: 6,
     });
-    if (!good) {
-      // A cross on red targets: readable for color-blind players.
-      const cross = this.stage.text(x, y, '✕', { size: r * 1.1, color: NEON.white });
-      node.data.cross = cross;
-    }
+    // Concentric rings (bullseye) on good targets; a cross on red ones, which
+    // also keeps them readable for color-blind players.
+    const decor: StageNode[] = good
+      ? [
+          this.stage.circle(x, y, r * 0.66, { fill: mix(NEON.white, color, 0.2) }),
+          this.stage.circle(x, y, r * 0.4, { fill: color, shine: true }),
+        ]
+      : [
+          this.stage.circle(x, y, r * 0.72, { fill: mix(color, NEON.bg, 0.25) }),
+          this.stage.text(x, y, '✕', { size: r * 1.1, color: NEON.white }),
+        ];
+    node.data.decor = decor;
     node.setTag(good ? 'good' : 'bad');
-    node.scale = 0.1;
-    this.stage.tween(node, { scale: 1 }, 0.12, 'backOut');
+    for (const n of [node, ...decor]) {
+      n.scale = 0.1;
+      this.stage.tween(n, { scale: 1 }, 0.16, 'backOut');
+    }
     const t: Target = { node, good, age: 0 };
     node.onTap(() => this.hit(t));
     this.targets.push(t);
@@ -75,14 +87,14 @@ export class TargetsGame extends MiniGame {
 
   private remove(t: Target): void {
     this.targets.splice(this.targets.indexOf(t), 1);
-    (t.node.data.cross as StageNode | undefined)?.destroy();
+    for (const n of t.node.data.decor as StageNode[]) n.destroy();
     t.node.destroy();
   }
 
   private hit(t: Target): void {
     if (this.finished) return;
     if (!t.good) {
-      t.node.setStyle({ stroke: NEON.yellow, strokeWidth: 10 });
+      t.node.setStyle({ stroke: NEON.yellow, strokeWidth: 10, strokeAlpha: 1 });
       this.lose();
       return;
     }
@@ -102,6 +114,10 @@ export class TargetsGame extends MiniGame {
     }
     for (const t of this.targets.slice()) {
       t.age += dt;
+      // Fades out over the last 30 % of its life (visual hint, same timing).
+      const fade = Math.min(1, Math.max(0, (this.p.life - t.age) / (this.p.life * 0.3)));
+      t.node.alpha = 0.35 + 0.65 * fade;
+      for (const n of t.node.data.decor as StageNode[]) n.alpha = t.node.alpha;
       if (t.age > this.p.life) {
         if (t.good) this.missedGreens++;
         this.remove(t);
@@ -116,7 +132,7 @@ export default defineMiniGame({
   category: 'reflex',
   instruction: { fr: 'Les vertes, pas les rouges !', en: 'Green ones, never red!' },
   create: () => new TargetsGame(),
-  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.0),
+  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.2),
   simulateDuration: (skill, d) => {
     const p = levelParams(LEVELS, d);
     return ((p.quota * p.interval) / (1 - p.red)) * (1.15 + 0.4 * (1 - skill));

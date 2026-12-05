@@ -19,7 +19,7 @@
     "android:aab": "npm run cap:sync && vite-node tools/gradle.ts bundleRelease",
     "ios": "npm run cap:sync && cap open ios",
     "calibrate": "vite-node tools/calibrate.ts",
-    "assets": "vite-node tools/generate-assets.ts && capacitor-assets generate --android --ios --iconBackgroundColor \"#0b0b1a\" --iconBackgroundColorDark \"#0b0b1a\" --splashBackgroundColor \"#0b0b1a\" --splashBackgroundColorDark \"#0b0b1a\""
+    "assets": "vite-node tools/generate-assets.ts && capacitor-assets generate --android --ios --iconBackgroundColor \"#0f1226\" --iconBackgroundColorDark \"#0f1226\" --splashBackgroundColor \"#0f1226\" --splashBackgroundColorDark \"#0f1226\""
   },
   "repository": {
     "type": "git",

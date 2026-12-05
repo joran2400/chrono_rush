@@ -26,7 +26,7 @@ export function makeScreen(
   backdrop(scene, root, layout.vw, layout.vh);
   const y = layout.safeTop + 80;
   root.add(new Button(scene, 90, y, 130, 80, '←', back, { fontSize: 44, stroke: COLORS.purple }));
-  root.add(label(scene, layout.vw / 2 + 40, y, title, 54, COLORS.cyan));
+  root.add(label(scene, layout.vw / 2 + 40, y, title, 50, COLORS.white));
   const off = lifecycle.onBack(back);
   scene.events.once('shutdown', off);
   return { root, layout, top: y + 90 };

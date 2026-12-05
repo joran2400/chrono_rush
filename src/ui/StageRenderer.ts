@@ -108,32 +108,84 @@ export class StageRenderer {
     const g = view as Phaser.GameObjects.Graphics;
     const s = n.style;
     g.clear();
-    if (s.fill !== undefined) g.fillStyle(s.fill, s.fillAlpha ?? 1);
-    if (s.stroke !== undefined) g.lineStyle(s.strokeWidth ?? 3, s.stroke, 1);
     const fill = s.fill !== undefined && (s.fillAlpha ?? 1) > 0;
     const stroke = s.stroke !== undefined && (s.strokeWidth ?? 3) > 0;
+    const shadow = s.shadow ?? 0;
+    const shine = s.shine === true && fill;
     if (n.kind === 'rect') {
       const r = n as RectNode;
       const x = -r.w / 2;
       const y = -r.h / 2;
       const rad = Math.min(s.radius ?? 0, r.w / 2, r.h / 2);
-      if (rad > 0) {
-        if (fill) g.fillRoundedRect(x, y, r.w, r.h, rad);
-        if (stroke) g.strokeRoundedRect(x, y, r.w, r.h, rad);
-      } else {
-        if (fill) g.fillRect(x, y, r.w, r.h);
-        if (stroke) g.strokeRect(x, y, r.w, r.h);
+      const rect = (dx: number, dy: number, w: number, h: number, rr: number, mode: 'f' | 's') => {
+        if (rr > 0) {
+          if (mode === 'f') g.fillRoundedRect(dx, dy, w, h, rr);
+          else g.strokeRoundedRect(dx, dy, w, h, rr);
+        } else if (mode === 'f') g.fillRect(dx, dy, w, h);
+        else g.strokeRect(dx, dy, w, h);
+      };
+      if (shadow > 0) {
+        g.fillStyle(0x000000, 0.28 * (s.fillAlpha ?? 1));
+        rect(x, y + shadow, r.w, r.h, rad, 'f');
+      }
+      if (fill) {
+        g.fillStyle(s.fill!, s.fillAlpha ?? 1);
+        rect(x, y, r.w, r.h, rad, 'f');
+      }
+      if (shine) {
+        const inset = Math.min(r.w, r.h) * 0.08;
+        const hh = r.h * 0.42;
+        g.fillStyle(0xffffff, 0.16 * (s.fillAlpha ?? 1));
+        rect(
+          x + inset,
+          y + inset * 0.7,
+          r.w - inset * 2,
+          hh,
+          Math.max(0, Math.min(rad - inset, hh / 2)),
+          'f',
+        );
+      }
+      if (stroke) {
+        g.lineStyle(s.strokeWidth ?? 3, s.stroke!, s.strokeAlpha ?? 1);
+        rect(x, y, r.w, r.h, rad, 's');
       }
     } else if (n.kind === 'circle') {
       const c = n as CircleNode;
-      if (fill) g.fillCircle(0, 0, c.r);
-      if (stroke) g.strokeCircle(0, 0, c.r);
+      if (shadow > 0) {
+        g.fillStyle(0x000000, 0.28 * (s.fillAlpha ?? 1));
+        g.fillCircle(0, shadow, c.r);
+      }
+      if (fill) {
+        g.fillStyle(s.fill!, s.fillAlpha ?? 1);
+        g.fillCircle(0, 0, c.r);
+      }
+      if (shine) {
+        g.fillStyle(0xffffff, 0.22 * (s.fillAlpha ?? 1));
+        g.fillEllipse(-c.r * 0.3, -c.r * 0.38, c.r * 0.9, c.r * 0.55);
+      }
+      if (stroke) {
+        g.lineStyle(s.strokeWidth ?? 3, s.stroke!, s.strokeAlpha ?? 1);
+        g.strokeCircle(0, 0, c.r);
+      }
     } else {
       const p = n as PolyNode;
       const pts: Phaser.Types.Math.Vector2Like[] = [];
       for (let i = 0; i < p.points.length; i += 2) pts.push({ x: p.points[i], y: p.points[i + 1] });
-      if (fill) g.fillPoints(pts, true);
-      if (stroke) g.strokePoints(pts, true, true);
+      if (shadow > 0) {
+        g.fillStyle(0x000000, 0.28 * (s.fillAlpha ?? 1));
+        g.fillPoints(
+          pts.map((q) => ({ x: q.x, y: q.y + shadow })),
+          true,
+        );
+      }
+      if (fill) {
+        g.fillStyle(s.fill!, s.fillAlpha ?? 1);
+        g.fillPoints(pts, true);
+      }
+      if (stroke) {
+        g.lineStyle(s.strokeWidth ?? 3, s.stroke!, s.strokeAlpha ?? 1);
+        g.strokePoints(pts, true, true);
+      }
     }
   }
 

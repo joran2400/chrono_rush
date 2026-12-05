@@ -6,6 +6,8 @@ import { HeadlessRun } from '../../src/minigames/sdk/harness';
 const DIFFICULTIES = [0, 0.25, 0.5, 0.75, 1];
 const CATEGORIES = [
   'reflex',
+  'dodge',
+  'logic',
   'arcade',
   'puzzle',
   'memory',
