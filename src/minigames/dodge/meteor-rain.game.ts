@@ -333,6 +333,10 @@ export default defineMiniGame({
   name: { fr: 'Pluie de météores', en: 'Meteor Rain' },
   category: 'dodge',
   instruction: { fr: 'Glisse, évite les météores !', en: 'Slide, dodge the meteors!' },
+  help: {
+    fr: 'Fais glisser le vaisseau pour éviter les météores annoncés par les flèches.',
+    en: 'Drag the ship to dodge the meteors announced by arrows.',
+  },
   create: () => new MeteorRainGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.15),
   // Survival: a win lasts the whole round, a loss about half of it.

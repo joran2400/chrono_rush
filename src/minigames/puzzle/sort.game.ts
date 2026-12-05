@@ -171,6 +171,10 @@ export default defineMiniGame({
   name: { fr: 'Tri', en: 'Sort' },
   category: 'puzzle',
   instruction: { fr: 'Range dans le bon bac !', en: 'Sort into the right bin!' },
+  help: {
+    fr: 'Fais glisser chaque objet dans le bac de la bonne couleur ou forme.',
+    en: 'Drag each item into the bin with the matching color or shape.',
+  },
   create: () => new SortGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.15),
   simulateDuration: (skill, d) => {

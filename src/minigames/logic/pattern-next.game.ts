@@ -551,6 +551,10 @@ export default defineMiniGame({
   name: { fr: 'La suite', en: "What's Next" },
   category: 'logic',
   instruction: { fr: 'Trouve ce qui vient ensuite !', en: 'What comes next?' },
+  help: {
+    fr: "Trouve la règle de la suite et choisis l'élément qui vient ensuite.",
+    en: 'Find the rule of the sequence and pick what comes next.',
+  },
   create: () => new PatternNextGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.2),
   simulateDuration: (skill, d) => {

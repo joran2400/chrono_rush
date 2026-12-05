@@ -10,6 +10,13 @@ import {
   RARITIES,
   rollRarity,
   sanitizeProfile,
+  canUpgrade,
+  levelOf,
+  perksFor,
+  rememberGames,
+  RECENT_GAMES_KEPT,
+  upgradeCharacter,
+  upgradeCost,
 } from '../../src/core/characters';
 import { defaultBalance } from '../../src/core/config';
 import { GameSession } from '../../src/core/GameSession';
@@ -186,5 +193,98 @@ describe('character perks in the session', () => {
     expect(s.reportFail()).not.toBeNull();
     expect(s.phase).toBe('playing');
     expect(s.chrono.remaining).toBe(15);
+  });
+});
+
+describe('character upgrades', () => {
+  const def = CHARACTERS.find((c) => c.perks.gainMultiplier && c.rarity === 'epic')!;
+  const u = CHARACTERS_CONFIG.upgrade;
+
+  it('duplicates from chests give upgrade cards', () => {
+    let p = { ...newProfile(), coins: 1_000_000 };
+    const rng = new Rng(3);
+    let dups = 0;
+    for (let i = 0; i < 200; i++) {
+      const r = openChest(p, 'basic', rng)!;
+      if (r.result.duplicate) {
+        dups++;
+        expect(r.profile.cards[r.result.character.id]).toBe(r.result.cards);
+        expect(r.result.cards).toBe((p.cards[r.result.character.id] ?? 0) + 1);
+      }
+      p = r.profile;
+    }
+    expect(dups).toBeGreaterThan(0);
+  });
+
+  it('upgrading spends cards and coins, up to the max level', () => {
+    let p = { ...newProfile(), coins: 1_000_000, owned: [CHARACTERS[0].id, def.id] };
+    expect(canUpgrade(p, def)).toBe(false);
+    p = { ...p, cards: { [def.id]: 100 } };
+    for (let level = 1; level < u.maxLevel; level++) {
+      const cost = upgradeCost(def, level)!;
+      const next = upgradeCharacter(p, def.id)!;
+      expect(next.coins).toBe(p.coins - cost.coins);
+      expect(next.cards[def.id]).toBe(p.cards[def.id] - cost.cards);
+      expect(levelOf(next, def.id)).toBe(level + 1);
+      p = next;
+    }
+    expect(upgradeCost(def, u.maxLevel)).toBeNull();
+    expect(upgradeCharacter(p, def.id)).toBeNull();
+  });
+
+  it('cannot upgrade without enough coins or a locked character', () => {
+    const p = {
+      ...newProfile(),
+      coins: 0,
+      owned: [CHARACTERS[0].id, def.id],
+      cards: { [def.id]: 9 },
+    };
+    expect(upgradeCharacter(p, def.id)).toBeNull();
+    const locked = { ...p, coins: 1e6, owned: [CHARACTERS[0].id] };
+    expect(upgradeCharacter(locked, def.id)).toBeNull();
+  });
+
+  it('higher levels strengthen perks', () => {
+    const l1 = perksFor(def, 1);
+    const l5 = perksFor(def, u.maxLevel);
+    expect(l1.gainMultiplier).toBe(def.perks.gainMultiplier);
+    expect(l5.gainMultiplier!).toBeGreaterThan(l1.gainMultiplier!);
+    expect(l5.startBonus).toBe(
+      (def.perks.startBonus ?? 0) + u.startBonusPerLevel * (u.maxLevel - 1),
+    );
+    const tank = CHARACTERS.find((c) => c.perks.penaltyMultiplier)!;
+    expect(perksFor(tank, 5).penaltyMultiplier!).toBeLessThan(tank.perks.penaltyMultiplier!);
+    expect(perksFor(tank, 5).penaltyMultiplier!).toBeGreaterThan(0);
+  });
+
+  it('sanitize clamps levels and drops unknown cards', () => {
+    const p = sanitizeProfile({
+      owned: [def.id],
+      levels: { [def.id]: 99, nope: 3 },
+      cards: { [def.id]: 2, nope: 4 },
+    });
+    expect(p.levels[def.id]).toBe(u.maxLevel);
+    expect(p.levels.nope).toBeUndefined();
+    expect(p.cards.nope).toBeUndefined();
+    expect(p.cards[def.id]).toBe(2);
+  });
+
+  it('remembers played mini-games across runs', () => {
+    let p = newProfile();
+    p = rememberGames(p, ['a', 'b']);
+    p = rememberGames(
+      p,
+      Array.from({ length: 50 }, (_, i) => `g${i}`),
+    );
+    expect(p.recentGames.length).toBe(RECENT_GAMES_KEPT);
+    expect(p.knownGames).toContain('a');
+    expect(p.recentGames.at(-1)).toBe('g49');
+  });
+
+  it('the profile service upgrades and persists', async () => {
+    const storage = new MemoryStorage();
+    const svc = new ProfileService(storage);
+    await svc.load();
+    expect(await svc.upgrade(CHARACTERS[0].id)).toBe(false);
   });
 });

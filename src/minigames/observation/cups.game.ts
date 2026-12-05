@@ -162,6 +162,10 @@ export default defineMiniGame({
   name: { fr: 'Gobelets', en: 'Shell Game' },
   category: 'observation',
   instruction: { fr: 'Suis la balle !', en: 'Follow the ball!' },
+  help: {
+    fr: 'Suis le gobelet qui cache la balle pendant le mélange, puis touche-le.',
+    en: 'Follow the cup hiding the ball while shuffled, then tap it.',
+  },
   create: () => new CupsGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.15),
   simulateDuration: (skill, d) => {

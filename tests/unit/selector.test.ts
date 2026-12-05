@@ -68,3 +68,32 @@ describe('Selector', () => {
     expect(run(42)).not.toBe(run(43));
   });
 });
+
+describe('Selector shuffle bag', () => {
+  const many = Array.from({ length: 20 }, (_, i) => ({ id: `g${i}`, category: `c${i % 6}` }));
+  const opts = { seenDecay: 0.7, categoryCooldown: 2, noRepeatWindow: 0.6 };
+
+  it('never repeats a game within 60% of the catalogue', () => {
+    const sel = new Selector(many, new Rng(5), opts);
+    const picks = Array.from({ length: 400 }, () => sel.next().id);
+    for (let i = 0; i < picks.length; i++) {
+      const window = picks.slice(Math.max(0, i - 12), i);
+      expect(window).not.toContain(picks[i]);
+    }
+  });
+
+  it('remembers the end of the previous runs', () => {
+    const recent = many.slice(0, 12).map((g) => g.id);
+    for (let seed = 1; seed <= 50; seed++) {
+      const sel = new Selector(many, new Rng(seed), opts, recent);
+      expect(recent).not.toContain(sel.next().id);
+    }
+  });
+
+  it('still works with a tiny catalogue', () => {
+    const two = many.slice(0, 2);
+    const sel = new Selector(two, new Rng(1), opts, ['g0', 'g1']);
+    const a = sel.next().id;
+    expect(sel.next().id).not.toBe(a);
+  });
+});

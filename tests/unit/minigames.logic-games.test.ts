@@ -6,9 +6,9 @@ import {
   countSolutions as sudokuSolutions,
   makePuzzle as sudokuPuzzle,
   randomSolution,
+  wrongDigitFor,
   type MiniSudokuGame,
 } from '../../src/minigames/logic/mini-sudoku.game';
-import { applyPress, crossOf, type LightsOutGame } from '../../src/minigames/logic/lights-out.game';
 import {
   flow,
   rotateMask,
@@ -27,7 +27,7 @@ import {
   type MiniNonogramGame,
 } from '../../src/minigames/logic/mini-nonogram.game';
 
-const IDS = ['mini-sudoku', 'lights-out', 'pipe-connect', 'pattern-next', 'mini-nonogram'];
+const IDS = ['mini-sudoku', 'pipe-connect', 'pattern-next', 'mini-nonogram'];
 const get = (id: string) => MiniGameRegistry.get(id);
 
 describe('logic games: registration and drivers', () => {
@@ -37,7 +37,8 @@ describe('logic games: registration and drivers', () => {
       for (const d of [0, 1]) {
         const run = new HeadlessRun(get(id), d, 3);
         expect(run.game.timeLimit).toBeGreaterThanOrEqual(7);
-        expect(run.game.timeLimit).toBeLessThanOrEqual(18);
+        // mini-sudoku is deliberately relaxed (20 s at level 0).
+        expect(run.game.timeLimit).toBeLessThanOrEqual(id === 'mini-sudoku' ? 20 : 18);
         run.destroy();
       }
     }
@@ -114,8 +115,8 @@ describe('mini-sudoku', () => {
       const easy = new HeadlessRun(get('mini-sudoku'), 0, seed).game as MiniSudokuGame;
       const hard = new HeadlessRun(get('mini-sudoku'), 1, seed).game as MiniSudokuGame;
       const holes = (g: MiniSudokuGame) => g.puzzle.flat().filter((v) => v === 0).length;
-      expect(holes(easy)).toBe(6);
-      expect(holes(hard)).toBeGreaterThanOrEqual(10);
+      expect(holes(easy)).toBe(5);
+      expect(holes(hard)).toBe(10);
       for (const g of [easy, hard]) {
         expect(sudokuSolutions(g.puzzle)).toBe(1);
         g.puzzle.forEach((row, r) => row.forEach((v, c) => v && expect(v).toBe(g.solution[r][c])));
@@ -123,49 +124,77 @@ describe('mini-sudoku', () => {
     }
   });
 
-  it('a wrong digit costs a life, a second one loses at difficulty 0', () => {
+  it('is relaxed: ~20 s and 3 lives at level 0, ~15 s and 2 lives at the top', () => {
+    const easy = new HeadlessRun(get('mini-sudoku'), 0, 1).game as MiniSudokuGame;
+    const hard = new HeadlessRun(get('mini-sudoku'), 1, 1).game as MiniSudokuGame;
+    expect(easy.timeLimit).toBe(20);
+    expect(easy.lives).toBe(3);
+    expect(hard.timeLimit).toBe(15);
+    expect(hard.lives).toBe(2);
+  });
+
+  it('any empty cell can be selected, then filled from the pad', () => {
+    const run = new HeadlessRun(get('mini-sudoku'), 1, 4);
+    const g = run.game as MiniSudokuGame;
+    run.run(0.4);
+    const empties = g.cells.filter((c) => !c.given);
+    const target = empties[empties.length - 1];
+    run.stage.tap(target.bg);
+    expect(g.selected).toBe(target);
+    // Tapping another empty cell moves the selection.
+    run.stage.tap(empties[0].bg);
+    expect(g.selected).toBe(empties[0]);
+    run.stage.tap(target.bg);
+    run.stage.tap(run.stage.find('pad')[g.solution[target.r][target.c] - 1]);
+    expect(g.board[target.r][target.c]).toBe(g.solution[target.r][target.c]);
+    expect(g.selected).toBeNull();
+    expect(g.mistakes).toBe(0);
+  });
+
+  it('pad first: an armed digit fills the tapped cells', () => {
+    const run = new HeadlessRun(get('mini-sudoku'), 0.5, 6);
+    const g = run.game as MiniSudokuGame;
+    run.run(0.4);
+    const cell = g.cells.find((c) => !c.given)!;
+    const d = g.solution[cell.r][cell.c];
+    run.stage.tap(run.stage.find('pad')[d - 1]);
+    expect(g.armed).toBe(d);
+    run.stage.tap(cell.bg);
+    expect(g.board[cell.r][cell.c]).toBe(d);
+  });
+
+  it('a wrong digit shakes, costs a life and leaves the cell empty; lives run out', () => {
     const run = new HeadlessRun(get('mini-sudoku'), 0, 2);
     const g = run.game as MiniSudokuGame;
     run.run(0.4);
     const pad = run.stage.find('pad');
-    const wrong = () => pad[g.solution[g.selected!.r][g.selected!.c] % 4];
-    run.stage.tap(wrong());
-    run.step(0.05);
-    expect(g.mistakes).toBe(1);
-    expect(run.fails).toBe(0);
-    run.stage.tap(wrong());
-    expect(run.fails).toBe(1);
-  });
-});
-
-describe('lights-out', () => {
-  it('boards are lit and solved by the generator presses within the move limit', () => {
-    for (let seed = 0; seed < 150; seed++) {
-      const g = new HeadlessRun(get('lights-out'), (seed % 11) / 10, seed).game as LightsOutGame;
-      expect(g.lights.some(Boolean)).toBe(true);
-      expect(g.solution.length).toBeLessThanOrEqual(g.moveLimit);
-      const copy = g.lights.slice();
-      for (const k of g.solution) applyPress(copy, g.n, k);
-      expect(copy.every((l) => !l)).toBe(true);
+    for (let i = 1; i <= 3; i++) {
+      const cell = g.cells.find((c) => !g.board[c.r][c.c] && wrongDigitFor(g, c.r, c.c))!;
+      run.stage.tap(cell.bg);
+      run.stage.tap(pad[wrongDigitFor(g, cell.r, cell.c) - 1]);
+      expect(g.board[cell.r][cell.c]).toBe(0);
+      expect(g.mistakes).toBe(i);
+      expect(run.fails).toBe(i === 3 ? 1 : 0);
+      run.run(0.5);
     }
   });
 
-  it('keeps presses apart at difficulty 0 (two readable crosses)', () => {
-    for (let seed = 0; seed < 50; seed++) {
-      const g = new HeadlessRun(get('lights-out'), 0, seed).game as LightsOutGame;
-      const [a, b] = g.solution;
-      const dist = Math.abs(Math.floor(a / 3) - Math.floor(b / 3)) + Math.abs((a % 3) - (b % 3));
-      expect(dist).toBeGreaterThanOrEqual(3);
-      expect(crossOf(3, 4)).toHaveLength(5);
+  it('digits used 4 times are dimmed on the pad and ignored', () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const run = new HeadlessRun(get('mini-sudoku'), 0, seed);
+      const g = run.game as MiniSudokuGame;
+      run.run(0.6);
+      for (const key of g.keys) {
+        expect(key.dimmed).toBe(g.used(key.digit) === 4);
+      }
+      const full = g.keys.find((k) => g.used(k.digit) === 4);
+      if (full) {
+        run.stage.tap(g.cells.find((c) => !c.given)!.bg);
+        run.stage.tap(full.btn);
+        expect(g.mistakes).toBe(0);
+      }
+      run.destroy();
     }
-  });
-
-  it('running out of moves loses', () => {
-    const run = new HeadlessRun(get('lights-out'), 0.5, 9);
-    run.failIt();
-    const g = run.game as LightsOutGame;
-    expect(g.movesLeft).toBe(0);
-    expect(run.fails).toBe(1);
   });
 });
 

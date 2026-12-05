@@ -155,6 +155,10 @@ export default defineMiniGame({
   name: { fr: 'Esquive', en: 'Dodge' },
   category: 'reflex',
   instruction: { fr: 'Glisse pour esquiver !', en: 'Slide to dodge!' },
+  help: {
+    fr: 'Fais glisser le vaisseau pour passer dans les trous des murs.',
+    en: 'Drag the ship through the gaps in the falling walls.',
+  },
   create: () => new DodgeGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.3),
   // Survival game: a win always lasts the full duration.

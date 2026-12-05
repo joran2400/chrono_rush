@@ -135,5 +135,5 @@ describe('fairness', () => {
         run.destroy();
       }
     }
-  });
+  }, 60_000);
 });

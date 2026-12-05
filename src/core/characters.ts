@@ -21,10 +21,29 @@ export type Species =
   | 'robot'
   | 'ghost'
   | 'dragon'
-  | 'alien';
+  | 'alien'
+  | 'calico'
+  | 'puppy'
+  | 'penguin'
+  | 'hamster'
+  | 'panda'
+  | 'koala'
+  | 'unicorn'
+  | 'axolotl'
+  | 'lion';
 
 export type PaletteName =
-  'cyan' | 'magenta' | 'yellow' | 'green' | 'orange' | 'red' | 'purple' | 'blue' | 'white';
+  | 'cyan'
+  | 'magenta'
+  | 'yellow'
+  | 'green'
+  | 'orange'
+  | 'red'
+  | 'purple'
+  | 'blue'
+  | 'white'
+  | 'gray'
+  | 'pink';
 
 export interface CharacterDef {
   id: string;
@@ -55,6 +74,19 @@ export interface CharactersConfig {
     dailyCap: number;
   };
   duplicateRefund: Record<Rarity, number>;
+  /** Clash-style upgrades: duplicates give cards, cards + coins give levels. */
+  upgrade: {
+    maxLevel: number;
+    /** Cards needed to go from level i+1 to i+2. */
+    cards: number[];
+    /** Base coin cost of each step, multiplied by the rarity factor. */
+    coins: number[];
+    rarityCoinFactor: Record<Rarity, number>;
+    /** Each level above 1 strengthens multiplier perks by this fraction. */
+    perkScalePerLevel: number;
+    /** Extra start seconds per level above 1. */
+    startBonusPerLevel: number;
+  };
   chests: ChestDef[];
   coinPacks: CoinPack[];
   characters: CharacterDef[];
@@ -78,7 +110,17 @@ export interface Profile {
   dailyDate: string;
   /** Coins earned by playing on `dailyDate` (purchases are not counted). */
   dailyEarned: number;
+  /** Upgrade cards per character (from duplicates). */
+  cards: Record<string, number>;
+  /** Level per owned character (1 when missing). */
+  levels: Record<string, number>;
+  /** Last mini-games played, oldest first (variety across runs). */
+  recentGames: string[];
+  /** Mini-games already met at least once (longer intro the first time). */
+  knownGames: string[];
 }
+
+export const RECENT_GAMES_KEPT = 40;
 
 export function newProfile(cfg: CharactersConfig = CHARACTERS_CONFIG): Profile {
   return {
@@ -87,7 +129,29 @@ export function newProfile(cfg: CharactersConfig = CHARACTERS_CONFIG): Profile {
     selected: cfg.characters[0].id,
     dailyDate: '',
     dailyEarned: 0,
+    cards: {},
+    levels: {},
+    recentGames: [],
+    knownGames: [],
   };
+}
+
+function cleanCounts(
+  rec: Record<string, number> | undefined,
+  keep: (id: string) => boolean,
+  min: number,
+  max: number,
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [id, v] of Object.entries(rec ?? {})) {
+    if (!keep(id) || typeof v !== 'number' || !Number.isFinite(v)) continue;
+    out[id] = Math.max(min, Math.min(max, Math.floor(v)));
+  }
+  return out;
+}
+
+function stringList(v: unknown, max: number): string[] {
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(-max) : [];
 }
 
 /** Repairs a loaded profile (unknown ids, missing fields). */
@@ -104,6 +168,91 @@ export function sanitizeProfile(p: Partial<Profile> | null, cfg = CHARACTERS_CON
     selected: p.selected && owned.includes(p.selected) ? p.selected : owned[0],
     dailyDate: p.dailyDate ?? '',
     dailyEarned: Math.max(0, p.dailyEarned ?? 0),
+    cards: cleanCounts(p.cards, (id) => known.has(id), 0, 999),
+    levels: cleanCounts(p.levels, (id) => owned.includes(id), 1, cfg.upgrade.maxLevel),
+    recentGames: stringList(p.recentGames, RECENT_GAMES_KEPT),
+    knownGames: stringList(p.knownGames, 500),
+  };
+}
+
+// --- upgrades ------------------------------------------------------------------
+
+export function levelOf(p: Profile, id: string): number {
+  return p.owned.includes(id) ? (p.levels[id] ?? 1) : 1;
+}
+
+export interface UpgradeCost {
+  cards: number;
+  coins: number;
+}
+
+/** Cost of the next level, or null at max level. */
+export function upgradeCost(
+  def: CharacterDef,
+  level: number,
+  cfg = CHARACTERS_CONFIG,
+): UpgradeCost | null {
+  const u = cfg.upgrade;
+  if (level >= u.maxLevel) return null;
+  const i = Math.min(level - 1, u.cards.length - 1);
+  return {
+    cards: u.cards[i],
+    coins: Math.round(
+      u.coins[Math.min(level - 1, u.coins.length - 1)] * u.rarityCoinFactor[def.rarity],
+    ),
+  };
+}
+
+export function canUpgrade(p: Profile, def: CharacterDef, cfg = CHARACTERS_CONFIG): boolean {
+  if (!p.owned.includes(def.id)) return false;
+  const cost = upgradeCost(def, levelOf(p, def.id), cfg);
+  return !!cost && (p.cards[def.id] ?? 0) >= cost.cards && p.coins >= cost.coins;
+}
+
+/** Spends cards + coins for one level; null when not possible. */
+export function upgradeCharacter(p: Profile, id: string, cfg = CHARACTERS_CONFIG): Profile | null {
+  const def = cfg.characters.find((c) => c.id === id);
+  if (!def || !canUpgrade(p, def, cfg)) return null;
+  const level = levelOf(p, id);
+  const cost = upgradeCost(def, level, cfg)!;
+  return {
+    ...p,
+    coins: p.coins - cost.coins,
+    cards: { ...p.cards, [id]: (p.cards[id] ?? 0) - cost.cards },
+    levels: { ...p.levels, [id]: level + 1 },
+  };
+}
+
+/** A character's perks at a given level (level 1 = the base perks). */
+export function perksFor(
+  def: CharacterDef,
+  level: number,
+  cfg = CHARACTERS_CONFIG,
+): Partial<Perks> {
+  const u = cfg.upgrade;
+  const l = Math.max(1, Math.min(u.maxLevel, level)) - 1;
+  const k = 1 + u.perkScalePerLevel * l;
+  const b = def.perks;
+  const out: Partial<Perks> = { ...b };
+  if (b.gainMultiplier !== undefined) out.gainMultiplier = round3(1 + (b.gainMultiplier - 1) * k);
+  if (b.penaltyMultiplier !== undefined)
+    out.penaltyMultiplier = round3(Math.max(0.3, 1 - (1 - b.penaltyMultiplier) * k));
+  if (b.reviveSeconds !== undefined) out.reviveSeconds = Math.round(b.reviveSeconds * k);
+  if (l > 0) out.startBonus = (b.startBonus ?? 0) + u.startBonusPerLevel * l;
+  return out;
+}
+
+function round3(x: number): number {
+  return Math.round(x * 1000) / 1000;
+}
+
+/** Records the mini-games of a finished run. */
+export function rememberGames(p: Profile, played: readonly string[]): Profile {
+  const knownGames = Array.from(new Set([...p.knownGames, ...played]));
+  return {
+    ...p,
+    recentGames: [...p.recentGames, ...played].slice(-RECENT_GAMES_KEPT),
+    knownGames,
   };
 }
 
@@ -154,6 +303,8 @@ export interface ChestResult {
   duplicate: boolean;
   /** Coins given back for a duplicate. */
   refund: number;
+  /** Upgrade cards now held for this character (duplicates add one). */
+  cards: number;
 }
 
 /** Buys and opens a chest; null if the player cannot afford it. */
@@ -170,13 +321,15 @@ export function openChest(
   const character = rng.pick(pool);
   const duplicate = p.owned.includes(character.id);
   const refund = duplicate ? cfg.duplicateRefund[rarity] : 0;
+  const cards = (p.cards[character.id] ?? 0) + (duplicate ? 1 : 0);
   return {
     profile: {
       ...p,
       coins: p.coins - chest.price + refund,
       owned: duplicate ? p.owned : [...p.owned, character.id],
+      cards: duplicate ? { ...p.cards, [character.id]: cards } : p.cards,
     },
-    result: { character, duplicate, refund },
+    result: { character, duplicate, refund, cards },
   };
 }
 

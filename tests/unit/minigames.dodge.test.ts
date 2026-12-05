@@ -92,7 +92,8 @@ describe('dodge category', () => {
         for (let i = 0; i < g.volleys.length; i++) {
           const v = g.volleys[i];
           expect(g.safeCells(v).length).toBeGreaterThanOrEqual(1);
-          expect(v.fireAt - v.warnAt).toBeGreaterThan(0.35);
+          expect(v.fireAt - v.warnAt).toBeGreaterThanOrEqual(0.7 - 1e-9);
+          expect(v.rows.length + v.cols.length).toBeLessThanOrEqual(d === 0 ? 3 : 5);
           if (i > 0) expect(v.fireAt).toBeGreaterThan(g.volleys[i - 1].endAt + 0.1);
         }
       }

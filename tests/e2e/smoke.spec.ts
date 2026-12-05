@@ -39,23 +39,28 @@ test('the game boots, a run is played and ends', async ({ page }) => {
   const H = await vh(page);
 
   // Tap PLAY -> character selection -> PLAY.
-  await tapVirtual(page, 'center', H * 0.59);
+  const playY = await page.evaluate(() => (window as any).__menu.playY);
+  await tapVirtual(page, 'center', playY);
   await activeScene(page, 'Heroes');
   await page.waitForTimeout(400);
   await shot(page, '02-heroes');
   await tapVirtual(page, 'center', H - 90);
   await page.waitForFunction(() => (window as any).__chrono?.phase?.() === 'intro');
   await shot(page, '02b-intro');
-  await page.waitForFunction(() => (window as any).__chrono.phase() === 'play');
-  await page.waitForTimeout(300);
-  await shot(page, '03-play');
 
   // Win three mini-games through their real inputs.
+  // Solved as soon as each game starts: action games (snake...) keep moving
+  // while the slow headless browser takes screenshots.
   for (let i = 0; i < 3; i++) {
     await page.waitForFunction(() => (window as any).__chrono.phase() === 'play');
-    await page.waitForTimeout(150);
+    const r = await page.evaluate(() => {
+      const c = (window as any).__chrono;
+      const id = c.currentGame();
+      c.solve();
+      return { id, success: c.scene.host.game?.result?.success ?? null };
+    });
+    expect(r.success, r.id).toBe(true);
     await shot(page, `04-game-${i}`);
-    await page.evaluate(() => (window as any).__chrono.solve());
   }
   const stats = await page.evaluate(() => (window as any).__chrono.stats());
   expect(stats.successes).toBe(3);
@@ -91,7 +96,8 @@ test('the game boots, a run is played and ends', async ({ page }) => {
   await activeScene(page, 'Menu');
   await page.waitForTimeout(300);
   await shot(page, '08-menu-best');
-  await tapVirtual(page, 515, H * 0.59 + 160);
+  const nav = await page.evaluate(() => (window as any).__menu.leaderboard);
+  await tapVirtual(page, nav.x, nav.y);
   await activeScene(page, 'Leaderboard');
   await page.waitForTimeout(400);
   await shot(page, '09-leaderboard');

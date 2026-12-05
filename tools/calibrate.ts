@@ -26,9 +26,9 @@ interface Knob {
 
 const KNOBS: Knob[] = [
   // Design constraints: the gain must clearly decrease with the tier...
-  { path: ['gain', 'base'], min: 10, max: 20, step: 1 },
+  { path: ['gain', 'base'], min: 9, max: 13, step: 1 },
   { path: ['gain', 'decay'], min: 0.97, max: 0.995, step: 0.002 },
-  { path: ['gain', 'min'], min: 2, max: 7, step: 0.5 },
+  { path: ['gain', 'min'], min: 2, max: 6, step: 0.5 },
   { path: ['penalty', 'base'], min: 1, max: 6, step: 0.5 },
   { path: ['penalty', 'perTier'], min: 0, max: 0.2, step: 0.01 },
   { path: ['penalty', 'max'], min: 4, max: 15, step: 1 },

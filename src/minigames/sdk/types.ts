@@ -55,6 +55,11 @@ export interface MiniGameDefinition {
   category: Category;
   /** Shown 1 s before the start. 6 words max. */
   instruction: Localized;
+  /**
+   * One-sentence explanation of how to play (shown under the instruction
+   * during the intro). 18 words max.
+   */
+  help: Localized;
   /** Relative selection frequency (default 1). */
   weight?: number;
   create(): MiniGame;

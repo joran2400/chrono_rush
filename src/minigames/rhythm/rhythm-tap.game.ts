@@ -238,6 +238,10 @@ export default defineMiniGame({
   name: { fr: 'Rythme', en: 'Rhythm' },
   category: 'rhythm',
   instruction: { fr: 'Tape les notes en rythme !', en: 'Tap the notes on beat!' },
+  help: {
+    fr: 'Touche la colonne quand la note passe sur le cercle du bas.',
+    en: 'Tap the lane when the note crosses the bottom circle.',
+  },
   create: () => new RhythmTapGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.25),
   // The song always plays to its end when won.

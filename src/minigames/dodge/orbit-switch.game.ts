@@ -372,6 +372,10 @@ export default defineMiniGame({
   name: { fr: 'Orbite', en: 'Orbit Switch' },
   category: 'dodge',
   instruction: { fr: 'Touche pour changer d’orbite !', en: 'Tap to switch orbit!' },
+  help: {
+    fr: "Touche pour changer d'anneau et éviter les mines qui arrivent.",
+    en: 'Tap to hop to another ring and avoid incoming mines.',
+  },
   create: () => new OrbitSwitchGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.2),
   simulateDuration: (skill, d) =>

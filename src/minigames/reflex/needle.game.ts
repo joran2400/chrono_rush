@@ -169,6 +169,10 @@ export default defineMiniGame({
   name: { fr: 'Aiguille', en: 'Needle' },
   category: 'reflex',
   instruction: { fr: 'Touche dans la zone verte !', en: 'Tap in the green zone!' },
+  help: {
+    fr: "Touche quand l'aiguille passe dans la zone verte.",
+    en: 'Tap when the needle is inside the green zone.',
+  },
   create: () => new NeedleGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.25),
   simulateDuration: (skill, d) => {

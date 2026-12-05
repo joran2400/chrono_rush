@@ -250,6 +250,10 @@ export default defineMiniGame({
   name: { fr: 'Picross', en: 'Picross' },
   category: 'logic',
   instruction: { fr: 'Remplis selon les indices !', en: 'Fill cells to match clues!' },
+  help: {
+    fr: 'Les nombres indiquent les blocs de cases pleines par ligne et colonne.',
+    en: 'Numbers give the runs of filled cells in each row and column.',
+  },
   create: () => new MiniNonogramGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.3),
   simulateDuration: (skill, d) => durationFromLimit(skill, levelParams(LEVELS, d).time, 0.5, 0.88),

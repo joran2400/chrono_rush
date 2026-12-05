@@ -44,11 +44,11 @@ export class QuizGame extends MiniGame {
     this.lang = this.ctx.lang;
     const count = Math.round(p.count);
     const maxD = Math.round(p.maxDifficulty);
-    // Hardest allowed questions first, easier ones as a fallback.
-    const pool = this.rng.shuffle(QUESTIONS.filter((q) => q.difficulty <= maxD));
-    pool.sort((a, b) => b.difficulty - a.difficulty);
-    const hardShare = this.rng.shuffle(pool.slice(0, Math.max(count * 3, 8)));
-    this.questions = hardShare.slice(0, count);
+    // Random pick among the whole band of allowed difficulties (maxD and the
+    // level just below), so the large bank rarely repeats.
+    let pool = QUESTIONS.filter((q) => q.difficulty <= maxD && q.difficulty >= maxD - 1);
+    if (pool.length < count) pool = QUESTIONS.filter((q) => q.difficulty <= maxD);
+    this.questions = this.rng.shuffle(pool).slice(0, count);
     this.timeLimit = count * p.perQuestion;
     this.counter = this.stage.text(this.stage.cx, 50, '', { size: 36, color: NEON.dim });
     this.show();
@@ -115,6 +115,10 @@ export default defineMiniGame({
   name: { fr: 'Quiz', en: 'Quiz' },
   category: 'quiz',
   instruction: { fr: 'Bonne réponse, vite !', en: 'Right answer, fast!' },
+  help: {
+    fr: 'Lis la question et touche la bonne réponse avant la fin du temps.',
+    en: 'Read the question and tap the right answer in time.',
+  },
   create: () => new QuizGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.1, 6, 0.97),
   simulateDuration: (skill, d) => {

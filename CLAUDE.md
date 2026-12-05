@@ -63,7 +63,7 @@ session applies the economy and emits the next `round`.
    `npm run simulate` after touching it and check the targets.
 5. Skip cost must always exceed the gain at the same tier (enforced in
    `skipCost` + tested). A skip can never kill the player.
-6. Mini-game instruction text: 6 words max, FR + EN.
+6. Mini-game instruction text: 6 words max, FR + EN, plus a `help` sentence (18 words max).
 7. Each mini-game defines >= 5 difficulty levels as parameter rows
    (`levelParams`), never duplicated code per level.
 8. No external licensed asset: vector shapes in code, sounds synthesized.

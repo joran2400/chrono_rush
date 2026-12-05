@@ -1,24 +1,24 @@
 {
-  "startTime": 60,
+  "startTime": 68,
   "maxTime": 99,
-  "introDuration": 1,
+  "introDuration": 1.3,
   "retryIntroDuration": 0.6,
   "transitionDuration": 0.35,
   "gain": {
-    "base": 17,
+    "base": 13,
     "decay": 0.995,
-    "min": 7,
+    "min": 5.5,
     "perfectBonus": 1.5
   },
   "penalty": {
-    "base": 3,
+    "base": 1,
     "perTier": 0.01,
     "max": 9
   },
   "difficulty": {
     "start": 0.3,
     "max": 1,
-    "midTier": 33,
+    "midTier": 30,
     "steepness": 0.03
   },
   "boss": {
@@ -29,7 +29,7 @@
   },
   "drain": {
     "startAt": 720,
-    "perMinute": 0.3,
+    "perMinute": 0.25,
     "max": 6
   },
   "skip": {
@@ -46,6 +46,8 @@
   },
   "selector": {
     "seenDecay": 0.7,
-    "categoryCooldown": 2
-  }
+    "categoryCooldown": 2,
+    "noRepeatWindow": 0.6
+  },
+  "introFirstDuration": 2.6
 }

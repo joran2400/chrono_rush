@@ -6,7 +6,7 @@ import { levelIndex } from '../minigames/sdk/params';
 import type { MiniGameDefinition } from '../minigames/sdk/types';
 import { MiniGameHost } from '../ui/MiniGameHost';
 import { makeScreen } from '../ui/screen';
-import { COLORS, css } from '../ui/theme';
+import { COLORS, css, textResolution } from '../ui/theme';
 import { Button, label } from '../ui/widgets';
 import { fx } from '../services/fx';
 
@@ -173,7 +173,7 @@ export class SandboxScene extends Phaser.Scene {
       areaTop,
       vw,
       areaBottom - areaTop,
-      Math.max(1, Math.ceil(layout.s)),
+      textResolution(layout.s),
       fx,
     );
     this.host = host;

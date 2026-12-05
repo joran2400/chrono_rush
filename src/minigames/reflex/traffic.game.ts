@@ -437,6 +437,10 @@ export default defineMiniGame({
   name: { fr: 'Carrefour', en: 'Traffic' },
   category: 'reflex',
   instruction: { fr: 'Stoppe les voitures, zéro accident !', en: 'Tap cars, avoid crashes!' },
+  help: {
+    fr: "Touche une voiture pour l'arrêter ou la relancer et éviter les accidents.",
+    en: 'Tap a car to stop or release it and avoid crashes.',
+  },
   create: () => new TrafficGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.25),
   // Survival game: a win always lasts the full duration.

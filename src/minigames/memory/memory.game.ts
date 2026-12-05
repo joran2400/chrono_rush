@@ -191,6 +191,10 @@ export default defineMiniGame({
   name: { fr: 'Memory', en: 'Memory' },
   category: 'memory',
   instruction: { fr: 'Trouve toutes les paires !', en: 'Find all the pairs!' },
+  help: {
+    fr: 'Mémorise les cartes, puis retourne-les deux par deux pour trouver les paires.',
+    en: 'Memorize the cards, then flip them two at a time to find pairs.',
+  },
   create: () => new MemoryGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.25),
   simulateDuration: (skill, d) => {

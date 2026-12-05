@@ -110,5 +110,14 @@
   "game.revive": "RESSUSCITÉ ! +{n} s",
   "game.shield": "BOUCLIER !",
   "over.coins": "+{n} pièces",
-  "over.capped": "Limite quotidienne de pièces atteinte"
+  "over.capped": "Limite quotidienne de pièces atteinte",
+  "game.new": "NOUVEAU !",
+  "game.tapToStart": "Touche pour commencer",
+  "heroes.level": "NIV. {n}",
+  "heroes.cards": "Cartes {n}/{need}",
+  "heroes.upgrade": "AMÉLIORER",
+  "heroes.max": "NIVEAU MAX",
+  "heroes.upgraded": "Niveau {n} !",
+  "heroes.needCards": "Ouvre des coffres pour des doubles",
+  "shop.card": "+1 carte ({n} en stock)"
 }

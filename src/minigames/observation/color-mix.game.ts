@@ -287,6 +287,10 @@ export default defineMiniGame({
   name: { fr: 'Mélange', en: 'Color Mix' },
   category: 'observation',
   instruction: { fr: 'Reproduis la couleur !', en: 'Match the color!' },
+  help: {
+    fr: 'Ajoute des gouttes de peinture pour obtenir la même couleur que le modèle.',
+    en: 'Add paint drops until the bowl matches the target color.',
+  },
   create: () => new ColorMixGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.2),
   simulateDuration: (skill, d) => levelParams(LEVELS, d).time * (0.85 - 0.35 * skill),

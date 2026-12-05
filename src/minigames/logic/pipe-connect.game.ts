@@ -317,6 +317,10 @@ export default defineMiniGame({
   name: { fr: 'Tuyaux', en: 'Pipes' },
   category: 'logic',
   instruction: { fr: 'Relie la source !', en: 'Connect the pipes!' },
+  help: {
+    fr: 'Touche les tuyaux pour les tourner et relier la source à la sortie.',
+    en: 'Tap pipes to rotate them and connect the source to the drain.',
+  },
   create: () => new PipeConnectGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.15),
   simulateDuration: (skill, d) => durationFromLimit(skill, levelParams(LEVELS, d).time, 0.45, 0.85),

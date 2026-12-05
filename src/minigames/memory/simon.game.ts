@@ -113,6 +113,10 @@ export default defineMiniGame({
   name: { fr: 'Simon', en: 'Simon' },
   category: 'memory',
   instruction: { fr: 'Répète la séquence !', en: 'Repeat the sequence!' },
+  help: {
+    fr: 'Regarde la séquence de couleurs, puis répète-la dans le même ordre.',
+    en: 'Watch the color sequence, then repeat it in the same order.',
+  },
   create: () => new SimonGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.2),
   simulateDuration: (skill, d) => {

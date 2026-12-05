@@ -10,15 +10,19 @@ import { PRODUCTS } from '../services/MonetizationService';
 import { computeLayout, createRoot, type Layout } from '../ui/layout';
 import { MiniGameHost } from '../ui/MiniGameHost';
 import { fx } from '../services/fx';
-import { COLORS, css } from '../ui/theme';
+import { CATEGORY_COLORS, COLORS, css, textResolution } from '../ui/theme';
+import { mix } from '../minigames/sdk/palette';
 import { backdrop, Button, label } from '../ui/widgets';
-import { characterById, type CharacterDef } from '../core/characters';
+import { characterById, levelOf, perksFor, type CharacterDef } from '../core/characters';
 import { CharacterView } from '../ui/CharacterView';
+import type { MiniGameDefinition } from '../minigames/sdk/types';
 
 type Phase = 'intro' | 'play' | 'transition' | 'timeUp' | 'over';
 
 const HUD_H = 190;
-const BOTTOM_H = 150;
+/** Instruction banner between the HUD and the mini-game area. */
+const BANNER_H = 66;
+const BOTTOM_H = 140;
 
 /**
  * The run. Owns a GameSession (pure logic) and displays it; hosts the current
@@ -43,6 +47,18 @@ export class GameScene extends Phaser.Scene {
   private introLayer!: Phaser.GameObjects.Container;
   private introTitle!: Phaser.GameObjects.Text;
   private introSub!: Phaser.GameObjects.Text;
+  private introHelp!: Phaser.GameObjects.Text;
+  private introName!: Phaser.GameObjects.Text;
+  private introBadge!: Phaser.GameObjects.Text;
+  private introCard!: Phaser.GameObjects.Graphics;
+  private introBar!: Phaser.GameObjects.Graphics;
+  private introTotal = 1;
+  private introElapsed = 0;
+  private banner!: Phaser.GameObjects.Graphics;
+  private bannerText!: Phaser.GameObjects.Text;
+  private bannerTag!: Phaser.GameObjects.Text;
+  private bannerColor: number = COLORS.cyan;
+  private known = new Set<string>();
   private overlay: Phaser.GameObjects.Container | null = null;
   private dangerGlow!: Phaser.GameObjects.Graphics;
   private areaTop = HUD_H;
@@ -65,7 +81,7 @@ export class GameScene extends Phaser.Scene {
     this.phase = 'intro';
     this.overlay = null;
 
-    this.areaTop = safeTop + HUD_H;
+    this.areaTop = safeTop + HUD_H + BANNER_H;
     this.areaBottom = vh - safeBottom - BOTTOM_H;
 
     // Mini-game area.
@@ -75,7 +91,7 @@ export class GameScene extends Phaser.Scene {
       this.areaTop,
       vw,
       this.areaBottom - this.areaTop,
-      Math.max(1, Math.ceil(this.layout.s)),
+      textResolution(this.layout.s),
       fx,
     );
     // Full-area flash for success / failure feedback.
@@ -86,7 +102,9 @@ export class GameScene extends Phaser.Scene {
     this.root.add(this.flash);
     this.lastTickSecond = -1;
 
-    this.heroDef = characterById(services.profile.current.selected);
+    const profile = services.profile.current;
+    this.heroDef = characterById(profile.selected);
+    this.known = new Set(profile.knownGames);
     this.buildHud();
     this.buildIntro();
 
@@ -98,7 +116,8 @@ export class GameScene extends Phaser.Scene {
       defaultBalance,
       MiniGameRegistry.selectorEntries(),
       randomSeed(),
-      this.heroDef.perks,
+      perksFor(this.heroDef, levelOf(profile, this.heroDef.id)),
+      profile.recentGames,
     );
     const off = this.session.on((e) => this.onSessionEvent(e));
     // Auto-pause when the app goes to background; back button = pause.
@@ -145,7 +164,8 @@ export class GameScene extends Phaser.Scene {
     this.chronoText = label(this, vw / 2, safeTop + 72, '60', 100, COLORS.white);
     this.chronoText.setShadow(0, 4, 'rgba(0,0,0,0.35)', 0, false, true);
     this.lifeBar = this.add.graphics();
-    this.tierText = label(this, vw - 64, safeTop + 140, '', 24, COLORS.cyan);
+    this.tierText = label(this, vw - 26, safeTop + 140, '', 22, COLORS.cyan);
+    this.tierText.setOrigin(1, 0.5);
     this.speedText = label(this, vw / 2, safeTop + 160, '', 22, COLORS.orange);
     this.root.add([this.lifeBar, this.chronoText, this.tierText, this.speedText]);
 
@@ -154,6 +174,13 @@ export class GameScene extends Phaser.Scene {
       stroke: COLORS.panelLight,
     });
     this.root.add(pause);
+
+    // Instruction banner (always visible while playing).
+    this.banner = this.add.graphics();
+    this.bannerText = label(this, vw / 2, safeTop + HUD_H + BANNER_H / 2 - 4, '', 32, COLORS.white);
+    this.bannerText.setShadow(0, 2, 'rgba(0,0,0,0.45)', 4, false, true);
+    this.bannerTag = label(this, 0, safeTop + HUD_H + BANNER_H / 2 - 4, '', 20, COLORS.bg);
+    this.root.add([this.banner, this.bannerText, this.bannerTag]);
 
     this.timeBar = this.add.graphics();
     this.root.add(this.timeBar);
@@ -171,13 +198,102 @@ export class GameScene extends Phaser.Scene {
     const { vw } = this.layout;
     const h = this.areaBottom - this.areaTop;
     const bg = this.add.graphics();
-    bg.fillStyle(COLORS.bg, 0.82);
+    bg.fillStyle(COLORS.bg, 0.78);
     bg.fillRect(0, 0, vw, h);
-    this.introTitle = label(this, vw / 2, h / 2 - 30, '', 64, COLORS.yellow);
-    this.introTitle.setWordWrapWidth(vw - 80);
-    this.introSub = label(this, vw / 2, h / 2 + 60, '', 34, COLORS.magenta);
-    this.introLayer = this.add.container(0, this.areaTop, [bg, this.introTitle, this.introSub]);
+    this.introCard = this.add.graphics();
+    this.introBar = this.add.graphics();
+    const top = introTop(h);
+    this.introBadge = label(this, vw / 2, top + 1, '', 24, COLORS.bg);
+    this.introName = label(this, vw / 2, top + 58, '', 28, COLORS.dim);
+    this.introTitle = label(this, vw / 2, top + 158, '', 54, COLORS.yellow);
+    this.introTitle
+      .setWordWrapWidth(vw - 140)
+      .setAlign('center')
+      .setLineSpacing(-4);
+    this.introHelp = label(this, vw / 2, top + 290, '', 29, COLORS.white, false);
+    this.introHelp
+      .setWordWrapWidth(vw - 160)
+      .setAlign('center')
+      .setLineSpacing(6);
+    this.introSub = label(this, vw / 2, top + 372, '', 32, COLORS.magenta);
+    this.introLayer = this.add.container(0, this.areaTop, [
+      bg,
+      this.introCard,
+      this.introBar,
+      this.introBadge,
+      this.introName,
+      this.introTitle,
+      this.introHelp,
+      this.introSub,
+    ]);
     this.root.add(this.introLayer);
+  }
+
+  /** Card behind the intro texts, colored by the game category. */
+  private drawIntroCard(color: number, first: boolean): void {
+    const { vw } = this.layout;
+    const h = this.areaBottom - this.areaTop;
+    const top = introTop(h);
+    const ch = INTRO_H;
+    const g = this.introCard;
+    g.clear();
+    g.fillStyle(0x000000, 0.3);
+    g.fillRoundedRect(36, top + 10, vw - 72, ch, 40);
+    g.fillStyle(COLORS.panel, 0.97);
+    g.fillRoundedRect(36, top, vw - 72, ch, 40);
+    g.fillStyle(color, 0.12);
+    g.fillRoundedRect(36, top, vw - 72, ch, 40);
+    g.lineStyle(4, color, 0.8);
+    g.strokeRoundedRect(36, top, vw - 72, ch, 40);
+    g.fillStyle(0xffffff, 0.05);
+    g.fillRoundedRect(52, top + 12, vw - 104, 70, 30);
+    // pill badge
+    const bw = Math.max(170, this.introBadge.width + 48);
+    g.fillStyle(first ? COLORS.yellow : color, 1);
+    g.fillRoundedRect(vw / 2 - bw / 2, top - 22, bw, 46, 23);
+  }
+
+  private drawIntroBar(): void {
+    const { vw } = this.layout;
+    const h = this.areaBottom - this.areaTop;
+    const y = introTop(h) + INTRO_H - 34;
+    const w = vw - 200;
+    const k = Math.max(0, Math.min(1, this.introElapsed / this.introTotal));
+    const g = this.introBar;
+    g.clear();
+    g.fillStyle(0x000000, 0.35);
+    g.fillRoundedRect(100, y, w, 10, 5);
+    g.fillStyle(this.bannerColor, 1);
+    if (k > 0.02) g.fillRoundedRect(100, y, w * k, 10, 5);
+  }
+
+  /** Instruction banner at the top of the play area. */
+  private drawBanner(def: MiniGameDefinition, boss: boolean): void {
+    const { vw, safeTop } = this.layout;
+    const lang = getLang();
+    const color = boss ? COLORS.magenta : this.bannerColor;
+    const y = safeTop + HUD_H - 4;
+    const g = this.banner;
+    g.clear();
+    g.fillStyle(0x000000, 0.25);
+    g.fillRoundedRect(20, y + 4, vw - 40, BANNER_H - 8, 26);
+    g.fillStyle(mix(color, COLORS.panel, 0.78), 1);
+    g.fillRoundedRect(20, y, vw - 40, BANNER_H - 8, 26);
+    g.lineStyle(3, color, 0.9);
+    g.strokeRoundedRect(20, y, vw - 40, BANNER_H - 8, 26);
+    this.bannerTag.setText(boss ? t('game.boss') : '');
+    let textX = vw / 2;
+    if (boss) {
+      const tw = this.bannerTag.width + 28;
+      g.fillStyle(COLORS.magenta, 1);
+      g.fillRoundedRect(32, y + 10, tw, BANNER_H - 28, 19);
+      this.bannerTag.setPosition(32 + tw / 2, y + (BANNER_H - 8) / 2);
+      textX = vw / 2 + tw / 2;
+    }
+    this.bannerText.setText(def.instruction[lang]).setX(textX);
+    this.bannerText.setY(y + (BANNER_H - 8) / 2);
+    const maxW = vw - 80 - (boss ? this.bannerTag.width + 40 : 0);
+    this.bannerText.setScale(Math.min(1, maxW / Math.max(1, this.bannerText.width)));
   }
 
   private updateHud(): void {
@@ -209,9 +325,7 @@ export class GameScene extends Phaser.Scene {
       this.hero.setMood(low && this.phase !== 'over' ? 'scared' : 'idle');
 
     const round = this.session.round;
-    this.tierText.setText(
-      t('game.tier', { n: this.session.tier + 1 }) + (round?.isBoss ? `  ${t('game.boss')}` : ''),
-    );
+    this.tierText.setText(t('game.tier', { n: this.session.tier + 1 }));
     this.tierText.setColor(css(round?.isBoss ? COLORS.magenta : COLORS.cyan));
     const speed = this.session.speed;
     this.speedText.setText(speed > 1.01 ? t('game.speed', { n: speed.toFixed(2) }) : '');
@@ -220,13 +334,15 @@ export class GameScene extends Phaser.Scene {
     const { vw } = this.layout;
     const game = this.host.game;
     const ratio = game && this.phase !== 'intro' ? game.timeLeftRatio : 1;
-    const y = this.areaTop - 8;
+    const y = this.areaTop - 14;
+    const bx = 50;
+    const bw = vw - 100;
     this.timeBar.clear();
-    this.timeBar.fillStyle(0x000000, 0.3);
-    this.timeBar.fillRoundedRect(24, y - 6, vw - 48, 10, 5);
-    this.timeBar.fillStyle(ratio < 0.25 ? COLORS.red : COLORS.cyan, 1);
-    if (ratio > 0.01)
-      this.timeBar.fillRoundedRect(24, y - 6, Math.max(10, (vw - 48) * ratio), 10, 5);
+    this.timeBar.fillStyle(0x000000, 0.45);
+    this.timeBar.fillRoundedRect(bx, y - 4, bw, 8, 4);
+    this.timeBar.fillStyle(ratio < 0.25 ? COLORS.red : this.bannerColor, 1);
+    if (ratio > 0.01) this.timeBar.fillRoundedRect(bx, y - 4, Math.max(8, bw * ratio), 8, 4);
+    if (this.phase === 'intro') this.drawIntroBar();
 
     // Red vignette pulsing when the chrono is low.
     this.dangerGlow.clear();
@@ -331,8 +447,16 @@ export class GameScene extends Phaser.Scene {
 
     const lang = getLang();
     const retry = round.attempt > 1;
-    this.introTitle.setText(def.instruction[lang]);
+    const first = !this.known.has(def.id);
+    this.known.add(def.id);
+    this.bannerColor = CATEGORY_COLORS[def.category] ?? COLORS.cyan;
+    this.introTitle.setText(keepPunct(def.instruction[lang]));
+    this.introName.setText(def.name[lang].toUpperCase());
+    this.introHelp.setText(def.help[lang]);
+    this.introBadge.setText(first ? t('game.new') : t(`cat.${def.category}`).toUpperCase());
     this.introSub.setText(retry ? t('game.again') : round.isBoss ? `★ ${t('game.boss')} ★` : '');
+    this.drawIntroCard(this.bannerColor, first);
+    this.drawBanner(def, round.isBoss);
     if (round.isBoss && !retry) {
       services.audio.play('boss');
       services.haptics.impact('medium');
@@ -342,7 +466,15 @@ export class GameScene extends Phaser.Scene {
     this.introTitle.setScale(0.6);
     this.tweens.add({ targets: this.introTitle, scale: 1, duration: 220, ease: 'Back.easeOut' });
     this.phase = 'intro';
-    this.phaseLeft = retry ? this.session.cfg.retryIntroDuration : this.session.cfg.introDuration;
+    const cfg = this.session.cfg;
+    this.phaseLeft = retry
+      ? cfg.retryIntroDuration
+      : first
+        ? cfg.introFirstDuration
+        : cfg.introDuration;
+    this.introTotal = this.phaseLeft;
+    this.introElapsed = 0;
+    this.drawIntroBar();
   }
 
   private destroyGame(): void {
@@ -360,6 +492,7 @@ export class GameScene extends Phaser.Scene {
     switch (this.phase) {
       case 'intro':
         this.phaseLeft -= dt;
+        this.introElapsed += dt;
         if (this.phaseLeft <= 0) {
           this.phase = 'play';
           this.tweens.add({
@@ -430,6 +563,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   private forwardPointer(kind: 'down' | 'move' | 'up', p: Phaser.Input.Pointer): void {
+    // Tap the intro card to start right away (after a short guard).
+    if (
+      kind === 'down' &&
+      this.phase === 'intro' &&
+      !this.overlay &&
+      this.introElapsed > 0.45 &&
+      p.y / this.layout.s > this.areaTop
+    )
+      this.phaseLeft = Math.min(this.phaseLeft, 0.05);
     this.host.inputEnabled = this.phase === 'play' && !this.overlay;
     this.host.pointer(kind, p.x / this.layout.s, p.y / this.layout.s);
   }
@@ -600,6 +742,7 @@ export class GameScene extends Phaser.Scene {
 
   private finish(stats: RunStats): void {
     this.destroyGame();
+    void services.profile.rememberGames(this.session.playedGames);
     this.time.delayedCall(250, () =>
       this.scene.start('GameOver', { stats, hero: this.heroDef.id }),
     );
@@ -625,4 +768,15 @@ export class GameScene extends Phaser.Scene {
       },
     };
   }
+}
+
+const INTRO_H = 450;
+/** Top of the intro card inside the play area. */
+function introTop(h: number): number {
+  return Math.max(40, h * 0.42 - INTRO_H / 2);
+}
+
+/** Non-breaking space before ! ? : so the punctuation never wraps alone. */
+function keepPunct(text: string): string {
+  return text.replace(/ ([!?:;])/g, ' $1');
 }

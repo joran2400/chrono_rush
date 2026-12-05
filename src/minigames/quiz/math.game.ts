@@ -155,6 +155,10 @@ export default defineMiniGame({
   name: { fr: 'Calcul mental', en: 'Mental Math' },
   category: 'quiz',
   instruction: { fr: 'Calcule vite !', en: 'Quick maths!' },
+  help: {
+    fr: 'Calcule de tête et touche le bon résultat avant la fin du temps.',
+    en: 'Work it out in your head and tap the right result.',
+  },
   create: () => new MathGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.2),
   simulateDuration: (skill, d) => {

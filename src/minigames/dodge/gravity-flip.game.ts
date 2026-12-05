@@ -448,6 +448,10 @@ export default defineMiniGame({
   name: { fr: 'Gravité', en: 'Gravity Flip' },
   category: 'dodge',
   instruction: { fr: 'Touche pour inverser la gravité !', en: 'Tap to flip gravity!' },
+  help: {
+    fr: 'Touche pour inverser la gravité et éviter les pics et les scies.',
+    en: 'Tap to flip gravity and avoid the spikes and saws.',
+  },
   create: () => new GravityFlipGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.2),
   simulateDuration: (skill, d) =>

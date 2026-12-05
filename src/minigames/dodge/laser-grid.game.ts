@@ -16,12 +16,14 @@ import type { CircleNode, RectNode } from '../sdk/Stage';
  */
 const LEVELS = [
   { duration: 6.5, grid: 3, lines: 2.6, warn: 0.85, interval: 0.95, ramp: 0.2 },
-  { duration: 7, grid: 3, lines: 3.2, warn: 0.74, interval: 0.84, ramp: 0.22 },
-  { duration: 7, grid: 3.6, lines: 3.8, warn: 0.66, interval: 0.75, ramp: 0.24 },
-  { duration: 7.5, grid: 4, lines: 4.6, warn: 0.58, interval: 0.66, ramp: 0.26 },
-  { duration: 8, grid: 4, lines: 5.4, warn: 0.54, interval: 0.6, ramp: 0.26 },
+  { duration: 7, grid: 3, lines: 3.1, warn: 0.82, interval: 0.92, ramp: 0.16 },
+  { duration: 7, grid: 3.6, lines: 3.5, warn: 0.8, interval: 0.94, ramp: 0.12 },
+  { duration: 7.5, grid: 4, lines: 3.9, warn: 0.79, interval: 0.98, ramp: 0.1 },
+  { duration: 8, grid: 4, lines: 4.3, warn: 0.78, interval: 1.02, ramp: 0.08 },
 ];
 
+/** Shortest warning before a volley fires, even at the top level / end of the ramp. */
+const MIN_WARN = 0.7;
 const FIRE_TIME = 0.24;
 /** Minimum quiet time between two volleys (lets the player jump). */
 const MIN_GAP = 0.16;
@@ -158,7 +160,7 @@ export class LaserGridGame extends MiniGame {
         if (covers) break;
       }
       const v = best!;
-      const warn = this.p.warn / sf;
+      const warn = Math.max(MIN_WARN, this.p.warn / sf);
       const fireAt = Math.max(t + warn, prevEnd + MIN_GAP);
       this.volleys.push({
         rows: v.rows,
@@ -307,11 +309,15 @@ export default defineMiniGame({
   name: { fr: 'Grille laser', en: 'Laser Grid' },
   category: 'dodge',
   instruction: { fr: 'Fuis les lasers !', en: 'Escape the lasers!' },
+  help: {
+    fr: "Touche une case pour t'y placer avant que les lasers clignotants tirent.",
+    en: 'Tap a cell to move there before the blinking lasers fire.',
+  },
   create: () => new LaserGridGame(),
-  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.15),
+  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.1),
   simulateDuration: (skill, d) =>
-    levelParams(LEVELS, d).duration * (0.5 + 0.5 * logisticSuccess(skill, d, 1.15)),
-  simulatePerfectRate: (skill, d) => logisticSuccess(skill, d, 1.15),
+    levelParams(LEVELS, d).duration * (0.5 + 0.5 * logisticSuccess(skill, d, 1.1)),
+  simulatePerfectRate: (skill, d) => logisticSuccess(skill, d, 1.1),
   testDriver: {
     solve(game, stage, step) {
       const g = game as LaserGridGame;

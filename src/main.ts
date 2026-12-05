@@ -26,8 +26,8 @@ if (Capacitor.isNativePlatform()) {
   setTimeout(() => SplashScreen.hide().catch(() => {}), 300);
 }
 
-// Render at device resolution (capped at 2x for low-end phones) for crisp vectors.
-const dpr = Math.min(window.devicePixelRatio || 1, 2);
+// Render at the real device resolution (capped at 3x) so vectors and text stay crisp.
+const dpr = Math.min(window.devicePixelRatio || 1, 3);
 const size = () => ({
   w: Math.round(window.innerWidth * dpr),
   h: Math.round(window.innerHeight * dpr),

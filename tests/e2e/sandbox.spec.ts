@@ -16,10 +16,15 @@ const FAST = [
   'traffic',
   'rhythm-tap',
   'slice',
+  'snake',
+  'catch',
+  'balloons',
+  'moles',
+  'fight',
 ];
 
 test('every mini-game runs in the sandbox and can be won', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(900_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');

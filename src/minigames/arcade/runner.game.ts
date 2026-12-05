@@ -236,6 +236,10 @@ export default defineMiniGame({
   name: { fr: 'Saut', en: 'Jump Run' },
   category: 'arcade',
   instruction: { fr: 'Touche pour sauter !', en: 'Tap to jump!' },
+  help: {
+    fr: "Touche l'écran pour sauter par-dessus les pics jusqu'au drapeau.",
+    en: 'Tap to jump over the spikes until you reach the flag.',
+  },
   create: () => new RunnerGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.3),
   simulateDuration: (_skill, d) => {

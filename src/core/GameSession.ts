@@ -131,10 +131,12 @@ export class GameSession {
     games: readonly SelectorEntry[],
     readonly seed: number,
     perks: Partial<Perks> = {},
+    /** Mini-games played at the end of previous runs, for variety. */
+    recentGames: readonly string[] = [],
   ) {
     this.perks = { ...NO_PERKS, ...perks };
     this.rng = new Rng(seed);
-    this.selector = new Selector(games, this.rng.fork(), cfg.selector);
+    this.selector = new Selector(games, this.rng.fork(), cfg.selector, recentGames);
     this.chrono = new Chrono(
       Math.min(cfg.maxTime, cfg.startTime + this.perks.startBonus),
       cfg.maxTime,
@@ -158,6 +160,11 @@ export class GameSession {
       const i = this.listeners.indexOf(listener);
       if (i >= 0) this.listeners.splice(i, 1);
     };
+  }
+
+  /** Mini-games played in this run, in order. */
+  get playedGames(): readonly string[] {
+    return this.selector.played;
   }
 
   get tier(): number {

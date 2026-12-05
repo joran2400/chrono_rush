@@ -521,6 +521,10 @@ export default defineMiniGame({
   name: { fr: 'Ombre', en: 'Shadow Match' },
   category: 'observation',
   instruction: { fr: 'Trouve la bonne ombre !', en: 'Find the matching shadow!' },
+  help: {
+    fr: "Touche l'ombre qui correspond exactement à la figure en couleur.",
+    en: 'Tap the shadow that exactly matches the colored figure.',
+  },
   create: () => new ShadowMatchGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.25),
   simulateDuration: (skill, d) => {

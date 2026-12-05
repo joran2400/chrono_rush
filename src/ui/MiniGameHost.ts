@@ -45,6 +45,15 @@ export class MiniGameHost {
     parent.add(layer);
     this.view = new StageRenderer(scene, this.stage, layer, textResolution);
     this.view.setBase(0, top);
+    // Clip the mini-game to its area (things entering from below must not
+    // cover the skip button). Masks work in world space: map the area corners.
+    const m = parent.getWorldTransformMatrix();
+    const p0 = m.transformPoint(0, top);
+    const p1 = m.transformPoint(width, top + height);
+    const shape = scene.make.graphics({}, false);
+    shape.fillStyle(0xffffff, 1);
+    shape.fillRect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y);
+    layer.setMask(shape.createGeometryMask());
   }
 
   start(def: MiniGameDefinition, difficulty: number, seed: number, cb: HostCallbacks): MiniGame {

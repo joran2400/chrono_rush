@@ -60,7 +60,11 @@ export default defineMiniGame({
   id: 'template-bubble',
   name: { fr: 'Bulle', en: 'Bubble' },
   category: 'reflex',
-  instruction: { fr: 'Touche la bulle !', en: 'Tap the bubble!' }, // 6 words max
+  instruction: { fr: 'Touche la bulle !', en: 'Tap the bubble!' },
+  help: {
+    fr: 'Touche la bulle plusieurs fois avant la fin du temps.',
+    en: 'Tap the bubble several times before time runs out.',
+  }, // 6 words max
   create: () => new TemplateGame(),
   // Probability that a player of `skill` (0..1) wins at `difficulty` (0..1).
   // hardness > 1 = harder than average.

@@ -2,7 +2,9 @@ import {
   creditRun,
   localDay,
   openChest,
+  rememberGames,
   sanitizeProfile,
+  upgradeCharacter,
   type ChestResult,
   type Profile,
 } from '../core/characters';
@@ -62,6 +64,21 @@ export class ProfileService {
     if (!r) return null;
     await this.commit(r.profile);
     return r.result;
+  }
+
+  /** Upgrades a character one level (cards + coins); false if not possible. */
+  async upgrade(id: string): Promise<boolean> {
+    await this.load();
+    const p = upgradeCharacter(this.profile, id);
+    if (!p) return false;
+    await this.commit(p);
+    return true;
+  }
+
+  /** Remembers the mini-games of a run (variety across runs, first-time intros). */
+  async rememberGames(played: readonly string[]): Promise<void> {
+    await this.load();
+    if (played.length) await this.commit(rememberGames(this.profile, played));
   }
 
   /** Purchased coins: never capped. */

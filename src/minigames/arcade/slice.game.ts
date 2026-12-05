@@ -401,6 +401,10 @@ export default defineMiniGame({
   name: { fr: 'Tranche', en: 'Slice' },
   category: 'arcade',
   instruction: { fr: 'Tranche tout sauf les bombes !', en: 'Slice fruit, avoid bombs!' },
+  help: {
+    fr: 'Glisse le doigt sur les fruits pour les couper. Ne touche jamais les bombes !',
+    en: 'Swipe across fruits to slice them. Never touch the bombs!',
+  },
   create: () => new SliceGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.2),
   simulateDuration: (skill, d) => levelParams(LEVELS, d).time * (0.95 - 0.25 * skill),

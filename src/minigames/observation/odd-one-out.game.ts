@@ -216,6 +216,10 @@ export default defineMiniGame({
   name: { fr: "Trouve l'intrus", en: 'Odd One Out' },
   category: 'observation',
   instruction: { fr: "Touche l'intrus !", en: 'Tap the odd one!' },
+  help: {
+    fr: 'Un élément est différent des autres : trouve-le et touche-le vite.',
+    en: 'One item differs from the others: find it and tap it fast.',
+  },
   create: () => new OddOneOutGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.2),
   simulateDuration: (skill, d) => {

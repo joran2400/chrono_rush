@@ -11,6 +11,8 @@ export interface BalanceConfig {
   maxTime: number;
   /** Instruction screen shown before each mini-game (s). The chrono keeps running. */
   introDuration: number;
+  /** Longer instruction screen the very first time a player meets a mini-game (s). */
+  introFirstDuration: number;
   /** Shorter instruction screen when retrying the same mini-game (s). */
   retryIntroDuration: number;
   /** Transition between two mini-games (s). The chrono keeps running. */
@@ -34,7 +36,12 @@ export interface BalanceConfig {
     minMarginOverGain: number;
   };
   continue: { adSeconds: number; purchaseSeconds: number; maxPerRun: number };
-  selector: { seenDecay: number; categoryCooldown: number };
+  selector: {
+    seenDecay: number;
+    categoryCooldown: number;
+    /** Fraction of the catalogue that must be played before a game can come back. */
+    noRepeatWindow: number;
+  };
 }
 
 export const defaultBalance: BalanceConfig = balanceJson as BalanceConfig;

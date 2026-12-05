@@ -13,6 +13,11 @@ export interface SelectorOptions {
   seenDecay: number;
   /** Number of most recent picks whose categories are avoided when possible. */
   categoryCooldown: number;
+  /**
+   * Fraction (0..1) of the catalogue that must be played before a game can be
+   * picked again ("shuffle bag"). Default 0: only the previous game is banned.
+   */
+  noRepeatWindow?: number;
 }
 
 /**
@@ -20,6 +25,8 @@ export interface SelectorOptions {
  *  - never the same game twice in a row (nor the excluded one, e.g. on skip);
  *  - forced category variety: categories of the last N picks are avoided
  *    whenever another category is available;
+ *  - no repeat until a large part of the catalogue was played (noRepeatWindow),
+ *    including the end of the previous runs (`recent`);
  *  - games already seen in the run become progressively less likely.
  */
 export class Selector {
@@ -30,8 +37,15 @@ export class Selector {
     private readonly entries: readonly SelectorEntry[],
     private readonly rng: Rng,
     private readonly opts: SelectorOptions,
+    /** Games played at the end of previous runs (oldest first). */
+    private readonly recent: readonly string[] = [],
   ) {
     if (entries.length === 0) throw new Error('Selector needs at least one mini-game');
+  }
+
+  /** Ids played in this run, in order. */
+  get played(): readonly string[] {
+    return this.history;
   }
 
   get last(): string | undefined {
@@ -46,8 +60,17 @@ export class Selector {
   next(exclude: readonly string[] = []): SelectorEntry {
     const banned = new Set(exclude);
     if (this.last) banned.add(this.last);
+    const strict = new Set(banned);
+
+    // Shuffle bag: the last `window` games (this run, then previous runs) wait.
+    const window = Math.floor(this.entries.length * (this.opts.noRepeatWindow ?? 0));
+    if (window > 0) {
+      const memory = [...this.recent, ...this.history].slice(-window);
+      for (const id of memory) banned.add(id);
+    }
 
     let pool = this.entries.filter((e) => !banned.has(e.id));
+    if (pool.length === 0) pool = this.entries.filter((e) => !strict.has(e.id));
     if (pool.length === 0) pool = this.entries.slice(); // single-game edge case
 
     const recentCats = new Set(

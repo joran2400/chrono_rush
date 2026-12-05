@@ -164,6 +164,10 @@ export default defineMiniGame({
   name: { fr: 'Tour', en: 'Stack' },
   category: 'precision',
   instruction: { fr: 'Empile les blocs !', en: 'Stack the blocks!' },
+  help: {
+    fr: 'Touche pour poser le bloc qui glisse pile sur la tour.',
+    en: 'Tap to drop the sliding block right on top of the tower.',
+  },
   create: () => new StackGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.2),
   simulateDuration: (skill, d) => Math.round(levelParams(LEVELS, d).floors) * (1.3 - 0.5 * skill),

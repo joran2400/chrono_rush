@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { fx } from '../services/fx';
 import { mix } from '../minigames/sdk/palette';
-import { COLORS, css, FONT } from './theme';
+import { COLORS, css, FONT, textResolution } from './theme';
 
 export interface ButtonOptions {
   fill?: number;
@@ -48,7 +48,7 @@ export class Button extends Phaser.GameObjects.Container {
         align: 'center',
       })
       .setOrigin(0.5)
-      .setResolution(2);
+      .setResolution(textResolution());
     if (!dark) this.label.setShadow(0, 2, 'rgba(0,0,0,0.35)', 0, false, true);
     this.add([this.bg, this.label]);
     this.draw();
@@ -131,36 +131,73 @@ export function label(
       align: 'center',
     })
     .setOrigin(0.5)
-    .setResolution(2);
+    .setResolution(textResolution());
 }
 
-/** Modern backdrop: deep vertical gradient with soft colored light blobs. */
+/** Smooth gradient textures generated once with the 2D canvas API (no image asset). */
+function ensureTextures(scene: Phaser.Scene): void {
+  const tx = scene.textures;
+  if (!tx.exists('cr-glow')) {
+    const c = tx.createCanvas('cr-glow', 256, 256);
+    if (c) {
+      const ctx = c.getContext();
+      const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.35, 'rgba(255,255,255,0.45)');
+      g.addColorStop(0.7, 'rgba(255,255,255,0.12)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+      c.refresh();
+    }
+  }
+  if (!tx.exists('cr-sky')) {
+    const c = tx.createCanvas('cr-sky', 8, 512);
+    if (c) {
+      const ctx = c.getContext();
+      const g = ctx.createLinearGradient(0, 0, 0, 512);
+      g.addColorStop(0, css(0x2a1f6b));
+      g.addColorStop(0.45, css(0x171a45));
+      g.addColorStop(1, css(COLORS.bg));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 8, 512);
+      c.refresh();
+    }
+  }
+}
+
+/** Soft colored light (smooth radial gradient), for halos and backgrounds. */
+export function glow(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  radius: number,
+  color: number,
+  alpha = 0.5,
+): Phaser.GameObjects.Image {
+  ensureTextures(scene);
+  return scene.add
+    .image(x, y, 'cr-glow')
+    .setTint(color)
+    .setAlpha(alpha)
+    .setDisplaySize(radius * 2, radius * 2)
+    .setBlendMode(Phaser.BlendModes.ADD);
+}
+
+/** Modern backdrop: smooth deep gradient with soft colored light blobs. */
 export function backdrop(
   scene: Phaser.Scene,
   parent: Phaser.GameObjects.Container,
   vw: number,
   vh: number,
 ) {
-  const g = scene.add.graphics();
-  const top = 0x1d1850;
-  const bottom = COLORS.bg;
-  const bands = 24;
-  for (let i = 0; i < bands; i++) {
-    g.fillStyle(mix(top, bottom, i / (bands - 1)), 1);
-    g.fillRect(0, (vh * i) / bands, vw, vh / bands + 1);
-  }
-  // Soft light blobs (stacked translucent circles fake a blur).
-  const blob = (x: number, y: number, r: number, color: number) => {
-    for (let k = 6; k >= 1; k--) {
-      g.fillStyle(color, 0.035);
-      g.fillCircle(x, y, (r * k) / 6);
-    }
-  };
-  blob(vw * 0.1, vh * 0.12, 360, COLORS.purple);
-  blob(vw * 0.95, vh * 0.45, 320, COLORS.magenta);
-  blob(vw * 0.2, vh * 0.9, 340, COLORS.cyan);
-  parent.add(g);
-  return g;
+  ensureTextures(scene);
+  const sky = scene.add.image(0, 0, 'cr-sky').setOrigin(0).setDisplaySize(vw, vh);
+  parent.add(sky);
+  parent.add(glow(scene, vw * 0.1, vh * 0.1, 420, COLORS.purple, 0.35));
+  parent.add(glow(scene, vw * 0.98, vh * 0.42, 380, COLORS.magenta, 0.22));
+  parent.add(glow(scene, vw * 0.15, vh * 0.92, 420, COLORS.cyan, 0.2));
+  return sky;
 }
 
 /** Slowly floating soft bubbles and rounded tiles (pure decoration). */

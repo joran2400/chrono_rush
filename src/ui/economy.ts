@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { CharacterDef, ChestDef } from '../core/characters';
+import { perksFor, type CharacterDef, type ChestDef } from '../core/characters';
 import { t } from '../core/i18n';
 import { mix } from '../minigames/sdk/palette';
 import { services } from '../services';
@@ -8,8 +8,8 @@ import { COLORS } from './theme';
 import { label } from './widgets';
 
 /** Human-readable powers of a character. */
-export function powerLines(def: CharacterDef): string[] {
-  const p = def.perks;
+export function powerLines(def: CharacterDef, level = 1): string[] {
+  const p = perksFor(def, level);
   const out: string[] = [];
   if (p.revives) out.push(t('power.revive', { n: p.reviveSeconds ?? 0 }));
   if (p.startBonus) out.push(t('power.startBonus', { n: p.startBonus }));

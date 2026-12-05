@@ -110,5 +110,14 @@
   "game.revive": "REVIVED! +{n}s",
   "game.shield": "SHIELD!",
   "over.coins": "+{n} coins",
-  "over.capped": "Daily coin limit reached"
+  "over.capped": "Daily coin limit reached",
+  "game.new": "NEW!",
+  "game.tapToStart": "Tap to start",
+  "heroes.level": "LV. {n}",
+  "heroes.cards": "Cards {n}/{need}",
+  "heroes.upgrade": "UPGRADE",
+  "heroes.max": "MAX LEVEL",
+  "heroes.upgraded": "Level {n}!",
+  "heroes.needCards": "Open chests to get duplicates",
+  "shop.card": "+1 card ({n} held)"
 }

@@ -131,6 +131,10 @@ export default defineMiniGame({
   name: { fr: 'Cibles', en: 'Targets' },
   category: 'reflex',
   instruction: { fr: 'Les vertes, pas les rouges !', en: 'Green ones, never red!' },
+  help: {
+    fr: "Touche les cibles vertes avant qu'elles disparaissent. Évite les rouges !",
+    en: 'Tap green targets before they vanish. Avoid the red ones!',
+  },
   create: () => new TargetsGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.2),
   simulateDuration: (skill, d) => {

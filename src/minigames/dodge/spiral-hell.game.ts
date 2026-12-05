@@ -454,6 +454,10 @@ export default defineMiniGame({
   name: { fr: 'Spirale infernale', en: 'Spiral Hell' },
   category: 'dodge',
   instruction: { fr: 'Glisse entre les tirs !', en: 'Slide between the bullets!' },
+  help: {
+    fr: 'Fais glisser ton doigt pour guider le point entre les tirs.',
+    en: 'Drag anywhere to steer the dot between the bullets.',
+  },
   create: () => new SpiralHellGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.25),
   simulateDuration: (skill, d) =>

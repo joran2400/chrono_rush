@@ -42,6 +42,8 @@ describe.each(ALL.map((d) => [d.id, d] as const))('mini-game contract: %s', (_id
     expect(def.name.fr && def.name.en).toBeTruthy();
     for (const lang of ['fr', 'en'] as const) {
       expect(def.instruction[lang].split(/\s+/).length).toBeLessThanOrEqual(6);
+      expect(def.help[lang].length).toBeGreaterThan(10);
+      expect(def.help[lang].split(/\s+/).length).toBeLessThanOrEqual(18);
     }
   });
 
