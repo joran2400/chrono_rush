@@ -3,7 +3,7 @@ import { MiniGameRegistry } from '../../src/minigames/registry';
 import template from '../../src/minigames/_template/template.game';
 import { HeadlessRun } from '../../src/minigames/sdk/harness';
 
-const DIFFICULTIES = [0, 0.25, 0.5, 0.75, 1];
+const DIFFICULTIES = [0, 0.25, 0.5, 0.75, 1, 1.25];
 const CATEGORIES = [
   'reflex',
   'dodge',

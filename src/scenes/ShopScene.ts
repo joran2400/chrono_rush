@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import {
   CHARACTERS_CONFIG,
+  characterById,
   CHESTS,
   dailyRoom,
   localDay,
@@ -11,10 +12,18 @@ import {
 import { getLang, t } from '../core/i18n';
 import { services } from '../services';
 import { PRODUCTS, type ProductId } from '../services/MonetizationService';
-import { CharacterView, RARITY_COLORS } from '../ui/CharacterView';
-import { chestView, coinChip, coinIcon, powerLines } from '../ui/economy';
+import { CharacterView, rainbow, RARITY_COLORS } from '../ui/CharacterView';
+import {
+  CARD_PAD,
+  chestView,
+  coinChip,
+  coinIcon,
+  percent,
+  powerLines,
+  rarityCardTexture,
+} from '../ui/economy';
 import { makeScreen } from '../ui/screen';
-import { COLORS } from '../ui/theme';
+import { COLORS, css } from '../ui/theme';
 import { Button, confetti, glow, label } from '../ui/widgets';
 import { paletteColor } from '../ui/CharacterView';
 import { mix } from '../minigames/sdk/palette';
@@ -70,6 +79,17 @@ export class ShopScene extends Phaser.Scene {
         if (prod && b.active) b.setLabel(prod.price);
       });
     });
+    if (import.meta.env.DEV) {
+      // Preview a chest opening without spending anything: __shop.open('joran').
+      (window as unknown as Record<string, unknown>).__shop = {
+        open: (id: string, duplicate = false) => {
+          const character = characterById(id);
+          const chest = CHESTS[CHESTS.length - 1];
+          this.busy = true;
+          this.reveal(chest, { character, duplicate, refund: duplicate ? 100 : 0, cards: 1 });
+        },
+      };
+    }
   }
 
   private chestCard(chest: ChestDef, vw: number, y: number) {
@@ -93,15 +113,40 @@ export class ShopScene extends Phaser.Scene {
       repeat: -1,
       ease: 'Sine.easeInOut',
     });
-    c.add(label(this, 450, -62, t(`shop.chest.${chest.id}`), 38, COLORS.white));
-    const odds = RARITIES.filter((r) => chest.odds[r] > 0)
-      .map((r) => `${t(`rarity.${r}`)} ${Math.round(chest.odds[r] * 100)}%`)
-      .join(' · ');
-    const oddsTxt = label(this, 450, -18, odds, 20, COLORS.dim, false);
-    oddsTxt.setWordWrapWidth(380);
-    c.add(oddsTxt);
+    c.add(label(this, 450, -74, t(`shop.chest.${chest.id}`), 38, COLORS.white));
+    // odds: one rarity-colored chip per rarity, wrapped on a few lines
+    const chips = RARITIES.filter((r) => (chest.odds[r] ?? 0) > 0).map((r) =>
+      label(
+        this,
+        0,
+        0,
+        `${t(`rarity.${r}`)} ${percent(chest.odds[r], getLang())}`,
+        19,
+        RARITY_COLORS[r],
+      ),
+    );
+    const lines: Phaser.GameObjects.Text[][] = [[]];
+    let lw = 0;
+    for (const chip of chips) {
+      const w = chip.width + 16;
+      if (lw + w > 410 && lines[lines.length - 1].length) {
+        lines.push([]);
+        lw = 0;
+      }
+      lines[lines.length - 1].push(chip);
+      lw += w;
+    }
+    lines.forEach((line, li) => {
+      const total = line.reduce((sum, ch) => sum + ch.width + 16, -16);
+      let x = 450 - total / 2;
+      for (const ch of line) {
+        ch.setPosition(x + ch.width / 2, -34 + li * 25);
+        x += ch.width + 16;
+        c.add(ch);
+      }
+    });
     const afford = services.profile.current.coins >= chest.price;
-    const buy = new Button(this, 450, 50, 260, 86, String(chest.price), () => this.open(chest), {
+    const buy = new Button(this, 450, 56, 260, 80, String(chest.price), () => this.open(chest), {
       stroke: afford ? COLORS.green : COLORS.panelLight,
       fontSize: 36,
     });
@@ -217,7 +262,8 @@ export class ShopScene extends Phaser.Scene {
     tier: number,
     done: () => void,
   ): void {
-    const steps = 3;
+    // mythic and ultimate make you wait a little longer
+    const steps = 3 + (tier >= 4 ? 1 : 0) + (tier >= 5 ? 1 : 0);
     const run = (k: number) => {
       if (!layer.active) return;
       if (k >= steps) {
@@ -241,9 +287,11 @@ export class ShopScene extends Phaser.Scene {
       });
       // light leaking from the lid seam
       const leak = this.add.graphics().setPosition(view.container.x, view.container.y - 8);
-      leak.fillStyle(rc, 0.5);
-      for (let i = 0; i < 5; i++) {
-        const a = -Math.PI / 2 + (i - 2) * 0.32;
+      const nLeak = 5 + (tier >= 4 ? 2 : 0);
+      if (tier >= 5) halo.setTint(rainbow(k / steps));
+      for (let i = 0; i < nLeak; i++) {
+        leak.fillStyle(tier >= 5 ? rainbow(i / nLeak + k * 0.2) : rc, 0.5);
+        const a = -Math.PI / 2 + (i - (nLeak - 1) / 2) * 0.32;
         leak.fillTriangle(
           -12,
           0,
@@ -312,9 +360,10 @@ export class ShopScene extends Phaser.Scene {
     // particle explosion
     const n = 26 + tier * 12;
     const palette = [rc, 0xffffff, COLORS.yellow, mix(rc, 0xffffff, 0.5)];
+    if (tier >= 5) halo.setTint(0xffc23a);
     for (let i = 0; i < n; i++) {
       const g = this.add.graphics();
-      const col = palette[i % palette.length];
+      const col = tier >= 5 ? rainbow(i / n, 1, 0.7) : palette[i % palette.length];
       g.fillStyle(col, 1);
       const sz = 5 + Math.random() * 9;
       if (i % 3 === 0) {
@@ -337,19 +386,24 @@ export class ShopScene extends Phaser.Scene {
         onComplete: () => g.destroy(),
       });
     }
-    // shock ring
-    const ring = this.add.graphics().setPosition(vw / 2, cy);
-    ring.lineStyle(10, rc, 1);
-    ring.strokeCircle(0, 0, 60);
-    layer.add(ring);
-    this.tweens.add({
-      targets: ring,
-      scale: 6,
-      alpha: 0,
-      duration: 600,
-      ease: 'Quad.easeOut',
-      onComplete: () => ring.destroy(),
-    });
+    // shock rings (more of them, rainbow-colored, for the rarest heroes)
+    const rings = tier >= 4 ? 3 : 1;
+    for (let k = 0; k < rings; k++) {
+      const ring = this.add.graphics().setPosition(vw / 2, cy);
+      ring.lineStyle(10 - k * 2, tier >= 5 ? rainbow(k / rings) : k ? 0xffffff : rc, 1);
+      ring.strokeCircle(0, 0, 60);
+      layer.add(ring);
+      this.tweens.add({
+        targets: ring,
+        scale: 6 + k,
+        alpha: 0,
+        delay: k * 160,
+        duration: 650,
+        ease: 'Quad.easeOut',
+        onComplete: () => ring.destroy(),
+      });
+    }
+    if (tier >= 4) this.cameras.main.shake(420, 0.014);
     void chest;
     this.time.delayedCall(260, () => this.showResult(layer, r, vw, vh, cy));
   }
@@ -388,7 +442,7 @@ export class ShopScene extends Phaser.Scene {
     const nr = 14 + tier * 2;
     for (let i = 0; i < nr; i++) {
       const a = (i / nr) * Math.PI * 2;
-      rays.fillStyle(i % 2 ? rc : 0xffffff, i % 2 ? 0.16 : 0.06);
+      rays.fillStyle(tier >= 5 ? rainbow(i / nr) : i % 2 ? rc : 0xffffff, i % 2 ? 0.16 : 0.06);
       rays.fillTriangle(
         0,
         0,
@@ -407,20 +461,40 @@ export class ShopScene extends Phaser.Scene {
     const card = this.add.container(vw / 2, cy);
     const cw = 400;
     const ch = 520;
+    if (tier >= 4) card.add(glow(this, 0, 0, 340, tier >= 5 ? 0xffc23a : rc, 0.55));
+    card.add(
+      this.add
+        .image(0, 0, rarityCardTexture(this, r.character.rarity, cw, ch, 40))
+        .setDisplaySize(cw + CARD_PAD * 2, ch + CARD_PAD * 2),
+    );
     const cg = this.add.graphics();
-    cg.fillStyle(0x000000, 0.35);
-    cg.fillRoundedRect(-cw / 2, -ch / 2 + 14, cw, ch, 40);
-    cg.fillStyle(mix(rc, COLORS.panel, 0.55), 1);
-    cg.fillRoundedRect(-cw / 2, -ch / 2, cw, ch, 40);
-    cg.fillStyle(mix(rc, COLORS.panel, 0.3), 1);
-    cg.fillRoundedRect(-cw / 2 + 16, -ch / 2 + 16, cw - 32, 300, 30);
-    cg.fillStyle(0xffffff, 0.12);
-    cg.fillRoundedRect(-cw / 2 + 28, -ch / 2 + 24, cw - 56, 60, 24);
-    cg.lineStyle(8, rc, 1);
-    cg.strokeRoundedRect(-cw / 2, -ch / 2, cw, ch, 40);
-    cg.lineStyle(2, 0xffffff, 0.5);
-    cg.strokeRoundedRect(-cw / 2 + 8, -ch / 2 + 8, cw - 16, ch - 16, 34);
+    cg.fillStyle(0x000000, 0.18);
+    cg.fillRoundedRect(-cw / 2 + 18, -ch / 2 + 18, cw - 36, 300, 30);
+    cg.fillStyle(0xffffff, 0.1);
+    cg.fillRoundedRect(-cw / 2 + 30, -ch / 2 + 26, cw - 60, 56, 24);
+    cg.lineStyle(6, rc, tier >= 5 ? 0 : 1);
+    cg.strokeRoundedRect(-cw / 2 + 3, -ch / 2 + 3, cw - 6, ch - 6, 38);
     card.add(cg);
+    if (tier >= 5) {
+      // animated rainbow frame
+      const frame = this.add.graphics();
+      card.add(frame);
+      const ph = { v: 0 };
+      this.tweens.add({
+        targets: ph,
+        v: 1,
+        duration: 2400,
+        repeat: -1,
+        onUpdate: () => {
+          if (!frame.active) return;
+          frame.clear();
+          frame.lineStyle(8, rainbow(ph.v), 1);
+          frame.strokeRoundedRect(-cw / 2 + 3, -ch / 2 + 3, cw - 6, ch - 6, 38);
+          frame.lineStyle(3, rainbow(ph.v + 0.5), 0.9);
+          frame.strokeRoundedRect(-cw / 2 + 12, -ch / 2 + 12, cw - 24, ch - 24, 30);
+        },
+      });
+    }
     const hero = new CharacterView(this, 0, -ch / 2 + 175, r.character, 100);
     card.add(hero);
     const lang = getLang();
@@ -435,9 +509,9 @@ export class ShopScene extends Phaser.Scene {
     );
     card.add(rar);
     const stars = this.add.graphics();
-    stars.fillStyle(COLORS.yellow, 1);
     for (let i = 0; i <= tier; i++) {
       const x = (i - tier / 2) * 40;
+      stars.fillStyle(tier >= 5 ? rainbow(i / (tier + 1), 1, 0.7) : COLORS.yellow, 1);
       starShape(stars, x, ch / 2 - 66, 15);
     }
     card.add(stars);
@@ -463,12 +537,15 @@ export class ShopScene extends Phaser.Scene {
     // sparkles for epic / legendary
     if (tier >= 2) {
       this.time.addEvent({
-        delay: tier === 3 ? 90 : 160,
+        delay: tier >= 5 ? 45 : tier >= 4 ? 65 : tier === 3 ? 90 : 160,
         loop: true,
         callback: () => {
           if (!layer.active) return;
           const g = this.add.graphics();
-          g.fillStyle(Math.random() < 0.5 ? 0xffffff : rc, 1);
+          g.fillStyle(
+            tier >= 5 ? rainbow(Math.random(), 1, 0.75) : Math.random() < 0.5 ? 0xffffff : rc,
+            1,
+          );
           starShape(g, 0, 0, 6 + Math.random() * 8);
           g.setPosition(vw / 2 + (Math.random() - 0.5) * 560, cy + (Math.random() - 0.5) * 700);
           g.setScale(0);
@@ -498,16 +575,50 @@ export class ShopScene extends Phaser.Scene {
       r.duplicate ? COLORS.cyan : COLORS.yellow,
     );
     headline.setShadow(0, 4, 'rgba(0,0,0,0.6)', 6, false, true);
+    if (tier >= 4) {
+      // extra flourish: a pulsing "MYTHIC!!" / rainbow "ULTIMATE!!!" banner
+      const wow = label(
+        this,
+        vw / 2,
+        cy - 462,
+        t(`shop.wow.${r.character.rarity}`),
+        tier >= 5 ? 72 : 62,
+        rc,
+      );
+      wow.setShadow(0, 5, 'rgba(0,0,0,0.7)', 8, false, true);
+      wow.setScale(0).setAngle(-6);
+      layer.add(wow);
+      this.tweens.add({ targets: wow, scale: 1, delay: 300, duration: 500, ease: 'Back.easeOut' });
+      this.tweens.add({
+        targets: wow,
+        angle: 6,
+        delay: 800,
+        duration: 700,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+      if (tier >= 5) {
+        const ph = { v: 0 };
+        this.tweens.add({
+          targets: ph,
+          v: 1,
+          duration: 1500,
+          repeat: -1,
+          onUpdate: () => wow.active && wow.setColor(css(rainbow(ph.v, 1, 0.68))),
+        });
+      }
+    }
     const details = label(
       this,
       vw / 2,
-      cy + 380,
+      cy + 342,
       r.duplicate ? t('shop.duplicate', { n: r.refund }) : powerLines(r.character).join('\n'),
       28,
       r.duplicate ? COLORS.yellow : COLORS.white,
       false,
     );
-    details.setAlign('center');
+    details.setAlign('center').setOrigin(0.5, 0).setLineSpacing(2);
     for (const [i, it] of [headline, details].entries()) {
       it.setAlpha(0).setScale(0.6);
       layer.add(it);
@@ -523,7 +634,7 @@ export class ShopScene extends Phaser.Scene {
     const ok = new Button(
       this,
       vw / 2,
-      Math.min(vh - 120, cy + 500),
+      Math.min(vh - 110, cy + 550),
       420,
       110,
       t('shop.ok'),

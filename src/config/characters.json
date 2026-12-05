@@ -9,7 +9,9 @@
     "common": 15,
     "rare": 40,
     "epic": 100,
-    "legendary": 250
+    "legendary": 250,
+    "mythic": 600,
+    "ultimate": 1500
   },
   "chests": [
     {
@@ -20,7 +22,9 @@
         "common": 0.78,
         "rare": 0.2,
         "epic": 0.02,
-        "legendary": 0
+        "legendary": 0,
+        "mythic": 0,
+        "ultimate": 0
       }
     },
     {
@@ -30,8 +34,10 @@
       "odds": {
         "common": 0.35,
         "rare": 0.45,
-        "epic": 0.16,
-        "legendary": 0.04
+        "epic": 0.155,
+        "legendary": 0.04,
+        "mythic": 0.005,
+        "ultimate": 0
       }
     },
     {
@@ -40,9 +46,11 @@
       "color": "yellow",
       "odds": {
         "common": 0,
-        "rare": 0.45,
+        "rare": 0.43,
         "epic": 0.4,
-        "legendary": 0.15
+        "legendary": 0.14,
+        "mythic": 0.025,
+        "ultimate": 0.005
       }
     }
   ],
@@ -135,6 +143,19 @@
       },
       "perks": {
         "startBonus": 3
+      }
+    },
+    {
+      "id": "paul",
+      "rarity": "common",
+      "species": "poop",
+      "color": "brown",
+      "name": {
+        "fr": "Paul",
+        "en": "Paul"
+      },
+      "perks": {
+        "penaltyMultiplier": 0.92
       }
     },
     {
@@ -243,6 +264,20 @@
       }
     },
     {
+      "id": "ruben",
+      "rarity": "rare",
+      "species": "excavator",
+      "color": "yellow",
+      "name": {
+        "fr": "Ruben",
+        "en": "Ruben"
+      },
+      "perks": {
+        "startBonus": 4,
+        "penaltyMultiplier": 0.92
+      }
+    },
+    {
       "id": "zap",
       "rarity": "epic",
       "species": "robot",
@@ -339,17 +374,100 @@
         "reviveSeconds": 12,
         "startBonus": 5
       }
+    },
+    {
+      "id": "kimy",
+      "rarity": "mythic",
+      "species": "pickle",
+      "color": "lime",
+      "name": {
+        "fr": "Kimy",
+        "en": "Kimy"
+      },
+      "perks": {
+        "revives": 1,
+        "reviveSeconds": 12,
+        "gainMultiplier": 1.08,
+        "freeSkips": 1
+      }
+    },
+    {
+      "id": "nicolas",
+      "rarity": "mythic",
+      "species": "wolf",
+      "color": "white",
+      "name": {
+        "fr": "Nicolas",
+        "en": "Nicolas"
+      },
+      "perks": {
+        "revives": 1,
+        "reviveSeconds": 15,
+        "shields": 2
+      }
+    },
+    {
+      "id": "sonia",
+      "rarity": "mythic",
+      "species": "turtle",
+      "color": "green",
+      "name": {
+        "fr": "Sonia",
+        "en": "Sonia"
+      },
+      "perks": {
+        "revives": 1,
+        "reviveSeconds": 14,
+        "penaltyMultiplier": 0.78,
+        "startBonus": 4
+      }
+    },
+    {
+      "id": "charline",
+      "rarity": "mythic",
+      "species": "octopus",
+      "color": "blue",
+      "name": {
+        "fr": "Charline",
+        "en": "Charline"
+      },
+      "perks": {
+        "revives": 1,
+        "reviveSeconds": 12,
+        "gainMultiplier": 1.06,
+        "shields": 1,
+        "freeSkips": 1
+      }
+    },
+    {
+      "id": "joran",
+      "rarity": "ultimate",
+      "species": "kinglion",
+      "color": "yellow",
+      "name": {
+        "fr": "Joran",
+        "en": "Joran"
+      },
+      "perks": {
+        "revives": 2,
+        "reviveSeconds": 12,
+        "gainMultiplier": 1.1,
+        "penaltyMultiplier": 0.9,
+        "shields": 1
+      }
     }
   ],
   "upgrade": {
     "maxLevel": 5,
-    "cards": [1, 2, 3, 5],
-    "coins": [120, 300, 650, 1300],
+    "cards": [2, 4, 8, 14],
+    "coins": [150, 350, 800, 1500],
     "rarityCoinFactor": {
       "common": 1,
       "rare": 1.5,
       "epic": 2.2,
-      "legendary": 3.5
+      "legendary": 3.5,
+      "mythic": 4.5,
+      "ultimate": 6
     },
     "perkScalePerLevel": 0.25,
     "startBonusPerLevel": 1

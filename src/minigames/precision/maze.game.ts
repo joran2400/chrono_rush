@@ -3,7 +3,7 @@ import { defineMiniGame } from '../sdk/define';
 import { MiniGame } from '../sdk/MiniGame';
 import { durationFromLimit, levelParams, logisticSuccess } from '../sdk/params';
 import { mix, NEON } from '../sdk/palette';
-import type { CircleNode, PolyNode, RectNode } from '../sdk/Stage';
+import type { AvatarNode, CircleNode, PolyNode, RectNode } from '../sdk/Stage';
 
 /**
  * LABYRINTHE / MAZE - drag the glowing ball from the start pad to the exit
@@ -130,7 +130,8 @@ export class MazeGame extends MiniGame {
   private grabDX = 0;
   private grabDY = 0;
   private recovering = 0;
-  private core!: CircleNode;
+  /** The player's hero riding the ball. */
+  hero!: AvatarNode;
   private trail: CircleNode[] = [];
   private hist: Array<[number, number]> = [];
   private lifeNodes: CircleNode[] = [];
@@ -273,12 +274,20 @@ export class MazeGame extends MiniGame {
       t.setDepth(20);
       this.trail.push(t);
     }
-    this.ball = s.circle(sx, sy, this.ballR, { fill: NEON.cyan, shadow: 6, shine: true });
+    // The ball is a glowing bubble carrying the player's hero.
+    this.ball = s.circle(sx, sy, this.ballR * 1.12, {
+      fill: NEON.cyan,
+      fillAlpha: 0.5,
+      stroke: NEON.cyan,
+      strokeWidth: 3,
+    });
     this.ball.setDepth(30).setTag('ball');
-    this.core = s.circle(sx, sy, this.ballR * 0.4, { fill: NEON.white, fillAlpha: 0.8 });
-    this.core.setDepth(31);
-    this.ball.scale = 0.2;
-    s.tween(this.ball, { scale: 1 }, 0.35, 'backOut');
+    this.hero = s.avatar(sx, sy, this.ballR * 0.95);
+    this.hero.setDepth(31);
+    for (const n of [this.ball, this.hero]) {
+      n.scale = 0.2;
+      s.tween(n, { scale: 1 }, 0.35, 'backOut');
+    }
 
     for (let i = 0; i < this.lives; i++) {
       const l = s.circle(60 + i * 56, 70, 20, { fill: NEON.magenta, shadow: 4, shine: true });
@@ -288,8 +297,8 @@ export class MazeGame extends MiniGame {
   }
 
   /** True when a ball centered at (x, y) touches a wall. */
-  collides(x: number, y: number): boolean {
-    const rc = this.ballR * HIT_FACTOR;
+  collides(x: number, y: number, radius = this.ballR * HIT_FACTOR): boolean {
+    const rc = radius;
     for (const w of this.walls) {
       const cx = Math.max(w.x - w.w / 2, Math.min(w.x + w.w / 2, x));
       const cy = Math.max(w.y - w.h / 2, Math.min(w.y + w.h / 2, y));
@@ -320,6 +329,7 @@ export class MazeGame extends MiniGame {
       life.scale = 1.5;
       s.tween(life, { scale: 0.8 }, 0.3, 'backOut');
     }
+    this.hero.mood = 'sad';
     if (this.lives <= 0) {
       this.ball.setFill(NEON.red);
       this.lose();
@@ -363,8 +373,14 @@ export class MazeGame extends MiniGame {
       if (this.finished) return;
     }
 
-    this.core.x = this.ball.x;
-    this.core.y = this.ball.y;
+    this.hero.x = this.ball.x;
+    this.hero.y = this.ball.y;
+    this.hero.scale = this.ball.scale;
+    if (this.recovering <= 0) {
+      // Scared when brushing past a wall.
+      const near = this.collides(this.ball.x, this.ball.y, this.ballR * 1.35);
+      this.hero.mood = near ? 'scared' : 'idle';
+    }
     this.hist.unshift([this.ball.x, this.ball.y]);
     if (this.hist.length > 13) this.hist.pop();
     this.trail.forEach((n, i) => {
@@ -379,6 +395,8 @@ export class MazeGame extends MiniGame {
       s.burst(gx, gy, NEON.yellow, 18, 380);
       s.burst(gx, gy, NEON.cyan, 8, 220);
       s.tween(this.ball, { x: gx, y: gy, scale: 0.4 }, 0.25, 'quadOut');
+      s.tween(this.hero, { x: gx, y: gy, scale: 1.25 }, 0.25, 'backOut');
+      this.hero.mood = 'happy';
       this.goalStar.scale = 1.6;
       s.tween(this.goalStar, { scale: 1 }, 0.4, 'backOut');
       this.win(this.hits === 0);

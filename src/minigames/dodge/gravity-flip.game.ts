@@ -2,74 +2,92 @@ import { defineMiniGame } from '../sdk/define';
 import { MiniGame } from '../sdk/MiniGame';
 import { levelParams, logisticSuccess } from '../sdk/params';
 import { mix, NEON } from '../sdk/palette';
-import type { PolyNode, RectNode, StageNode } from '../sdk/Stage';
+import type { AvatarNode, CircleNode, PolyNode, RectNode, StageNode } from '../sdk/Stage';
 
 /**
- * GRAVITE / GRAVITY FLIP - a cube races through a tunnel on its own. Tap to
- * flip gravity: the cube falls to the ceiling (or back to the floor). Spikes
- * line both sides and saw blades spin in the middle: flip at the right time,
- * never mid-saw. No jump here: you choose WHICH side you live on.
+ * GRAVITE / GRAVITY FLIP - the hero races through a tunnel on its own and
+ * keeps speeding up. Tap to flip gravity: it falls to the ceiling (or back to
+ * the floor). Spikes line both sides (often both at once around a flip) and
+ * saw blades spin in the middle, some bobbing up and down: flip at the right
+ * time, never into a saw. You choose WHICH side you live on.
  *
  * Fairness: the course is built around a planned sequence of flips (simulated
  * frame by frame with the real physics). Spikes are cut wherever the planned
  * run would touch them and saws are only kept if the planned run clears them,
- * so the planned run (what the test driver plays) always survives. Every flip
- * has a timing window of `window` seconds or more.
+ * (at every moment, for the bobbing ones), so the planned run (what the test
+ * driver plays) always survives. Every flip has a timing window of `window`
+ * seconds or more.
  */
 const LEVELS = [
   {
     duration: 6,
-    speed: 520,
-    holdMin: 0.42,
-    holdMax: 0.85,
-    window: 0.3,
-    saw: 0.2,
-    free: 0.35,
+    speed: 540,
+    holdMin: 0.4,
+    holdMax: 0.8,
+    window: 0.28,
+    saw: 0.3,
+    free: 0.3,
     ramp: 0.25,
+    osc: 0,
+    amp: 0.12,
+    sawFreq: 1,
   },
   {
     duration: 6.5,
-    speed: 570,
-    holdMin: 0.38,
-    holdMax: 0.78,
-    window: 0.27,
-    saw: 0.32,
-    free: 0.28,
-    ramp: 0.27,
+    speed: 590,
+    holdMin: 0.34,
+    holdMax: 0.7,
+    window: 0.24,
+    saw: 0.45,
+    free: 0.22,
+    ramp: 0.3,
+    osc: 0.25,
+    amp: 0.16,
+    sawFreq: 1.15,
   },
   {
     duration: 7,
-    speed: 620,
-    holdMin: 0.33,
-    holdMax: 0.7,
-    window: 0.24,
-    saw: 0.42,
-    free: 0.22,
-    ramp: 0.3,
+    speed: 640,
+    holdMin: 0.29,
+    holdMax: 0.61,
+    window: 0.21,
+    saw: 0.58,
+    free: 0.15,
+    ramp: 0.35,
+    osc: 0.45,
+    amp: 0.2,
+    sawFreq: 1.3,
   },
   {
     duration: 7.5,
-    speed: 670,
-    holdMin: 0.28,
-    holdMax: 0.6,
-    window: 0.2,
-    saw: 0.52,
-    free: 0.16,
-    ramp: 0.32,
+    speed: 690,
+    holdMin: 0.25,
+    holdMax: 0.53,
+    window: 0.18,
+    saw: 0.7,
+    free: 0.09,
+    ramp: 0.4,
+    osc: 0.6,
+    amp: 0.24,
+    sawFreq: 1.45,
   },
   {
     duration: 8,
-    speed: 720,
-    holdMin: 0.24,
-    holdMax: 0.52,
-    window: 0.17,
-    saw: 0.62,
-    free: 0.1,
-    ramp: 0.35,
+    speed: 740,
+    holdMin: 0.21,
+    holdMax: 0.46,
+    window: 0.155,
+    saw: 0.82,
+    free: 0.04,
+    ramp: 0.45,
+    osc: 0.75,
+    amp: 0.28,
+    sawFreq: 1.6,
   },
 ];
 
-const CUBE = 46;
+/** Drawn size of the hero (avatar diameter). */
+const CUBE = 50;
 /** Half size of the cube's hitbox (a bit smaller than the drawing). */
 const HALF = 18;
 const CUBE_X = 170;
@@ -93,7 +111,11 @@ export interface Strip {
 
 export interface Saw {
   x: number;
+  /** Centre height; bobbing saws move by amp * sin(2pi t / period + phase). */
   y: number;
+  amp: number;
+  period: number;
+  phase: number;
   node: PolyNode | null;
   hub: StageNode | null;
 }
@@ -115,9 +137,8 @@ export class GravityFlipGame extends MiniGame {
   ceilY = 0;
   private p = LEVELS[0];
   private gravity = 4000;
-  private cube!: RectNode;
-  private eye!: RectNode;
-  private trail: RectNode[] = [];
+  private cube!: AvatarNode;
+  private trail: CircleNode[] = [];
   private hist: number[] = [];
   private studs: RectNode[] = [];
   private wasLanded = true;
@@ -136,26 +157,15 @@ export class GravityFlipGame extends MiniGame {
     this.drawTunnel();
 
     for (let i = 0; i < 4; i++) {
-      const t = s.rect(CUBE_X, this.body.y, CUBE * (0.8 - i * 0.14), CUBE * (0.8 - i * 0.14), {
+      const t = s.circle(CUBE_X, this.body.y, (CUBE / 2) * (0.75 - i * 0.13), {
         fill: NEON.green,
         fillAlpha: 0.3 - i * 0.06,
-        radius: 8,
       });
       t.setDepth(39);
       this.trail.push(t);
     }
-    this.cube = s.rect(CUBE_X, this.body.y, CUBE, CUBE, {
-      fill: NEON.green,
-      radius: 11,
-      shadow: 6,
-      shine: true,
-    });
-    this.cube.setDepth(40).setTag('cube');
-    this.eye = s.rect(CUBE_X + 8, this.body.y - 6, 12, 12, {
-      fill: mix(NEON.white, NEON.green, 0.15),
-      radius: 3,
-    });
-    this.eye.setDepth(41);
+    this.cube = s.avatar(CUBE_X, this.body.y, CUBE / 2);
+    this.cube.setDepth(40).setTag('player');
     this.cube.scale = 0;
     s.tween(this.cube, { scale: 1 }, 0.3, 'backOut');
 
@@ -201,7 +211,7 @@ export class GravityFlipGame extends MiniGame {
       f += TRANSIT + this.rng.range(this.p.holdMin, this.p.holdMax) / Math.sqrt(sf);
     }
     // 2. Simulate the planned run exactly like the game loop does.
-    const frames: Array<{ x: number; y: number }> = [];
+    const frames: Array<{ x: number; y: number; t: number }> = [];
     const b: Body = { y: this.rest(1), vy: 0, g: 1 };
     let e = 0;
     let k = 0;
@@ -212,7 +222,7 @@ export class GravityFlipGame extends MiniGame {
       }
       e += DT;
       this.physics(b, DT);
-      frames.push({ x: this.worldX(e), y: b.y });
+      frames.push({ x: this.worldX(e), y: b.y, t: e });
     }
     // 3. Forbidden x ranges per side (where the planned cube is close to it).
     const forbidden: Array<Array<[number, number]>> = [[], []];
@@ -253,13 +263,32 @@ export class GravityFlipGame extends MiniGame {
     // 5. Saw blades in the middle of long holds: punish panic flips.
     for (const h of holds.slice(1)) {
       const land = h.from + TRANSIT;
-      if (h.to - land < 0.32 || !this.rng.chance(this.p.saw)) continue;
-      const tm = this.rng.range(land + 0.1, h.to - 0.1);
-      const inner = this.floorY - this.ceilY;
-      const sy = (this.floorY + this.ceilY) / 2 + this.rng.range(-0.08, 0.08) * inner;
-      const sx = this.worldX(tm);
-      const clear = frames.every((fr) => boxCircleDist(fr.x, fr.y, HALF, sx, sy) > SAW_HIT + PAD);
-      if (clear) this.saws.push({ x: sx, y: sy, node: null, hub: null });
+      if (h.to - land < 0.3) continue;
+      const tries = Math.floor(this.p.sawFreq + this.rng.next());
+      for (let k = 0; k < tries; k++) {
+        if (!this.rng.chance(this.p.saw)) continue;
+        const tm = this.rng.range(land + 0.08, h.to - 0.08);
+        const inner = this.floorY - this.ceilY;
+        const saw: Saw = {
+          x: this.worldX(tm),
+          y: (this.floorY + this.ceilY) / 2 + this.rng.range(-0.08, 0.08) * inner,
+          amp: 0,
+          period: 1,
+          phase: 0,
+          node: null,
+          hub: null,
+        };
+        if (this.rng.chance(this.p.osc)) {
+          saw.amp = this.p.amp * inner * this.rng.range(0.8, 1.2);
+          saw.period = this.rng.range(0.8, 1.3);
+          saw.phase = this.rng.range(0, Math.PI * 2);
+        }
+        const clear = frames.every(
+          (fr) => boxCircleDist(fr.x, fr.y, HALF, saw.x, sawY(saw, fr.t)) > SAW_HIT + PAD,
+        );
+        const apart = this.saws.every((o) => Math.abs(o.x - saw.x) > SAW_R * 2.6);
+        if (clear && apart) this.saws.push(saw);
+      }
     }
   }
 
@@ -296,7 +325,13 @@ export class GravityFlipGame extends MiniGame {
     this.body.g = this.body.g === 1 ? -1 : 1;
     this.ctx.sfx('whoosh');
     this.stage.burst(CUBE_X, this.body.y + (this.body.g === 1 ? -HALF : HALF), NEON.green, 4, 160);
-    this.stage.tween(this.cube, { rotation: this.cube.rotation + Math.PI }, 0.24, 'cubicOut');
+    const up = this.body.g === -1;
+    this.stage.tween(
+      this.cube,
+      { rotation: up ? Math.PI : 0, scaleX: up ? -1 : 1 },
+      0.24,
+      'cubicOut',
+    );
   }
 
   /** Screen x of a world x. */
@@ -330,24 +365,20 @@ export class GravityFlipGame extends MiniGame {
     const landed = b.y === this.rest(b.g);
     if (landed && !this.wasLanded) {
       // Landing squash + dust.
-      this.cube.scaleX = 1.2;
+      const sx = Math.sign(this.cube.scaleX) || 1;
+      this.cube.scaleX = 1.2 * sx;
       this.cube.scaleY = 0.8;
-      s.tween(this.cube, { scaleX: 1, scaleY: 1 }, 0.2, 'backOut');
+      s.tween(this.cube, { scaleX: sx, scaleY: 1 }, 0.2, 'backOut');
       s.burst(CUBE_X, b.y + b.g * HALF, NEON.green, 3, 120);
     }
     this.wasLanded = landed;
     this.cube.y = b.y;
-    const c = Math.cos(this.cube.rotation);
-    const si = Math.sin(this.cube.rotation);
-    this.eye.x = CUBE_X + 8 * c + 6 * si;
-    this.eye.y = b.y + 8 * si - 6 * c;
-    this.eye.rotation = this.cube.rotation;
+    this.cube.mood = landed ? (this.dangerAhead() ? 'scared' : 'idle') : 'happy';
     this.hist.unshift(b.y);
     if (this.hist.length > 13) this.hist.pop();
     this.trail.forEach((n, i) => {
       n.x = CUBE_X - (i + 1) * 16;
       n.y = this.hist[Math.min(this.hist.length - 1, (i + 1) * 3)];
-      n.rotation = this.cube.rotation;
     });
 
     // Scrolling studs give the feeling of speed.
@@ -381,17 +412,20 @@ export class GravityFlipGame extends MiniGame {
     }
     for (const saw of this.saws) {
       const x = this.sx(saw.x);
+      const y = sawY(saw, t);
       if (!saw.node && x < s.width + 80 && x > -80) {
-        saw.node = s.star(x, saw.y, 9, SAW_R, SAW_R * 0.72, {
-          fill: mix(NEON.orange, NEON.yellow, 0.25),
+        const fill = saw.amp > 0 ? mix(NEON.magenta, NEON.orange, 0.35) : NEON.orange;
+        saw.node = s.star(x, y, 9, SAW_R, SAW_R * 0.72, {
+          fill: mix(fill, NEON.yellow, 0.25),
           shadow: 5,
         });
         saw.node.setDepth(25).setTag('saw');
-        saw.hub = s.circle(x, saw.y, 10, { fill: mix(NEON.orange, NEON.bg, 0.3), shine: true });
+        saw.hub = s.circle(x, y, 10, { fill: mix(NEON.orange, NEON.bg, 0.3), shine: true });
         saw.hub.setDepth(26);
       }
       if (saw.node && saw.hub) {
         saw.node.x = saw.hub.x = x;
+        saw.node.y = saw.hub.y = y;
         saw.node.rotation -= dt * 9;
         if (x < -80) {
           saw.node.destroy();
@@ -400,22 +434,38 @@ export class GravityFlipGame extends MiniGame {
           continue;
         }
       }
-      if (boxCircleDist(CUBE_X, b.y, HALF, x, saw.y) < SAW_HIT) return this.crash();
+      if (boxCircleDist(CUBE_X, b.y, HALF, x, y) < SAW_HIT) return this.crash();
     }
+  }
+
+  /** A spike strip or saw right ahead on the hero's path (just for its face). */
+  private dangerAhead(): boolean {
+    const wx = this.worldX(this.elapsed);
+    const side = this.body.g === 1 ? 0 : 1;
+    return (
+      this.strips.some((st) => st.side === side && st.x1 > wx && st.x1 - wx < 200) ||
+      this.saws.some((sw) => sw.x > wx && sw.x - wx < 220)
+    );
   }
 
   private crash(): void {
     this.stage.burst(CUBE_X, this.body.y, NEON.green, 18);
     this.stage.burst(CUBE_X, this.body.y, NEON.red, 8);
-    this.cube.visible = this.eye.visible = false;
+    this.cube.mood = 'sad';
+    this.stage.tween(this.cube, { alpha: 0.35 }, 0.4);
     for (const n of this.trail) n.visible = false;
     this.lose();
   }
 
   protected override onTimeout(): void {
     this.stage.burst(CUBE_X, this.body.y, NEON.yellow, 12);
+    this.cube.mood = 'happy';
     this.win(true);
   }
+}
+
+function sawY(saw: Saw, t: number): number {
+  return saw.amp ? saw.y + saw.amp * Math.sin((2 * Math.PI * t) / saw.period + saw.phase) : saw.y;
 }
 
 /** Distance between an axis-aligned square (centre, half size) and a point. */
@@ -449,14 +499,14 @@ export default defineMiniGame({
   category: 'dodge',
   instruction: { fr: 'Touche pour inverser la gravité !', en: 'Tap to flip gravity!' },
   help: {
-    fr: 'Touche pour inverser la gravité et éviter les pics et les scies.',
-    en: 'Tap to flip gravity and avoid the spikes and saws.',
+    fr: 'Touche pour inverser la gravité. Évite les pics et les scies, certaines bougent !',
+    en: 'Tap to flip gravity. Avoid the spikes and saws, some of them move!',
   },
   create: () => new GravityFlipGame(),
-  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.2),
+  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.45),
   simulateDuration: (skill, d) =>
-    levelParams(LEVELS, d).duration * (0.5 + 0.5 * logisticSuccess(skill, d, 1.2)),
-  simulatePerfectRate: (skill, d) => logisticSuccess(skill, d, 1.2),
+    levelParams(LEVELS, d).duration * (0.5 + 0.5 * logisticSuccess(skill, d, 1.45)),
+  simulatePerfectRate: (skill, d) => logisticSuccess(skill, d, 1.45),
   testDriver: {
     solve(game, stage, step) {
       const g = game as GravityFlipGame;

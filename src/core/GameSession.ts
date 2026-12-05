@@ -1,5 +1,6 @@
 import {
   difficultyFor,
+  difficultyLevel,
   drainMultiplier,
   gainFor,
   isBossTier,
@@ -18,6 +19,12 @@ export interface RoundInfo {
   tier: number;
   difficulty: number;
   isBoss: boolean;
+  /** Boss gauntlet: 1-based index of this game in the boss (1 outside bosses). */
+  bossStep: number;
+  /** Games to win in a row to clear the boss (1 outside bosses). */
+  bossSteps: number;
+  /** Visible difficulty level (1..cfg.difficulty.levels). */
+  level: number;
   /** Seed for the mini-game Rng (a retry gets a new layout). */
   seed: number;
   /** 1 for the first try, 2+ for retries after a failure. */
@@ -218,9 +225,19 @@ export class GameSession {
     return this.chrono.paused;
   }
 
-  /** The current mini-game was won: add time, next tier, next game. */
+  /**
+   * The current mini-game was won: add time, next tier, next game. Inside a
+   * boss gauntlet, only the last game pays and clears the tier.
+   */
   reportSuccess(perfect = false): RoundInfo | null {
     if (this.phase !== 'playing') return null;
+    const cur = this.current;
+    if (cur.isBoss && cur.bossStep < cur.bossSteps) {
+      this.record('success', perfect);
+      this.successes++;
+      this.emit({ type: 'time', delta: 0, reason: 'success' });
+      return this.newRound(this.selector.next([cur.gameId]), cur.bossStep + 1);
+    }
     const gain = gainFor(this.cfg, this.tierValue, perfect) * this.perks.gainMultiplier;
     this.record('success', perfect);
     this.successes++;
@@ -289,7 +306,7 @@ export class GameSession {
     else this.skipsUsed++;
     this.chrono.subtract(status.cost);
     this.emit({ type: 'time', delta: -status.cost, reason: 'skip' });
-    return this.newRound(this.selector.next([this.current.gameId]));
+    return this.newRound(this.selector.next([this.current.gameId]), this.current.bossStep);
   }
 
   canContinue(): boolean {
@@ -353,14 +370,18 @@ export class GameSession {
     return r;
   }
 
-  private newRound(entry: SelectorEntry): RoundInfo {
+  private newRound(entry: SelectorEntry, bossStep = 1): RoundInfo {
     const tier = this.tierValue;
+    const isBoss = isBossTier(this.cfg, tier);
     const r: RoundInfo = {
       gameId: entry.id,
       category: entry.category,
       tier,
       difficulty: difficultyFor(this.cfg, tier),
-      isBoss: isBossTier(this.cfg, tier),
+      isBoss,
+      bossStep: isBoss ? bossStep : 1,
+      bossSteps: isBoss ? Math.max(1, this.cfg.boss.rounds) : 1,
+      level: difficultyLevel(this.cfg, tier),
       seed: this.rng.fork().seed,
       attempt: 1,
       index: this.started && this.current ? ++this.roundIndex : this.roundIndex,

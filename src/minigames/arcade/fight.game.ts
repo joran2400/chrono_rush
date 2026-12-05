@@ -2,7 +2,7 @@ import { defineMiniGame } from '../sdk/define';
 import { MiniGame } from '../sdk/MiniGame';
 import { levelParams, logisticSuccess } from '../sdk/params';
 import { mix, NEON } from '../sdk/palette';
-import type { CircleNode, PolyNode, RectNode, StageNode, TextNode } from '../sdk/Stage';
+import type { AvatarNode, CircleNode, PolyNode, RectNode, StageNode, TextNode } from '../sdk/Stage';
 
 /**
  * BAGARRE / FIGHT - a cute but tough robot boxer. Tap it to punch; hold the
@@ -10,6 +10,7 @@ import type { CircleNode, PolyNode, RectNode, StageNode, TextNode } from '../sdk
  * are telegraphed by a glowing wind-up. While its guard is up punches are
  * useless: wait for an opening. A blocked attack leaves it dizzy (double
  * damage). KO it before time runs out without losing all your hearts.
+ * The player's fighter is their own hero (avatar), facing the robot.
  */
 const LEVELS = [
   {
@@ -120,6 +121,8 @@ export class FightGame extends MiniGame {
   private hearts: PolyNode[] = [];
   private playerGloves: Glove[] = [];
   private playerHead: StageNode[] = [];
+  /** The player's hero, boxing gloves on. */
+  fighter!: AvatarNode;
   private shield!: PolyNode;
   private guardPad!: RectNode;
   private comboText!: TextNode;
@@ -261,16 +264,13 @@ export class FightGame extends MiniGame {
     this.guardZone.onTap(() => this.setGuard(true));
 
     const hy = Math.min(height - 250, top + 150);
-    const shirt = mix(NEON.cyan, NEON.bg, 0.35);
-    const skin = mix(NEON.orange, NEON.white, 0.55);
+    // The player's hero, boxing gloves on, standing in the ring.
+    this.fighter = S.avatar(cx, hy + 40, 100);
     this.playerHead = [
-      S.rect(cx, hy + 150, 420, 200, { fill: shirt, radius: 90, shadow: 8, shine: true }),
-      S.circle(cx - 74, hy + 8, 18, { fill: skin }),
-      S.circle(cx + 74, hy + 8, 18, { fill: skin }),
-      S.circle(cx, hy, 78, { fill: mix(NEON.bg, NEON.orange, 0.3), shadow: 6, shine: true }),
-      S.rect(cx, hy - 14, 160, 26, { fill: NEON.red, radius: 12 }),
-      S.poly(cx + 60, hy - 6, [0, 0, 40, 26, 30, 36, -4, 12], { fill: NEON.red }),
+      S.circle(cx, hy + 150, 120, { fill: 0x000000, fillAlpha: 0.18 }),
+      this.fighter,
     ];
+    this.playerHead[0].scaleY = 0.18;
     this.playerHead.forEach((n, i) => n.setDepth(200 + i * 0.1));
     for (const s of [-1, 1]) {
       const cuff = S.rect(0, 0, 70, 40, { fill: NEON.white, radius: 16, shadow: 4 }).setDepth(210);
@@ -408,7 +408,7 @@ export class FightGame extends MiniGame {
     const flash = S.rect(S.cx, S.cy, S.width, S.height, { fill: NEON.red, fillAlpha: 0.4 });
     flash.setDepth(800);
     S.tween(flash, { alpha: 0 }, 0.4, 'quadOut', () => flash.destroy());
-    S.burst(S.cx, this.playerHead[3].y - 40, NEON.orange, 14, 420);
+    S.burst(S.cx, this.fighter.y - 40, NEON.orange, 14, 420);
     const heart = this.hearts[this.lives];
     if (heart) {
       heart.setFill(mix(NEON.bg, NEON.panel, 0.6));
@@ -420,6 +420,7 @@ export class FightGame extends MiniGame {
       n.y += 26;
       S.tween(n, { y }, 0.35, 'backOut');
     }
+    this.fighter.mood = 'sad';
     if (this.lives <= 0) {
       this.lose();
       return;
@@ -612,7 +613,7 @@ export class FightGame extends MiniGame {
         case 'strike':
           if (gs === this.side) {
             tx = gs * 30;
-            ty = this.playerHead[3].y - this.botY - 40;
+            ty = this.fighter.y - this.botY - 40;
             ts = 2.1;
           }
           break;
@@ -660,9 +661,16 @@ export class FightGame extends MiniGame {
       });
     }
 
+    // Fighter's face: scared by an incoming blow, sad when hit, happy on a KO.
+    if (this.state === 'ko') this.fighter.mood = 'happy';
+    else if (this.state === 'recover') this.fighter.mood = 'sad';
+    else if ((this.state === 'windup' || this.state === 'strike') && !this.guarding)
+      this.fighter.mood = 'scared';
+    else this.fighter.mood = this.flinch > 0.3 || this.combo >= 3 ? 'happy' : 'idle';
+
     // Player guard pose.
     const { cx } = this.stage;
-    const hy = this.playerHead[3].y;
+    const hy = this.fighter.y;
     this.playerGloves.forEach((g, i) => {
       const gs = i === 0 ? -1 : 1;
       const tx = this.guarding ? cx + gs * 62 : cx + gs * 170;

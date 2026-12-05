@@ -5,15 +5,15 @@ import { MockMonetization, PRODUCTS } from '../../src/services/MonetizationServi
 import { SettingsService } from '../../src/services/SettingsService';
 import { MemoryStorage } from '../../src/services/StorageService';
 
-const run = (survived: number, pure = true, successes = 10): RunStats => ({
+const run = (survived: number, pure = true, tier = 10): RunStats => ({
   survived,
-  successes,
+  successes: tier,
   fails: 0,
   skipsUsed: 0,
   continuesUsed: pure ? 0 : 1,
   revivesUsed: 0,
   pure,
-  tier: successes,
+  tier,
   seed: 1,
 });
 
@@ -25,7 +25,7 @@ describe('LocalLeaderboard', () => {
     const second = await lb.submit(run(50));
     expect(second.rank).toBe(2);
     expect(second.isBest).toBe(false);
-    expect(second.best).toBe(100);
+    expect(second.best.score).toBe(100);
     const third = await lb.submit(run(200));
     expect(third.rank).toBe(1);
     expect(third.isBest).toBe(true);
@@ -33,16 +33,72 @@ describe('LocalLeaderboard', () => {
     expect((await reloaded.top('global', false)).map((e) => e.score)).toEqual([200, 100, 50]);
   });
 
+  it('ranks by paliers first, time only breaks ties', async () => {
+    const lb = new LocalLeaderboard(new MemoryStorage());
+    await lb.submit(run(600, true, 20));
+    const more = await lb.submit(run(120, true, 30));
+    expect(more.rank).toBe(1);
+    expect(more.isBest).toBe(true);
+    await lb.submit(run(300, true, 30));
+    const top = await lb.top('global', false);
+    expect(top.map((e) => [e.tier, e.score])).toEqual([
+      [30, 300],
+      [30, 120],
+      [20, 600],
+    ]);
+    expect((await lb.best())?.tier).toBe(30);
+    expect((await lb.best())?.score).toBe(300);
+  });
+
   it('separates pure runs from assisted ones', async () => {
     const lb = new LocalLeaderboard(new MemoryStorage());
-    await lb.submit(run(300, false));
-    const pure = await lb.submit(run(120, true));
+    await lb.submit(run(300, false, 40));
+    const pure = await lb.submit(run(120, true, 12));
     expect(pure.rank).toBe(1); // ranked among pure runs only
     expect(pure.isBest).toBe(true);
-    expect((await lb.top('global', true)).map((e) => e.score)).toEqual([120]);
-    expect((await lb.top('global', false)).map((e) => e.score)).toEqual([300, 120]);
-    expect(await lb.best(true)).toBe(120);
-    expect(await lb.best()).toBe(300);
+    expect((await lb.top('global', true)).map((e) => e.tier)).toEqual([12]);
+    expect((await lb.top('global', false)).map((e) => e.tier)).toEqual([40, 12]);
+    expect((await lb.best(true))?.tier).toBe(12);
+    expect((await lb.best())?.tier).toBe(40);
+  });
+
+  it('flags top 10 runs and lets the player name them', async () => {
+    const storage = new MemoryStorage();
+    const lb = new LocalLeaderboard(storage);
+    for (let i = 0; i < 10; i++) await lb.submit(run(60, true, 20 + i));
+    const low = await lb.submit(run(60, true, 5));
+    expect(low.rank).toBe(11);
+    expect(low.top10).toBe(false);
+    const high = await lb.submit(run(60, true, 25));
+    expect(high.top10).toBe(true);
+    expect(await lb.lastName()).toBe('');
+    await lb.rename(high.entry.id, '   Jojo   le  super héros  ');
+    expect(await lb.lastName()).toBe('Jojo le supe');
+    const names = (await new LocalLeaderboard(storage).top('global', false)).map((e) => e.name);
+    expect(names).toContain('Jojo le supe');
+    await lb.rename(high.entry.id, '   '); // empty names are ignored
+    expect(await lb.lastName()).toBe('Jojo le supe');
+  });
+
+  it('migrates entries saved before the palier ranking', async () => {
+    const storage = new MemoryStorage();
+    await storage.set('leaderboard.v1', [
+      { name: 'Toi', score: 500, successes: 8, pure: true, date: '2026-01-01T00:00:00Z' },
+      { name: 'Toi', score: 90, pure: false, date: '2026-01-02T00:00:00Z' },
+      null,
+      'garbage',
+    ]);
+    const lb = new LocalLeaderboard(storage);
+    const top = await lb.top('global', false);
+    expect(top.map((e) => [e.tier, e.score])).toEqual([
+      [8, 500],
+      [0, 90],
+    ]);
+    expect(new Set(top.map((e) => e.id)).size).toBe(2);
+    const r = await lb.submit(run(30, true, 9));
+    expect(r.rank).toBe(1);
+    await storage.set('leaderboard.v1', { not: 'an array' });
+    expect(await lb.best()).toBeNull();
   });
 
   it('daily board only keeps today, friends is not supported locally', async () => {
@@ -60,7 +116,7 @@ describe('LocalLeaderboard', () => {
     const lb = new LocalLeaderboard(new MemoryStorage());
     await lb.submit(run(10));
     await lb.reset();
-    expect(await lb.best()).toBe(0);
+    expect(await lb.best()).toBeNull();
   });
 });
 

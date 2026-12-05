@@ -261,3 +261,192 @@ export function confetti(
     });
   }
 }
+
+export interface PillButtonOptions {
+  /** Face color when enabled. */
+  color?: number;
+  fontSize?: number;
+  /** Draws the icon centered on (0, 0), `size` wide, in `color`. */
+  icon?: (g: Phaser.GameObjects.Graphics, size: number, color: number) => void;
+}
+
+/**
+ * Rounded "pill" action button: icon disc, label and a value chip (e.g. a
+ * cost), with a real pressed state (the face sinks onto its lip) and a muted
+ * disabled look.
+ */
+export class PillButton extends Phaser.GameObjects.Container {
+  private readonly bg: Phaser.GameObjects.Graphics;
+  private readonly iconG: Phaser.GameObjects.Graphics;
+  private readonly chipG: Phaser.GameObjects.Graphics;
+  private readonly content: Phaser.GameObjects.Container;
+  readonly label: Phaser.GameObjects.Text;
+  readonly chip: Phaser.GameObjects.Text;
+  private enabledFlag = true;
+  private pressed = false;
+  private chipColor: number = 0x1a1c35;
+  private readonly color: number;
+  private readonly lip: number;
+
+  constructor(
+    scene: Phaser.Scene,
+    x: number,
+    y: number,
+    readonly bw: number,
+    readonly bh: number,
+    text: string,
+    private readonly onClick: () => void,
+    private readonly opts: PillButtonOptions = {},
+  ) {
+    super(scene, x, y);
+    this.color = opts.color ?? COLORS.orange;
+    this.lip = Math.max(5, Math.round(bh * 0.09));
+    this.bg = scene.add.graphics();
+    this.iconG = scene.add.graphics();
+    this.chipG = scene.add.graphics();
+    const size = opts.fontSize ?? Math.round(bh * 0.4);
+    this.label = scene.add
+      .text(0, 0, text, { fontFamily: FONT, fontSize: `${size}px`, fontStyle: 'bold' })
+      .setOrigin(0, 0.5)
+      .setResolution(textResolution());
+    this.chip = scene.add
+      .text(0, 0, '', {
+        fontFamily: FONT,
+        fontSize: `${Math.round(size * 0.82)}px`,
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5)
+      .setResolution(textResolution());
+    this.content = scene.add.container(0, 0, [this.iconG, this.label, this.chipG, this.chip]);
+    this.add([this.bg, this.content]);
+    this.setSize(bw, bh);
+    this.setInteractive({ useHandCursor: true });
+    this.on('pointerdown', () => {
+      if (!this.enabledFlag) return;
+      this.setPressed(true);
+      fx.sfx('tap');
+      this.onClick();
+    });
+    this.on('pointerup', () => this.setPressed(false));
+    this.on('pointerout', () => this.setPressed(false));
+    this.redraw();
+    scene.add.existing(this);
+  }
+
+  private get dark(): boolean {
+    return luminance(this.enabledFlag ? this.color : COLORS.panelLight) > 0.62;
+  }
+
+  private setPressed(on: boolean): void {
+    if (on === this.pressed) return;
+    this.pressed = on;
+    this.redraw();
+    if (on) this.scene.tweens.add({ targets: this, scale: 0.96, duration: 70, yoyo: true });
+  }
+
+  private redraw(): void {
+    const w = this.bw;
+    const h = this.bh;
+    const r = h / 2;
+    const lip = this.lip;
+    const on = this.enabledFlag;
+    const base = on ? this.color : COLORS.panelLight;
+    const sink = this.pressed ? lip - 2 : 0;
+    const g = this.bg;
+    g.clear();
+    g.fillStyle(0x000000, on ? 0.3 : 0.18);
+    g.fillRoundedRect(-w / 2, -h / 2 + lip + 4, w, h - lip, r - lip / 2);
+    g.fillStyle(mix(base, 0x000000, 0.35), 1);
+    g.fillRoundedRect(-w / 2, -h / 2 + lip, w, h - lip, r - lip / 2);
+    const fy = -h / 2 + sink;
+    const fh = h - lip;
+    g.fillStyle(base, 1);
+    g.fillRoundedRect(-w / 2, fy, w, fh, fh / 2);
+    // soft top-light band
+    g.fillStyle(0xffffff, on ? 0.18 : 0.05);
+    g.fillRoundedRect(-w / 2 + 14, fy + 6, w - 28, fh * 0.4, fh * 0.2);
+    if (on) {
+      g.lineStyle(2, 0xffffff, 0.25);
+      g.strokeRoundedRect(-w / 2 + 1, fy + 1, w - 2, fh - 2, fh / 2 - 1);
+    }
+    this.content.setY(fy + fh / 2);
+    this.layoutContent();
+  }
+
+  /** Centers [icon] [label] [chip] in the pill. */
+  private layoutContent(): void {
+    const on = this.enabledFlag;
+    const fh = this.bh - this.lip;
+    const ink = this.dark ? 0x1a1c35 : COLORS.white;
+    this.label.setColor(css(on ? ink : COLORS.dim));
+    const disc = this.opts.icon ? Math.round(fh * 0.7) : 0;
+    const gap = 14;
+    const hasChip = this.chip.text.length > 0;
+    const chipW = hasChip ? this.chip.width + 26 : 0;
+    const chipH = Math.round(fh * 0.62);
+    const total = (disc ? disc + gap : 0) + this.label.width + (hasChip ? gap + 4 + chipW : 0);
+    let x = -total / 2;
+    const ig = this.iconG;
+    ig.clear();
+    if (disc && this.opts.icon) {
+      ig.fillStyle(on ? 0x1a1c35 : 0x000000, on ? 0.85 : 0.25);
+      ig.fillCircle(0, 0, disc / 2);
+      this.opts.icon(ig, disc * 0.5, on ? this.color : COLORS.dim);
+      ig.setPosition(x + disc / 2, 0);
+      x += disc + gap;
+    }
+    this.label.setPosition(x, -2);
+    x += this.label.width + gap + 4;
+    const cg = this.chipG;
+    cg.clear();
+    if (hasChip) {
+      cg.fillStyle(on ? this.chipColor : 0x000000, on ? 0.9 : 0.25);
+      cg.fillRoundedRect(x, -chipH / 2, chipW, chipH, chipH / 2);
+      this.chip.setPosition(x + chipW / 2, -1);
+      this.chip.setColor(css(on ? COLORS.white : COLORS.dim));
+    }
+    this.content.setAlpha(on ? 1 : 0.8);
+  }
+
+  setLabel(text: string): this {
+    if (this.label.text !== text) {
+      this.label.setText(text);
+      this.layoutContent();
+    }
+    return this;
+  }
+
+  /** Text of the value chip ('' hides it) and its background color. */
+  setChip(text: string, color = 0x1a1c35): this {
+    if (this.chip.text !== text || this.chipColor !== color) {
+      this.chip.setText(text);
+      this.chipColor = color;
+      this.layoutContent();
+    }
+    return this;
+  }
+
+  setEnabled(on: boolean): this {
+    if (on !== this.enabledFlag) {
+      this.enabledFlag = on;
+      if (!on) this.pressed = false;
+      this.redraw();
+    }
+    return this;
+  }
+
+  get enabled(): boolean {
+    return this.enabledFlag;
+  }
+}
+
+/** "Skip" icon (two chevrons and a bar), centered on (0, 0). */
+export function drawSkipIcon(g: Phaser.GameObjects.Graphics, size: number, color: number): void {
+  const h = size * 0.62;
+  const w = size * 0.34;
+  const x0 = -size * 0.44;
+  g.fillStyle(color, 1);
+  g.fillTriangle(x0, -h / 2, x0, h / 2, x0 + w, 0);
+  g.fillTriangle(x0 + w * 0.95, -h / 2, x0 + w * 0.95, h / 2, x0 + w * 1.95, 0);
+  g.fillRoundedRect(x0 + w * 2, -h / 2, size * 0.13, h, size * 0.05);
+}

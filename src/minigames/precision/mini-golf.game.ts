@@ -3,7 +3,7 @@ import { defineMiniGame } from '../sdk/define';
 import { MiniGame } from '../sdk/MiniGame';
 import { durationFromLimit, levelParams, logisticSuccess } from '../sdk/params';
 import { mix, NEON } from '../sdk/palette';
-import type { CircleNode, PolyNode, RectNode } from '../sdk/Stage';
+import type { AvatarNode, CircleNode, PolyNode, RectNode } from '../sdk/Stage';
 
 /**
  * MINI-GOLF - drag back (anywhere on screen) and release to shoot the ball,
@@ -35,6 +35,8 @@ const REST = 0.78;
 const FRICTION_LIN = 0.9;
 const FRICTION_CONST = 260;
 const MAX_SIM_STEPS = 240;
+/** Drawn radius of the golfer standing next to the ball. */
+const GOLFER_R = 36;
 
 export interface Box {
   x: number;
@@ -338,6 +340,8 @@ export class MiniGolfGame extends MiniGame {
   private discNodes: CircleNode[] = [];
   private flag!: PolyNode;
   private shotIcons: CircleNode[] = [];
+  /** The player's hero, the golfer, standing next to the ball (cosmetic). */
+  golfer!: AvatarNode;
 
   protected setup(): void {
     const s = this.stage;
@@ -513,12 +517,26 @@ export class MiniGolfGame extends MiniGame {
     this.ballNode.setDepth(45).setTag('ball');
     this.ballNode.scale = 0.2;
     s.tween(this.ballNode, { scale: 1 }, 0.35, 'backOut');
+    const gp = this.golferSpot();
+    this.golfer = s.avatar(gp.x, gp.y, GOLFER_R);
+    this.golfer.setDepth(43).setTag('golfer');
+    this.golfer.scale = 0.2;
+    s.tween(this.golfer, { scale: 1 }, 0.35, 'backOut');
 
     for (let i = 0; i < this.shotsLeft; i++) {
       const icon = s.circle(60 + i * 52, 80, 18, { fill: NEON.white, shine: true, shadow: 4 });
       icon.setDepth(100);
       this.shotIcons.push(icon);
     }
+  }
+
+  /** Where the golfer stands: beside the ball, on the side with more room. */
+  private golferSpot(): { x: number; y: number } {
+    const c = this.course;
+    const side = this.ball.x - c.left > c.right - this.ball.x ? -1 : 1;
+    const x = this.ball.x + side * (BALL_R + GOLFER_R + 10);
+    const y = Math.min(c.bottom - GOLFER_R, Math.max(c.top + GOLFER_R, this.ball.y + 14));
+    return { x, y };
   }
 
   private showAim(x: number, y: number): void {
@@ -570,10 +588,14 @@ export class MiniGolfGame extends MiniGame {
         this.inFlight = false;
         if (this.shotsLeft <= 0) {
           this.ballNode.setFill(mix(NEON.white, NEON.red, 0.5));
+          this.golfer.mood = 'sad';
           this.lose();
           return;
         }
         this.ctx.sfx('tick');
+        // The golfer walks to the ball for the next shot.
+        const gp = this.golferSpot();
+        s.tween(this.golfer, { x: gp.x, y: gp.y }, 0.3, 'quadOut');
       }
     }
     const t = this.simStep * FIXED_DT;
@@ -585,6 +607,10 @@ export class MiniGolfGame extends MiniGame {
     this.ballShadow.x = this.ball.x + 3;
     this.ballShadow.y = this.ball.y + 5;
     this.flag.scaleX = 0.85 + 0.15 * Math.sin(this.elapsed * 7);
+    // Golfer's face: nervous while the last ball rolls (or time runs low).
+    const nervous =
+      (this.inFlight && this.shotsLeft === 0) || (!this.inFlight && this.timeLeftRatio < 0.2);
+    this.golfer.mood = nervous ? 'scared' : 'idle';
     if (this.aiming && !s.pointerIsDown) {
       this.aiming = false;
       this.hideAim();
@@ -603,7 +629,13 @@ export class MiniGolfGame extends MiniGame {
     s.burst(c.holeX, c.holeY, NEON.white, 8, 220);
     this.flag.scale = 1.4;
     s.tween(this.flag, { scale: 1 }, 0.4, 'backOut');
+    this.golfer.mood = 'happy';
     this.win(this.shots === 1);
+  }
+
+  protected override onTimeout(): void {
+    this.golfer.mood = 'sad';
+    super.onTimeout();
   }
 }
 

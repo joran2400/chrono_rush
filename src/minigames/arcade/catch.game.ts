@@ -2,11 +2,12 @@ import { defineMiniGame } from '../sdk/define';
 import { MiniGame } from '../sdk/MiniGame';
 import { levelParams, logisticSuccess } from '../sdk/params';
 import { mix, NEON } from '../sdk/palette';
-import type { CircleNode, RectNode, StageNode, TextNode } from '../sdk/Stage';
+import type { AvatarNode, CircleNode, RectNode, StageNode } from '../sdk/Stage';
 
 /**
- * ATTRAPE / CATCH - drag the little basket creature to catch N falling goodies
- * (apples, oranges, stars) while dodging rocks and bombs.
+ * ATTRAPE / CATCH - drag the player's hero (carrying a basket over its head)
+ * to catch N falling fruits (apples, oranges, pears) while dodging rocks and
+ * bombs. Progress: a row of fruit slots at the top fills up.
  *
  * Fairness: the whole fall schedule is generated up front around a hidden
  * "reference path" that the basket can follow at 60% of its top speed. Each of
@@ -27,7 +28,13 @@ const SPAWN_Y = -60;
 /** Clearance between a bad item and the reference path when it lands. */
 const BAD_CLEAR = 40;
 
-export type ItemKind = 'apple' | 'orange' | 'star' | 'rock' | 'bomb';
+export type ItemKind = 'apple' | 'orange' | 'pear' | 'rock' | 'bomb';
+
+const FRUIT_COLOR: Partial<Record<ItemKind, number>> = {
+  apple: NEON.red,
+  orange: NEON.orange,
+  pear: mix(NEON.green, NEON.yellow, 0.45),
+};
 
 export interface FallItem {
   kind: ItemKind;
@@ -57,10 +64,13 @@ export class CatchGame extends MiniGame {
   need = 0;
   private body!: RectNode;
   private rim!: RectNode;
-  private eyes: CircleNode[] = [];
-  private pupils: CircleNode[] = [];
-  private counter!: TextNode;
+  /** The player's hero, holding the basket over its head. */
+  hero!: AvatarNode;
+  /** Progress: one slot per required fruit, filled with the fruit caught. */
+  private slots: CircleNode[] = [];
+  private basketParts: RectNode[] = [];
   private missed = 0;
+  private happyFor = 0;
 
   protected setup(): void {
     const s = this.stage;
@@ -90,7 +100,7 @@ export class CatchGame extends MiniGame {
     const lastT = this.keys[this.keys.length - 1].t;
     this.timeLimit = lastT + 1.2;
 
-    const goods: ItemKind[] = ['apple', 'orange', 'star'];
+    const goods: ItemKind[] = ['apple', 'orange', 'pear'];
     for (const k of this.keys) {
       const v = p.fall * this.rng.range(0.92, 1.1);
       this.addItem(this.rng.pick(goods), true, k.x, v, k.t - fallTime(v));
@@ -123,48 +133,63 @@ export class CatchGame extends MiniGame {
     }
     this.items.sort((a, b) => a.spawnAt - b.spawnAt);
 
-    // Ground and basket creature.
+    // Ground, then the hero carrying the basket over its head.
     s.rect(s.cx, this.catchY + 120, s.width - 30, 150, {
       fill: mix(NEON.green, NEON.panel, 0.7),
       radius: 40,
       shadow: 6,
     }).setDepth(2);
-    this.body = s.rect(s.cx, this.catchY + 46, p.w - 20, 80, {
-      fill: NEON.purple,
-      radius: 40,
+    this.hero = s.avatar(s.cx, this.catchY + 96, 42);
+    this.hero.setDepth(55).setTag('hero');
+    this.body = s.rect(s.cx, this.catchY + 30, p.w - 24, 52, {
+      fill: mix(NEON.orange, NEON.bg, 0.25),
+      radius: 22,
       shadow: 7,
       shine: true,
     });
     this.body.setDepth(60).setTag('basket');
-    this.rim = s.rect(s.cx, this.catchY + 8, p.w, 26, {
-      fill: mix(NEON.purple, NEON.white, 0.35),
-      radius: 13,
+    this.rim = s.rect(s.cx, this.catchY + 6, p.w, 24, {
+      fill: mix(NEON.orange, NEON.white, 0.3),
+      radius: 12,
       shine: true,
     });
     this.rim.setDepth(61);
-    for (const side of [-1, 1]) {
-      const e = s.circle(s.cx + side * 28, this.catchY + 46, 14, { fill: NEON.white });
-      e.setDepth(62);
-      const pu = s.circle(s.cx + side * 28, this.catchY + 48, 7, { fill: NEON.bg });
-      pu.setDepth(63);
-      this.eyes.push(e);
-      this.pupils.push(pu);
+    // Wicker stripes on the basket.
+    const stripes: RectNode[] = [];
+    for (let i = -2; i <= 2; i++) {
+      const st = s.rect(s.cx + i * (p.w / 6), this.catchY + 32, 6, 38, {
+        fill: mix(NEON.orange, NEON.bg, 0.5),
+        radius: 3,
+      });
+      st.setDepth(62);
+      stripes.push(st);
     }
-    for (const n of [this.body, this.rim, ...this.eyes, ...this.pupils]) {
+    this.basketParts = [this.body, this.rim, ...stripes];
+    for (const n of [...this.basketParts, this.hero]) {
       n.data.dx = n.x - s.cx;
       n.scale = 0.3;
       s.tween(n, { scale: 1 }, 0.35, 'backOut');
     }
 
-    s.rect(s.cx, 62, 210, 74, {
-      fill: mix(NEON.yellow, NEON.panel, 0.65),
-      radius: 37,
+    // Progress: a row of empty fruit slots that fill up as fruits are caught.
+    const gap = Math.min(58, (s.width - 120) / this.need);
+    const rowW = gap * this.need;
+    s.rect(s.cx, 62, rowW + 34, 72, {
+      fill: mix(NEON.green, NEON.panel, 0.72),
+      radius: 36,
       shadow: 5,
     }).setDepth(200);
-    s.star(s.cx - 60, 62, 5, 24, 11, { fill: NEON.yellow, shadow: 3 }).setDepth(201);
-    this.counter = s.text(s.cx + 22, 62, '', { size: 40 });
-    this.counter.setDepth(201);
-    this.refreshCounter();
+    for (let i = 0; i < this.need; i++) {
+      const slot = s.circle(s.cx - rowW / 2 + gap * (i + 0.5), 64, gap * 0.36, {
+        fill: NEON.bg,
+        fillAlpha: 0.45,
+        stroke: NEON.white,
+        strokeWidth: 3,
+        strokeAlpha: 0.35,
+      });
+      slot.setDepth(201).setTag('slot');
+      this.slots.push(slot);
+    }
 
     const follow = (px: number) => {
       if (s.pointerIsDown) this.targetX = Math.max(this.halfW, Math.min(s.width - this.halfW, px));
@@ -196,18 +221,18 @@ export class CatchGame extends MiniGame {
   }
 
   private addItem(kind: ItemKind, planned: boolean, x: number, v: number, spawnAt: number): void {
-    const good = kind === 'apple' || kind === 'orange' || kind === 'star';
+    const good = kind === 'apple' || kind === 'orange' || kind === 'pear';
     this.items.push({
       kind,
       good,
       planned,
       x,
       y: SPAWN_Y,
-      r: kind === 'star' ? 36 : 34,
+      r: 34,
       v,
       spawnAt,
       landAt: spawnAt + (this.catchY - SPAWN_Y) / v,
-      spin: kind === 'star' ? this.rng.range(-3, 3) : 0,
+      spin: 0,
       parts: [],
       done: false,
     });
@@ -229,10 +254,13 @@ export class CatchGame extends MiniGame {
         add(s.circle(it.x, it.y, it.r, { fill: NEON.orange, shadow: 5, shine: true }), 0, 0);
         add(s.circle(it.x, it.y, 10, { fill: NEON.green }), 8, -32);
         break;
-      case 'star':
-        add(s.star(it.x, it.y, 5, it.r + 4, it.r * 0.5, { fill: NEON.yellow, shadow: 5 }), 0, 0);
-        add(s.circle(it.x, it.y, 10, { fill: NEON.white, fillAlpha: 0.7 }), 0, 0);
+      case 'pear': {
+        const c = FRUIT_COLOR.pear ?? NEON.green;
+        add(s.circle(it.x, it.y, it.r, { fill: c, shadow: 5, shine: true }), 0, 6);
+        add(s.circle(it.x, it.y, it.r * 0.62, { fill: c }), 0, -22);
+        add(s.rect(it.x, it.y, 7, 18, { fill: mix(NEON.orange, NEON.bg, 0.5), radius: 3 }), 0, -46);
         break;
+      }
       case 'rock': {
         const pts: number[] = [];
         for (let i = 0; i < 9; i++) {
@@ -263,8 +291,21 @@ export class CatchGame extends MiniGame {
     it.parts = [];
   }
 
-  private refreshCounter(): void {
-    this.counter.setText(`${Math.min(this.caught, this.need)}/${this.need}`);
+  /** Fills the next progress slot with a small icon of the fruit just caught. */
+  private fillSlot(kind: ItemKind): void {
+    const slot = this.slots[this.caught - 1];
+    if (!slot) return;
+    const s = this.stage;
+    const color = FRUIT_COLOR[kind] ?? NEON.red;
+    slot.setStyle({ fill: color, fillAlpha: 1, stroke: NEON.white, strokeAlpha: 0.9, shine: true });
+    const leaf = s.circle(slot.x + slot.r * 0.45, slot.y - slot.r * 0.85, slot.r * 0.36, {
+      fill: kind === 'orange' ? NEON.green : mix(NEON.green, NEON.bg, 0.2),
+    });
+    leaf.setDepth(202);
+    slot.scale = 1.6;
+    s.tween(slot, { scale: 1 }, 0.3, 'backOut');
+    leaf.scale = 0;
+    s.tween(leaf, { scale: 1 }, 0.3, 'backOut');
   }
 
   private catchIt(it: FallItem): void {
@@ -273,6 +314,7 @@ export class CatchGame extends MiniGame {
       s.burst(it.x, this.catchY, it.kind === 'bomb' ? NEON.orange : 0x7d82a3, 18, 420);
       s.burst(it.x, this.catchY, NEON.red, 8, 260);
       this.body.setFill(NEON.red);
+      this.hero.mood = 'sad';
       this.removeItem(it);
       this.lose();
       return;
@@ -280,16 +322,18 @@ export class CatchGame extends MiniGame {
     this.caught++;
     this.ctx.sfx('pop');
     this.ctx.haptic('light');
-    const color = it.kind === 'apple' ? NEON.red : it.kind === 'orange' ? NEON.orange : NEON.yellow;
+    const color = FRUIT_COLOR[it.kind] ?? NEON.yellow;
     s.burst(it.x, this.catchY, color, 10, 300);
     this.removeItem(it);
     this.body.scaleY = 0.8;
     this.body.scaleX = 1.12;
     s.tween(this.body, { scaleX: 1, scaleY: 1 }, 0.25, 'backOut');
-    this.refreshCounter();
-    this.counter.scale = 1.35;
-    s.tween(this.counter, { scale: 1 }, 0.25, 'backOut');
-    if (this.caught >= this.need) this.win(this.missed === 0);
+    this.fillSlot(it.kind);
+    this.happyFor = 0.4;
+    if (this.caught >= this.need) {
+      this.hero.mood = 'happy';
+      this.win(this.missed === 0);
+    }
   }
 
   protected override step(dt: number): void {
@@ -299,21 +343,24 @@ export class CatchGame extends MiniGame {
     const max = BASKET_SPEED * dt;
     this.basketX += Math.abs(dx) <= max ? dx : Math.sign(dx) * max;
     const lean = Math.max(-0.25, Math.min(0.25, dx / 400));
-    for (const n of [this.body, this.rim, ...this.eyes, ...this.pupils]) {
+    for (const n of [...this.basketParts, this.hero]) {
       n.x = this.basketX + (n.data.dx as number);
     }
     this.body.rotation = lean * 0.5;
     this.rim.rotation = lean * 0.5;
-    // Eyes look at the lowest falling item.
-    let look = 0;
-    let lowest = -Infinity;
-    for (const it of this.items) {
-      if (it.parts.length && it.y > lowest) {
-        lowest = it.y;
-        look = Math.max(-1, Math.min(1, (it.x - this.basketX) / 200));
-      }
-    }
-    this.pupils.forEach((pu) => (pu.x += look * 5));
+    this.hero.rotation = lean * 0.6;
+    // Mood: scared when a rock / bomb is about to land in the basket.
+    this.happyFor -= dt;
+    const threat = this.items.some(
+      (it) =>
+        !it.good &&
+        !it.done &&
+        it.parts.length > 0 &&
+        it.landAt - t < 0.7 &&
+        it.landAt > t &&
+        Math.abs(it.x - this.basketX) < this.halfW + it.r + 30,
+    );
+    this.hero.mood = threat ? 'scared' : this.happyFor > 0 ? 'happy' : 'idle';
 
     for (const it of this.items) {
       if (it.done) continue;
@@ -353,8 +400,8 @@ export default defineMiniGame({
   category: 'arcade',
   instruction: { fr: 'Attrape les fruits !', en: 'Catch the fruits!' },
   help: {
-    fr: 'Fais glisser le panier pour attraper fruits et étoiles, évite pierres et bombes.',
-    en: 'Drag the basket to catch fruits and stars, avoid rocks and bombs.',
+    fr: 'Fais glisser le panier pour attraper les fruits, évite pierres et bombes.',
+    en: 'Drag the basket to catch the fruits, avoid rocks and bombs.',
   },
   create: () => new CatchGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.15),

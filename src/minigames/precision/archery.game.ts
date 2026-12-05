@@ -2,7 +2,7 @@ import { defineMiniGame } from '../sdk/define';
 import { MiniGame } from '../sdk/MiniGame';
 import { levelParams, logisticSuccess } from '../sdk/params';
 import { mix, NEON } from '../sdk/palette';
-import type { CircleNode, PolyNode, RectNode, StageNode, TextNode } from '../sdk/Stage';
+import type { AvatarNode, CircleNode, PolyNode, RectNode, StageNode, TextNode } from '../sdk/Stage';
 
 /**
  * TIR A L'ARC / ARCHERY - drag back anywhere and release to shoot an arrow
@@ -83,6 +83,11 @@ export class ArcheryGame extends MiniGame {
   private targetParts: { node: StageNode; leg: number }[] = [];
   private stuck: Stuck[] = [];
   private counter!: TextNode;
+  /** The player's hero, the archer. */
+  archer!: AvatarNode;
+  /** Seconds left of a happy / sad reaction after a shot. */
+  private reactFor = 0;
+  private reaction: 'happy' | 'sad' = 'happy';
 
   protected setup(): void {
     this.p = levelParams(LEVELS, this.difficulty);
@@ -131,28 +136,27 @@ export class ArcheryGame extends MiniGame {
       radius: 8,
     }).setDepth(3);
 
-    // Archer: a round little hooded character holding the bow.
-    const ax = this.bowX - 70;
+    // Archer: the player's hero on a wooden stand, holding the bow.
+    const ax = this.bowX - 80;
     const ay = this.bowY + 70;
-    S.rect(ax, ay + 50, 86, 120, {
-      fill: mix(NEON.green, NEON.bg, 0.15),
-      radius: 36,
-      shadow: 6,
+    S.rect(ax, this.groundY - 22, 116, 44, {
+      fill: mix(NEON.orange, NEON.bg, 0.4),
+      radius: 12,
+      shadow: 5,
       shine: true,
     }).setDepth(10);
-    S.circle(ax, ay - 40, 48, { fill: mix(NEON.green, NEON.bg, 0.3), shadow: 5 }).setDepth(11);
-    S.circle(ax + 4, ay - 34, 36, {
-      fill: mix(NEON.orange, NEON.white, 0.6),
-      shine: true,
-    }).setDepth(12);
-    S.circle(ax + 16, ay - 38, 6, { fill: NEON.bg }).setDepth(13);
-    S.circle(ax - 6, ay - 38, 6, { fill: NEON.bg }).setDepth(13);
-    S.circle(ax + 24, ay - 24, 7, { fill: NEON.magenta, fillAlpha: 0.4 }).setDepth(13);
     // Quiver on the back.
-    S.rect(ax - 46, ay + 20, 30, 90, {
+    S.rect(ax - 40, ay + 4, 30, 96, {
       fill: mix(NEON.orange, NEON.bg, 0.45),
       radius: 12,
-    }).setDepth(9).rotation = -0.25;
+    }).setDepth(9).rotation = -0.3;
+    for (const dx of [-8, 6]) {
+      S.poly(ax - 48 + dx, ay - 46, [0, -14, 9, 0, 0, 14, -9, 0], {
+        fill: NEON.magenta,
+      }).setDepth(9);
+    }
+    this.archer = S.avatar(ax, this.groundY - 44 - 50, 50);
+    this.archer.setDepth(12).setTag('archer');
 
     // Bow (rotates with the aim), grip and string.
     const pts: number[] = [];
@@ -487,6 +491,7 @@ export class ArcheryGame extends MiniGame {
     this.flight = null;
     this.hits++;
     if (bull) this.bulls++;
+    this.react('happy');
     this.refresh();
     this.ctx.sfx(bull ? 'good' : 'pop');
     this.ctx.haptic(bull ? 'medium' : 'light');
@@ -523,9 +528,16 @@ export class ArcheryGame extends MiniGame {
     });
   }
 
+  private react(mood: 'happy' | 'sad'): void {
+    this.reaction = mood;
+    this.reactFor = 0.7;
+    this.archer.mood = mood;
+  }
+
   private miss(f: Flight): void {
     f.done = true;
     this.flight = null;
+    this.react('sad');
     this.ctx.sfx('bad');
     const v = f.view;
     for (const n of [v.shaft, v.head, v.fletch]) {
@@ -534,6 +546,9 @@ export class ArcheryGame extends MiniGame {
   }
 
   protected override step(dt: number): void {
+    this.reactFor -= dt;
+    this.archer.mood =
+      this.reactFor > 0 ? this.reaction : this.timeLeftRatio < 0.25 ? 'scared' : 'idle';
     if (!this.ready) {
       this.reloadIn -= dt;
       if (this.reloadIn <= 0 && !this.flight) {
@@ -567,6 +582,11 @@ export class ArcheryGame extends MiniGame {
       }
     }
     this.layoutTarget();
+  }
+
+  protected override onTimeout(): void {
+    this.archer.mood = 'sad';
+    super.onTimeout();
   }
 }
 

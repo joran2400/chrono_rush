@@ -24,16 +24,14 @@ interface Knob {
   step: number;
 }
 
+// The difficulty curve and the penalty are design choices (a steady global
+// ramp, failures hurt): they are tuned by hand, not by the calibrator.
 const KNOBS: Knob[] = [
+  { path: ['startTime'], min: 60, max: 90, step: 2 },
   // Design constraints: the gain must clearly decrease with the tier...
-  { path: ['gain', 'base'], min: 9, max: 13, step: 1 },
+  { path: ['gain', 'base'], min: 8, max: 11, step: 0.5 },
   { path: ['gain', 'decay'], min: 0.97, max: 0.995, step: 0.002 },
   { path: ['gain', 'min'], min: 2, max: 6, step: 0.5 },
-  { path: ['penalty', 'base'], min: 1, max: 6, step: 0.5 },
-  { path: ['penalty', 'perTier'], min: 0, max: 0.2, step: 0.01 },
-  { path: ['penalty', 'max'], min: 4, max: 15, step: 1 },
-  { path: ['difficulty', 'midTier'], min: 20, max: 90, step: 3 },
-  { path: ['difficulty', 'steepness'], min: 0.02, max: 0.15, step: 0.005 },
   // ...and the late-game wall starts between the 9th and the 12th minute.
   { path: ['drain', 'startAt'], min: 540, max: 720, step: 20 },
   { path: ['drain', 'perMinute'], min: 0.1, max: 1.5, step: 0.05 },

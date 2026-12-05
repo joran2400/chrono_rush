@@ -9,7 +9,9 @@ import {
   openChest,
   RARITIES,
   rollRarity,
+  rarityRank,
   sanitizeProfile,
+  sortCharacters,
   canUpgrade,
   levelOf,
   perksFor,
@@ -43,7 +45,7 @@ describe('characters config', () => {
       const sum = RARITIES.reduce((s, r) => s + c.odds[r], 0);
       expect(sum).toBeCloseTo(1, 6);
     }
-    for (const c of CHARACTERS.filter((x) => x.rarity === 'legendary'))
+    for (const c of CHARACTERS.filter((x) => rarityRank(x.rarity) >= rarityRank('legendary')))
       expect(c.perks.revives).toBeGreaterThan(0);
   });
 
@@ -286,5 +288,178 @@ describe('character upgrades', () => {
     const svc = new ProfileService(storage);
     await svc.load();
     expect(await svc.upgrade(CHARACTERS[0].id)).toBe(false);
+  });
+});
+
+describe('mythic and ultimate rarities', () => {
+  const u = CHARACTERS_CONFIG.upgrade;
+  const legend = CHESTS.find((c) => c.id === 'legend')!;
+
+  it('are the two rarest tiers, above legendary', () => {
+    expect(RARITIES.slice(-3)).toEqual(['legendary', 'mythic', 'ultimate']);
+    expect(rarityRank('ultimate')).toBe(RARITIES.length - 1);
+    expect(rarityRank('mythic')).toBeGreaterThan(rarityRank('legendary'));
+    expect(rarityRank('nope')).toBe(0);
+  });
+
+  it('every rarity table covers them', () => {
+    for (const r of RARITIES) {
+      expect(CHARACTERS_CONFIG.duplicateRefund[r]).toBeGreaterThan(0);
+      expect(u.rarityCoinFactor[r]).toBeGreaterThan(0);
+      for (const c of CHESTS) expect(c.odds[r]).toBeGreaterThanOrEqual(0);
+    }
+    // rarer = bigger refund and pricier upgrades
+    for (let i = 1; i < RARITIES.length; i++) {
+      const [a, b] = [RARITIES[i - 1], RARITIES[i]];
+      expect(CHARACTERS_CONFIG.duplicateRefund[b]).toBeGreaterThan(
+        CHARACTERS_CONFIG.duplicateRefund[a],
+      );
+      expect(u.rarityCoinFactor[b]).toBeGreaterThan(u.rarityCoinFactor[a]);
+    }
+  });
+
+  it('are rare drops: ultimate only from the best chest, with a tiny chance', () => {
+    for (const c of CHESTS) {
+      expect(c.odds.mythic).toBeLessThan(c.odds.legendary || 1);
+      expect(c.odds.ultimate).toBeLessThan(c.odds.mythic || 1e-9);
+      if (c.id !== 'legend') expect(c.odds.ultimate).toBe(0);
+    }
+    expect(legend.odds.ultimate).toBeGreaterThan(0);
+    expect(legend.odds.ultimate).toBeLessThanOrEqual(0.01);
+    expect(legend.odds.mythic).toBeLessThanOrEqual(0.05);
+  });
+
+  it('can be rolled from the legendary chest', () => {
+    const rng = new Rng(99);
+    const n = 40000;
+    const count: Record<string, number> = {};
+    for (let i = 0; i < n; i++) {
+      const r = rollRarity(legend.odds, rng);
+      count[r] = (count[r] ?? 0) + 1;
+    }
+    expect((count.ultimate ?? 0) / n).toBeCloseTo(legend.odds.ultimate, 2);
+    expect((count.mythic ?? 0) / n).toBeCloseTo(legend.odds.mythic, 2);
+  });
+
+  it('the new heroes exist with their rarities, mythic+ stronger than legendary', () => {
+    const want: Record<string, string> = {
+      kimy: 'mythic',
+      nicolas: 'mythic',
+      sonia: 'mythic',
+      charline: 'mythic',
+      joran: 'ultimate',
+      paul: 'common',
+      ruben: 'rare',
+    };
+    for (const [id, rarity] of Object.entries(want)) {
+      const c = CHARACTERS.find((x) => x.id === id)!;
+      expect(c.rarity).toBe(rarity);
+      expect(c.name.fr).toBe(c.name.en);
+    }
+    const perkCount = (id: string) =>
+      Object.keys(CHARACTERS.find((x) => x.id === id)!.perks).length;
+    for (const id of ['kimy', 'nicolas', 'sonia', 'charline', 'joran'])
+      expect(perkCount(id)).toBeGreaterThanOrEqual(perkCount('drako'));
+    // never game-breaking: even maxed, the ultimate keeps sane numbers
+    const max = perksFor(
+      CHARACTERS.find((x) => x.id === 'joran')!,
+      u.maxLevel,
+    );
+    expect(max.revives).toBeLessThanOrEqual(2);
+    expect(max.gainMultiplier!).toBeLessThan(1.3);
+    expect(max.penaltyMultiplier!).toBeGreaterThan(0.7);
+  });
+
+  it('upgrades need more cards each level, and cost more coins for rarer heroes', () => {
+    expect(u.cards).toEqual([2, 4, 8, 14]);
+    for (let i = 1; i < u.cards.length; i++) expect(u.cards[i]).toBeGreaterThan(u.cards[i - 1]);
+    const common = CHARACTERS.find((c) => c.rarity === 'common')!;
+    const mythic = CHARACTERS.find((c) => c.rarity === 'mythic')!;
+    const ultimate = CHARACTERS.find((c) => c.rarity === 'ultimate')!;
+    for (let level = 1; level < u.maxLevel; level++) {
+      const a = upgradeCost(common, level)!;
+      const b = upgradeCost(mythic, level)!;
+      const c = upgradeCost(ultimate, level)!;
+      expect(a.cards).toBe(b.cards);
+      expect(b.coins).toBeGreaterThan(a.coins);
+      expect(c.coins).toBeGreaterThan(b.coins);
+      expect(c.coins).toBe(Math.round(u.coins[level - 1] * u.rarityCoinFactor.ultimate));
+    }
+    const p = { ...newProfile(), coins: 1e6, owned: [CHARACTERS[0].id, ultimate.id] };
+    expect(upgradeCharacter({ ...p, cards: { [ultimate.id]: 1 } }, ultimate.id)).toBeNull();
+    const up = upgradeCharacter({ ...p, cards: { [ultimate.id]: 2 } }, ultimate.id)!;
+    expect(levelOf(up, ultimate.id)).toBe(2);
+    expect(up.cards[ultimate.id]).toBe(0);
+  });
+
+  it('sanitize keeps owned mythic / ultimate heroes and their levels', () => {
+    const p = sanitizeProfile({
+      owned: ['joran', 'kimy', 'ghost-id'],
+      selected: 'joran',
+      levels: { joran: 3, kimy: 9 },
+      cards: { joran: 5, charline: 2 },
+    });
+    expect(p.owned).toEqual([CHARACTERS[0].id, 'joran', 'kimy']);
+    expect(p.selected).toBe('joran');
+    expect(p.levels).toEqual({ joran: 3, kimy: u.maxLevel });
+    expect(p.cards).toEqual({ joran: 5, charline: 2 });
+  });
+
+  it('duplicates of a mythic refund the mythic amount', () => {
+    const only = {
+      ...CHARACTERS_CONFIG,
+      chests: [
+        {
+          ...legend,
+          odds: { ...legend.odds, rare: 0, epic: 0, legendary: 0, mythic: 1, ultimate: 0 },
+        },
+      ],
+    };
+    const mythics = CHARACTERS.filter((c) => c.rarity === 'mythic').map((c) => c.id);
+    const p = { ...newProfile(), coins: 10_000, owned: [CHARACTERS[0].id, ...mythics] };
+    const r = openChest(p, 'legend', new Rng(5), only)!;
+    expect(r.result.character.rarity).toBe('mythic');
+    expect(r.result.duplicate).toBe(true);
+    expect(r.result.refund).toBe(CHARACTERS_CONFIG.duplicateRefund.mythic);
+  });
+});
+
+describe('hero sorting', () => {
+  it('default keeps the config order', () => {
+    expect(sortCharacters(CHARACTERS, 'default').map((c) => c.id)).toEqual(
+      CHARACTERS.map((c) => c.id),
+    );
+  });
+
+  it('sorts by rarity both ways, stable inside a rarity', () => {
+    const desc = sortCharacters(CHARACTERS, 'rarityDesc');
+    const asc = sortCharacters(CHARACTERS, 'rarityAsc');
+    expect(desc[0].rarity).toBe('ultimate');
+    expect(asc[0].rarity).toBe('common');
+    for (let i = 1; i < desc.length; i++) {
+      expect(rarityRank(desc[i].rarity)).toBeLessThanOrEqual(rarityRank(desc[i - 1].rarity));
+      expect(rarityRank(asc[i].rarity)).toBeGreaterThanOrEqual(rarityRank(asc[i - 1].rarity));
+    }
+    const commons = CHARACTERS.filter((c) => c.rarity === 'common').map((c) => c.id);
+    expect(asc.filter((c) => c.rarity === 'common').map((c) => c.id)).toEqual(commons);
+    expect(desc).toHaveLength(CHARACTERS.length);
+  });
+
+  it('puts owned heroes (then higher levels) first inside a rarity', () => {
+    const rares = CHARACTERS.filter((c) => c.rarity === 'rare');
+    const last = rares[rares.length - 1].id;
+    const sorted = sortCharacters(CHARACTERS, 'rarityAsc', { owned: [last], levels: {} });
+    expect(sorted.find((c) => c.rarity === 'rare')!.id).toBe(last);
+  });
+
+  it('the sort choice is persisted and sanitized', async () => {
+    expect(newProfile().heroSort).toBe('default');
+    expect(sanitizeProfile({ heroSort: 'rarityDesc' }).heroSort).toBe('rarityDesc');
+    expect(sanitizeProfile({ heroSort: 'bogus' as never }).heroSort).toBe('default');
+    const storage = new MemoryStorage();
+    const svc = new ProfileService(storage);
+    await svc.load();
+    await svc.setHeroSort('rarityAsc');
+    expect((await new ProfileService(storage).load()).heroSort).toBe('rarityAsc');
   });
 });

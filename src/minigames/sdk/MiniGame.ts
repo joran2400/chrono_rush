@@ -1,6 +1,7 @@
 import type { Rng } from '../../core/rng';
 import type { Stage } from './Stage';
 import type { MiniGameContext } from './types';
+import { MAX_DIFFICULTY } from './params';
 
 export type MiniGameResult = { success: true; perfect: boolean } | { success: false };
 
@@ -28,7 +29,7 @@ export abstract class MiniGame {
     this.ctx = ctx;
     this.stage = ctx.stage;
     this.rng = ctx.rng;
-    this.difficulty = Math.min(1, Math.max(0, difficulty));
+    this.difficulty = Math.min(MAX_DIFFICULTY, Math.max(0, difficulty));
     this.setup();
   }
 

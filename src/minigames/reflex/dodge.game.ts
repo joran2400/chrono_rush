@@ -2,7 +2,7 @@ import { defineMiniGame } from '../sdk/define';
 import { MiniGame } from '../sdk/MiniGame';
 import { levelParams, logisticSuccess } from '../sdk/params';
 import { mix, NEON } from '../sdk/palette';
-import type { CircleNode, PolyNode, RectNode } from '../sdk/Stage';
+import type { AvatarNode, PolyNode, RectNode } from '../sdk/Stage';
 
 /**
  * ESQUIVE / DODGE - slide your finger to move the ship and avoid the falling
@@ -18,6 +18,8 @@ const LEVELS = [
 
 const LANES = 5;
 const SHIP_SPEED = 2200;
+/** Chance that a wave keeps the previous gap (a "free" wave where no move is needed). */
+export const SAME_GAP_CHANCE = 0.08;
 
 interface Wave {
   blocks: RectNode[];
@@ -34,8 +36,8 @@ export class DodgeGame extends MiniGame {
   private lastGap = 2;
   private laneW = 144;
   private shipY = 0;
-  /** Cosmetic parts that follow the ship. */
-  private cockpit!: CircleNode;
+  /** The player's hero riding the ship, and the cosmetic flame. */
+  pilot!: AvatarNode;
   private flame!: PolyNode;
 
   protected setup(): void {
@@ -60,12 +62,12 @@ export class DodgeGame extends MiniGame {
       strokeWidth: 3,
     });
     this.ship.setTag('ship');
-    this.cockpit = this.stage.circle(this.stage.cx, this.shipY + 2, 10, {
-      fill: NEON.white,
-      shine: true,
-    });
+    // The hero rides the ship (cosmetic: the hitbox stays the ship's 52x60 box).
+    this.pilot = this.stage.avatar(this.stage.cx, this.shipY - 2, 25);
     this.ship.scale = 0.3;
+    this.pilot.scale = 0.3;
     this.stage.tween(this.ship, { scale: 1 }, 0.35, 'backOut');
+    this.stage.tween(this.pilot, { scale: 1 }, 0.35, 'backOut');
     this.targetX = this.ship.x;
     const follow = (x: number) => {
       if (this.stage.pointerIsDown) this.targetX = Math.max(30, Math.min(this.stage.width - 30, x));
@@ -80,8 +82,17 @@ export class DodgeGame extends MiniGame {
 
   private spawnWave(): void {
     const gaps = Math.round(this.p.gaps);
-    // Next gap reachable from the previous one (max 2 lanes away).
-    const g0 = Math.max(0, Math.min(LANES - 1, this.lastGap + this.rng.int(-2, 2)));
+    // Next gap reachable from the previous one (max 2 lanes away) and, except
+    // for rare "free" waves, in a different lane so the player has to move.
+    let g0 = this.lastGap;
+    if (this.waves.length === 0 || !this.rng.chance(SAME_GAP_CHANCE)) {
+      const options: number[] = [];
+      for (let d = -2; d <= 2; d++) {
+        const l = this.lastGap + d;
+        if (d !== 0 && l >= 0 && l < LANES) options.push(l);
+      }
+      g0 = this.rng.pick(options);
+    }
     const gapLanes = [g0];
     if (gaps > 1) gapLanes.push(g0 + 1 < LANES ? g0 + 1 : g0 - 1);
     this.lastGap = g0;
@@ -106,8 +117,8 @@ export class DodgeGame extends MiniGame {
     const maxStep = SHIP_SPEED * dt;
     this.ship.x += Math.abs(dx) <= maxStep ? dx : Math.sign(dx) * maxStep;
     this.ship.rotation = Math.max(-0.35, Math.min(0.35, dx / 300));
-    this.cockpit.x = this.ship.x + Math.sin(this.ship.rotation) * -2;
-    this.cockpit.scale = this.ship.scaleX;
+    this.pilot.x = this.ship.x + Math.sin(this.ship.rotation) * 2;
+    this.pilot.rotation = this.ship.rotation * 0.6;
     this.flame.x = this.ship.x - Math.sin(this.ship.rotation) * 24;
     this.flame.rotation = this.ship.rotation;
     this.flame.scaleY = 0.75 + 0.35 * Math.abs(Math.sin(this.elapsed * 22));
@@ -118,6 +129,12 @@ export class DodgeGame extends MiniGame {
       this.spawnWave();
       this.spawnIn = this.p.interval;
     }
+    // Scared face when a wall is about to hit the ship's current lane.
+    const shipLane = Math.floor(this.ship.x / this.laneW);
+    const danger = this.waves.some(
+      (w) => w.y < this.shipY && this.shipY - w.y < 240 && !w.gapLanes.includes(shipLane),
+    );
+    this.pilot.mood = danger ? 'scared' : 'idle';
     for (const w of this.waves.slice()) {
       w.y += this.p.fall * dt;
       for (const b of w.blocks) b.y = w.y;
@@ -132,8 +149,9 @@ export class DodgeGame extends MiniGame {
         if (blocked) {
           this.stage.burst(this.ship.x, this.shipY, NEON.cyan, 16);
           this.ship.visible = false;
-          this.cockpit.visible = false;
           this.flame.visible = false;
+          this.pilot.mood = 'sad';
+          this.stage.tween(this.pilot, { y: this.shipY + 40, rotation: 0 }, 0.4, 'quadOut');
           this.lose();
           return;
         }
@@ -146,6 +164,7 @@ export class DodgeGame extends MiniGame {
   }
 
   protected override onTimeout(): void {
+    this.pilot.mood = 'happy';
     this.win(true);
   }
 }

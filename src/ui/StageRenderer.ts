@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
+import type { CharacterDef } from '../core/characters';
 import type {
+  AvatarNode,
   CircleNode,
   PolyNode,
   RectNode,
@@ -7,9 +9,10 @@ import type {
   StageNode,
   TextNode,
 } from '../minigames/sdk/Stage';
+import { CharacterView } from './CharacterView';
 import { css, FONT } from './theme';
 
-type View = Phaser.GameObjects.Graphics | Phaser.GameObjects.Text;
+type View = Phaser.GameObjects.Graphics | Phaser.GameObjects.Text | Phaser.GameObjects.Container;
 
 /**
  * Mirrors a pure-logic Stage into Phaser game objects. Called once per frame:
@@ -25,6 +28,8 @@ export class StageRenderer {
     private readonly stage: Stage,
     readonly container: Phaser.GameObjects.Container,
     private readonly textResolution = 2,
+    /** The player's hero, drawn for `avatar` nodes (a plain disc when absent). */
+    private readonly hero: CharacterDef | null = null,
   ) {}
 
   sync(dt: number): void {
@@ -80,6 +85,21 @@ export class StageRenderer {
   }
 
   private create(n: StageNode): View {
+    if (n.kind === 'avatar') {
+      // Wrapped so the node transform (scale...) composes with the hero's own size.
+      const wrap = this.scene.add.container(0, 0);
+      const r = (n as AvatarNode).r;
+      if (this.hero) {
+        const hero = new CharacterView(this.scene, 0, 0, this.hero, r);
+        wrap.add(hero);
+        wrap.setData('hero', hero);
+      } else {
+        const g = this.scene.add.graphics();
+        g.fillStyle(0xffd166, 1).fillCircle(0, 0, r);
+        wrap.add(g);
+      }
+      return wrap;
+    }
     if (n.kind === 'text') {
       const t = this.scene.add.text(0, 0, '', { fontFamily: FONT });
       t.setOrigin(0.5);
@@ -90,6 +110,11 @@ export class StageRenderer {
   }
 
   private redraw(n: StageNode, view: View): void {
+    if (n.kind === 'avatar') {
+      const hero = view.getData('hero') as CharacterView | undefined;
+      hero?.setMood((n as AvatarNode).mood);
+      return;
+    }
     if (n.kind === 'text') {
       const tn = n as TextNode;
       const t = view as Phaser.GameObjects.Text;

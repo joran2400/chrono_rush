@@ -37,7 +37,12 @@ export class MemoryGame extends MiniGame {
   mistakes = 0;
   locked = true;
   private open: Card[] = [];
+  /** Moves HUD: pill, card icon, big number and small label. */
+  private movesPill!: RectNode;
+  private movesIcon: RectNode[] = [];
   private movesText!: TextNode;
+  private movesLabel!: TextNode;
+  private low = false;
 
   protected setup(): void {
     const p = levelParams(LEVELS, this.difficulty);
@@ -59,8 +64,7 @@ export class MemoryGame extends MiniGame {
     const x0 = width / 2 - (cols * cell) / 2 + cell / 2;
     const y0 = top + (height - top - rows * cell) / 2 + cell / 2;
 
-    this.movesText = this.stage.text(width / 2, 70, '', { size: 40, color: NEON.dim });
-    this.refreshMoves();
+    this.buildMovesHud(width / 2, 74);
 
     const keys = this.rng.shuffle([...Array(pairs).keys(), ...Array(pairs).keys()]);
     const shapeOrder = this.rng.shuffle(SHAPES);
@@ -106,6 +110,7 @@ export class MemoryGame extends MiniGame {
       back.onTap(() => this.flip(card));
       this.cards.push(card);
     });
+    this.refreshMoves();
 
     // Preview, then everything flips face down.
     this.stage.delay(p.preview, () => {
@@ -114,9 +119,70 @@ export class MemoryGame extends MiniGame {
     });
   }
 
+  /** Big, always-visible counter of the moves left (two flipped cards = one move). */
+  private buildMovesHud(x: number, y: number): void {
+    const S = this.stage;
+    this.movesPill = S.rect(x, y, 320, 100, {
+      fill: NEON.panel,
+      radius: 50,
+      shadow: 6,
+      shine: true,
+      stroke: NEON.yellow,
+      strokeWidth: 4,
+      strokeAlpha: 0.6,
+    });
+    this.movesPill.setDepth(500);
+    // Icon: two overlapping little cards.
+    for (const [dx, rot, fill] of [
+      [-10, -0.25, BACK],
+      [10, 0.2, mix(NEON.yellow, NEON.white, 0.2)],
+    ] as const) {
+      const c = S.rect(x - 100 + dx, y, 40, 54, {
+        fill,
+        radius: 9,
+        shadow: 3,
+        stroke: NEON.white,
+        strokeWidth: 3,
+        strokeAlpha: 0.6,
+      });
+      c.rotation = rot;
+      c.setDepth(501);
+      this.movesIcon.push(c);
+    }
+    this.movesText = S.text(x - 4, y - 2, '', { size: 72, color: NEON.yellow });
+    this.movesText.setDepth(502);
+    this.movesLabel = S.text(x + 104, y + 6, this.ctx.lang === 'fr' ? 'coups' : 'moves', {
+      size: 28,
+      color: NEON.dim,
+    });
+    this.movesLabel.setDepth(502);
+  }
+
   private refreshMoves(): void {
-    const label = this.ctx.lang === 'fr' ? 'Coups' : 'Moves';
-    this.movesText.setText(`${label} : ${this.movesLeft}`);
+    this.movesText.setText(`${this.movesLeft}`);
+    const pairsLeft = this.cards.filter((c) => !c.matched).length / 2;
+    // Low: (almost) no spare move left.
+    this.low = this.movesLeft <= 3 || this.movesLeft - pairsLeft <= 1;
+    this.movesText.setColor(this.low ? NEON.white : NEON.yellow);
+    this.movesLabel.setColor(this.low ? NEON.white : NEON.dim);
+    this.movesPill.setStyle({
+      fill: this.low ? NEON.red : NEON.panel,
+      stroke: this.low ? NEON.white : NEON.yellow,
+    });
+  }
+
+  /** Pop of the moves counter each time a move is spent. */
+  private bumpMoves(): void {
+    this.movesText.scale = 1.6;
+    this.stage.tween(this.movesText, { scale: 1 }, 0.35, 'backOut');
+    if (this.low) this.stage.shake(4);
+  }
+
+  protected override step(_dt: number): void {
+    // Low on moves: the whole counter pulses.
+    const k = this.low ? 1 + 0.07 * Math.sin(this.elapsed * 12) : 1;
+    this.movesPill.scale = k;
+    for (const n of this.movesIcon) n.scale = k;
   }
 
   private turn(card: Card, up: boolean): void {
@@ -144,7 +210,9 @@ export class MemoryGame extends MiniGame {
     const [a, b] = this.open;
     this.open = [];
     this.movesLeft--;
+    if (a.key === b.key) a.matched = b.matched = true;
     this.refreshMoves();
+    this.bumpMoves();
     if (a.key === b.key) {
       a.matched = b.matched = true;
       this.ctx.sfx('pop');

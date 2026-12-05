@@ -1,7 +1,7 @@
 import type { Rng } from '../../core/rng';
 import { defineMiniGame } from '../sdk/define';
 import { MiniGame } from '../sdk/MiniGame';
-import { durationFromLimit, levelParams, logisticSuccess } from '../sdk/params';
+import { durationFromLimit, levelParams, logisticSuccess, MAX_DIFFICULTY } from '../sdk/params';
 import { mix, NEON } from '../sdk/palette';
 import type { CircleNode, RectNode } from '../sdk/Stage';
 
@@ -12,18 +12,43 @@ import type { CircleNode, RectNode } from '../sdk/Stage';
  *
  * Fairness: boards are generated from K random, mutually disjoint
  * self-avoiding walks; only their ends are shown, so a solution always exists.
- * Harder levels: bigger board, more pairs, longer and farther-apart pairs.
+ * Harder levels: bigger board (up to 8x8), more pairs (up to 7), longer and
+ * farther-apart pairs, less time per pair.
  */
 const LEVELS = [
-  { size: 5, pairs: 3, minLen: 3, minDist: 2, time: 14 },
-  { size: 5, pairs: 4, minLen: 3, minDist: 2, time: 15 },
-  { size: 6, pairs: 4, minLen: 4, minDist: 3, time: 16 },
-  { size: 6, pairs: 5, minLen: 4, minDist: 3, time: 17 },
-  { size: 6, pairs: 5, minLen: 5, minDist: 3, time: 16 },
+  { size: 5, pairs: 3, minLen: 4, minDist: 2, time: 13 },
+  { size: 5, pairs: 4, minLen: 4, minDist: 3, time: 14 },
+  { size: 6, pairs: 4, minLen: 5, minDist: 3, time: 15 },
+  { size: 6, pairs: 5, minLen: 5, minDist: 3, time: 15.5 },
+  { size: 7, pairs: 6, minLen: 6, minDist: 4, time: 16 },
 ];
+/** Explicit row for MAX_DIFFICULTY (plain extrapolation would ask for too long paths). */
+const HARDEST = { size: 8, pairs: 7, minLen: 6, minDist: 4, time: 17 };
+
+function flowParams(d: number): (typeof LEVELS)[number] {
+  if (d <= 1) return levelParams(LEVELS, d);
+  const f = (Math.min(d, MAX_DIFFICULTY) - 1) / (MAX_DIFFICULTY - 1);
+  const a = LEVELS[LEVELS.length - 1];
+  return {
+    size: a.size + (HARDEST.size - a.size) * f,
+    pairs: a.pairs + (HARDEST.pairs - a.pairs) * f,
+    minLen: a.minLen + (HARDEST.minLen - a.minLen) * f,
+    minDist: a.minDist + (HARDEST.minDist - a.minDist) * f,
+    time: a.time + (HARDEST.time - a.time) * f,
+  };
+}
 
 /** Pair colors: well separated hues. */
-const COLORS = [NEON.magenta, NEON.cyan, NEON.yellow, NEON.green, NEON.orange, NEON.purple];
+const COLORS = [
+  NEON.magenta,
+  NEON.cyan,
+  NEON.yellow,
+  NEON.green,
+  NEON.orange,
+  NEON.purple,
+  NEON.blue,
+  NEON.white,
+];
 
 export interface FlowBoard {
   size: number;
@@ -107,7 +132,7 @@ export class FlowGame extends MiniGame {
 
   protected setup(): void {
     const s = this.stage;
-    const p = levelParams(LEVELS, this.difficulty);
+    const p = flowParams(this.difficulty);
     const size = Math.round(p.size);
     const pairs = Math.round(p.pairs);
     this.timeLimit = p.time;
@@ -313,8 +338,8 @@ export default defineMiniGame({
     en: 'Draw a path between each pair of same-colored dots, without crossing.',
   },
   create: () => new FlowGame(),
-  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.15),
-  simulateDuration: (skill, d) => durationFromLimit(skill, levelParams(LEVELS, d).time, 0.4, 0.8),
+  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.4),
+  simulateDuration: (skill, d) => durationFromLimit(skill, flowParams(d).time, 0.45, 0.85),
   testDriver: {
     solve(game, stage, step) {
       const g = game as FlowGame;

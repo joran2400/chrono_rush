@@ -1,19 +1,41 @@
+/** Highest difficulty a run can reach (late game). Rows span 0..1, beyond is extrapolated. */
+export const MAX_DIFFICULTY = 1.25;
+
 /**
  * Difficulty helpers. Each mini-game declares (at least) 5 levels as plain
  * parameter rows; `levelParams` maps a continuous difficulty (0..1) onto them
  * by interpolating numeric fields between the two nearest levels.
+ *
+ * Above 1 (up to MAX_DIFFICULTY = 1.25) the last step between the two hardest
+ * rows is extrapolated: 1.25 is one more step past the last row. Values stay
+ * within [0, 1] when every row is (probabilities) and >= 0 when every row is.
  */
 export function levelParams<T extends Record<string, number>>(
   levels: readonly T[],
   difficulty: number,
 ): T {
   if (levels.length < 5) throw new Error('A mini-game must define at least 5 difficulty levels');
-  const d = Math.min(1, Math.max(0, difficulty)) * (levels.length - 1);
-  const i = Math.min(levels.length - 2, Math.floor(d));
+  const n = levels.length;
+  const dd = Math.min(MAX_DIFFICULTY, Math.max(0, difficulty));
+  const out = {} as Record<string, number>;
+  if (dd > 1) {
+    const a = levels[n - 2];
+    const b = levels[n - 1];
+    const f = (dd - 1) / (MAX_DIFFICULTY - 1);
+    for (const k of Object.keys(b)) {
+      let v = b[k] + (b[k] - a[k]) * f;
+      const vals = levels.map((l) => l[k]);
+      if (vals.every((x) => x >= 0)) v = Math.max(0, v);
+      if (vals.every((x) => x >= 0 && x <= 1)) v = Math.min(1, v);
+      out[k] = v;
+    }
+    return out as T;
+  }
+  const d = dd * (n - 1);
+  const i = Math.min(n - 2, Math.floor(d));
   const f = d - i;
   const a = levels[i];
   const b = levels[i + 1];
-  const out = {} as Record<string, number>;
   for (const k of Object.keys(a)) out[k] = a[k] + (b[k] - a[k]) * f;
   return out as T;
 }

@@ -6,15 +6,16 @@ import type { RectNode, StageNode, TextNode } from '../sdk/Stage';
 
 /**
  * TAUPES / MOLES - whack-a-mole on a 3x3 lawn. Cute moles pop out of their
- * holes: tap them before they hide again. Never tap a bomb or a hedgehog.
- * Hit the quota before time runs out.
+ * holes: tap them before they hide again. Traps pop up too, more and more
+ * of them: bombs, hedgehogs and robot moles (all with a red danger ring).
+ * Tapping a single trap is an immediate loss. Hit the quota before time runs out.
  */
 const LEVELS = [
-  { quota: 7, time: 6.5, interval: 0.52, up: 0.8, decoy: 0.18, maxUp: 2 },
-  { quota: 8, time: 6.5, interval: 0.45, up: 0.7, decoy: 0.22, maxUp: 3 },
-  { quota: 10, time: 6.5, interval: 0.39, up: 0.6, decoy: 0.26, maxUp: 3 },
-  { quota: 12, time: 6.5, interval: 0.34, up: 0.52, decoy: 0.3, maxUp: 3 },
-  { quota: 13, time: 6.5, interval: 0.3, up: 0.44, decoy: 0.34, maxUp: 3 },
+  { quota: 5, time: 6.5, interval: 0.42, up: 0.8, decoy: 0.35, maxUp: 3 },
+  { quota: 6, time: 6.5, interval: 0.36, up: 0.7, decoy: 0.42, maxUp: 3 },
+  { quota: 8, time: 6.8, interval: 0.32, up: 0.6, decoy: 0.47, maxUp: 3 },
+  { quota: 9, time: 7, interval: 0.26, up: 0.52, decoy: 0.53, maxUp: 4 },
+  { quota: 10, time: 7, interval: 0.21, up: 0.45, decoy: 0.58, maxUp: 4 },
 ];
 
 /** Seconds to pop up / to hide. */
@@ -30,7 +31,7 @@ const UP_DY = -40;
 const HOLE_RX = 96;
 const HOLE_RY = 44;
 
-export type CreatureKind = 'mole' | 'bomb' | 'hedgehog';
+export type CreatureKind = 'mole' | 'bomb' | 'hedgehog' | 'robot';
 
 export interface MoleEvent {
   t: number;
@@ -177,7 +178,9 @@ export class MolesGame extends MiniGame {
       if (active < Math.round(this.p.maxUp) && free.length) {
         const hole = this.rng.pick(free);
         const decoy = t > 0.8 && this.rng.chance(this.p.decoy);
-        const kind: CreatureKind = decoy ? this.rng.pick(['bomb', 'hedgehog'] as const) : 'mole';
+        const kind: CreatureKind = decoy
+          ? this.rng.pick(['bomb', 'hedgehog', 'robot'] as const)
+          : 'mole';
         const e: MoleEvent = { t, hole, kind, up: this.p.up * this.rng.range(0.9, 1.12) };
         out.push(e);
         freeAt[hole] = end(e) + HOLE_GAP;
@@ -221,8 +224,40 @@ export class MolesGame extends MiniGame {
       add(S.circle(0, 0, 3.5, { fill: NEON.white }), -18, -19, 3);
       add(S.circle(0, 0, 3.5, { fill: NEON.white }), 24, -19, 3);
       add(S.rect(0, 0, 16, 11, { fill: NEON.white, radius: 3 }), 0, 30, 2);
+    } else if (e.kind === 'robot') {
+      // Fake mole: grey metal, red eyes, antenna and teeth, red danger ring.
+      const metal = mix(NEON.dim, NEON.bg, 0.45);
+      add(S.rect(0, 0, 6, 30, { fill: metal, radius: 3 }), 0, -66);
+      add(S.circle(0, 0, 9, { fill: NEON.red, shine: true }), 0, -82, 1);
+      add(
+        S.circle(0, 0, 56, {
+          fill: metal,
+          stroke: NEON.red,
+          strokeWidth: 6,
+          strokeAlpha: 0.9,
+          shine: true,
+        }),
+        0,
+        0,
+      );
+      add(S.rect(0, 0, 70, 26, { fill: dark, radius: 10 }), 0, -14, 1);
+      add(S.circle(0, 0, 8, { fill: NEON.red, shine: true }), -17, -14, 2);
+      add(S.circle(0, 0, 8, { fill: NEON.red, shine: true }), 17, -14, 2);
+      add(S.rect(0, 0, 26, 7, { fill: dark, radius: 3 }), -19, -36, 2, 0.45);
+      add(S.rect(0, 0, 26, 7, { fill: dark, radius: 3 }), 19, -36, 2, -0.45);
+      add(S.poly(0, 0, [-22, 0, -11, 14, 0, 0, 11, 14, 22, 0], { fill: NEON.white }), 0, 22, 2);
     } else if (e.kind === 'hedgehog') {
-      add(S.star(0, 0, 13, 70, 50, { fill: mix(NEON.orange, NEON.bg, 0.68), shadow: 4 }), 0, -6);
+      add(
+        S.star(0, 0, 13, 70, 50, {
+          fill: mix(NEON.orange, NEON.bg, 0.68),
+          shadow: 4,
+          stroke: NEON.red,
+          strokeWidth: 5,
+          strokeAlpha: 0.9,
+        }),
+        0,
+        -6,
+      );
       add(S.circle(0, 0, 44, { fill: mix(NEON.yellow, NEON.orange, 0.5), shine: true }), 0, 10, 1);
       add(S.circle(0, 0, 11, { fill: dark, shine: true }), 0, 22, 2);
       add(S.circle(0, 0, 8, { fill: dark }), -17, -6, 2);
@@ -356,6 +391,7 @@ export class MolesGame extends MiniGame {
         case 'up':
           c.rise = 1 + Math.sin(c.t * 9) * 0.03;
           if (c.kind === 'bomb') c.parts[3].node.scale = 0.75 + 0.35 * Math.abs(Math.sin(c.t * 20));
+          if (c.kind === 'robot') c.parts[1].node.alpha = Math.sin(c.t * 18) > 0 ? 1 : 0.3;
           if (c.t >= c.up) {
             c.phase = 'hiding';
             c.t = 0;
@@ -389,11 +425,11 @@ export default defineMiniGame({
   category: 'reflex',
   instruction: { fr: 'Tape les taupes, évite les pièges', en: 'Whack moles, not the traps!' },
   help: {
-    fr: 'Touche les taupes avant qu’elles se cachent. Évite les bombes et les hérissons !',
-    en: 'Tap the moles before they hide. Avoid the bombs and the hedgehogs!',
+    fr: 'Touche les taupes. Un seul piège touché (bombe, hérisson, robot) et c’est perdu !',
+    en: 'Tap the moles. Touch a single trap (bomb, hedgehog, robot) and you lose!',
   },
   create: () => new MolesGame(),
-  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.15),
+  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.4),
   simulateDuration: (skill, d) => levelParams(LEVELS, d).time * (0.92 - 0.2 * skill),
   testDriver: {
     solve(game, stage, step) {

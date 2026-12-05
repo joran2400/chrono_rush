@@ -6,8 +6,21 @@ import type { Rng } from './rng';
  * Characters, chests and coins: pure logic over plain state, persisted by
  * ProfileService. Every number lives in src/config/characters.json.
  */
-export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
-export const RARITIES: readonly Rarity[] = ['common', 'rare', 'epic', 'legendary'];
+export type Rarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic' | 'ultimate';
+/** From the most common to the rarest (`ultimate` is the max rarity). */
+export const RARITIES: readonly Rarity[] = [
+  'common',
+  'rare',
+  'epic',
+  'legendary',
+  'mythic',
+  'ultimate',
+];
+
+/** 0 for common ... 5 for ultimate (unknown rarities count as common). */
+export function rarityRank(r: string): number {
+  return Math.max(0, RARITIES.indexOf(r as Rarity));
+}
 
 export type Species =
   | 'blob'
@@ -30,7 +43,14 @@ export type Species =
   | 'koala'
   | 'unicorn'
   | 'axolotl'
-  | 'lion';
+  | 'lion'
+  | 'poop'
+  | 'excavator'
+  | 'pickle'
+  | 'wolf'
+  | 'turtle'
+  | 'octopus'
+  | 'kinglion';
 
 export type PaletteName =
   | 'cyan'
@@ -43,7 +63,9 @@ export type PaletteName =
   | 'blue'
   | 'white'
   | 'gray'
-  | 'pink';
+  | 'pink'
+  | 'brown'
+  | 'lime';
 
 export interface CharacterDef {
   id: string;
@@ -118,6 +140,35 @@ export interface Profile {
   recentGames: string[];
   /** Mini-games already met at least once (longer intro the first time). */
   knownGames: string[];
+  /** Sort order of the hero selection grid. */
+  heroSort: HeroSort;
+}
+
+/** Hero grid order: config order, rarest first, or most common first. */
+export type HeroSort = 'default' | 'rarityDesc' | 'rarityAsc';
+export const HERO_SORTS: readonly HeroSort[] = ['default', 'rarityDesc', 'rarityAsc'];
+
+/**
+ * Sorted copy of `list`. Rarity sorts keep owned heroes first inside a rarity
+ * (then the higher level), and the config order as the last tie-break.
+ */
+export function sortCharacters(
+  list: readonly CharacterDef[],
+  mode: HeroSort,
+  p?: Pick<Profile, 'owned' | 'levels'>,
+): CharacterDef[] {
+  const index = new Map(list.map((c, i) => [c.id, i]));
+  if (mode === 'default') return [...list];
+  const dir = mode === 'rarityDesc' ? -1 : 1;
+  const owned = (id: string) => (p?.owned.includes(id) ? 1 : 0);
+  const level = (id: string) => (owned(id) ? (p?.levels[id] ?? 1) : 0);
+  return [...list].sort(
+    (a, b) =>
+      dir * (rarityRank(a.rarity) - rarityRank(b.rarity)) ||
+      owned(b.id) - owned(a.id) ||
+      level(b.id) - level(a.id) ||
+      index.get(a.id)! - index.get(b.id)!,
+  );
 }
 
 export const RECENT_GAMES_KEPT = 40;
@@ -133,6 +184,7 @@ export function newProfile(cfg: CharactersConfig = CHARACTERS_CONFIG): Profile {
     levels: {},
     recentGames: [],
     knownGames: [],
+    heroSort: 'default',
   };
 }
 
@@ -172,6 +224,7 @@ export function sanitizeProfile(p: Partial<Profile> | null, cfg = CHARACTERS_CON
     levels: cleanCounts(p.levels, (id) => owned.includes(id), 1, cfg.upgrade.maxLevel),
     recentGames: stringList(p.recentGames, RECENT_GAMES_KEPT),
     knownGames: stringList(p.knownGames, 500),
+    heroSort: HERO_SORTS.includes(p.heroSort as HeroSort) ? (p.heroSort as HeroSort) : 'default',
   };
 }
 
@@ -198,7 +251,7 @@ export function upgradeCost(
   return {
     cards: u.cards[i],
     coins: Math.round(
-      u.coins[Math.min(level - 1, u.coins.length - 1)] * u.rarityCoinFactor[def.rarity],
+      u.coins[Math.min(level - 1, u.coins.length - 1)] * (u.rarityCoinFactor[def.rarity] ?? 1),
     ),
   };
 }
@@ -289,13 +342,14 @@ export function dailyRoom(p: Profile, today: string, cfg = CHARACTERS_CONFIG): n
 }
 
 export function rollRarity(odds: Record<Rarity, number>, rng: Rng): Rarity {
-  const total = RARITIES.reduce((s, r) => s + odds[r], 0);
+  const w = (r: Rarity) => Math.max(0, odds[r] ?? 0);
+  const total = RARITIES.reduce((s, r) => s + w(r), 0);
   let x = rng.next() * total;
   for (const r of RARITIES) {
-    x -= odds[r];
-    if (x < 0 && odds[r] > 0) return r;
+    x -= w(r);
+    if (x < 0 && w(r) > 0) return r;
   }
-  return [...RARITIES].reverse().find((r) => odds[r] > 0) ?? 'common';
+  return [...RARITIES].reverse().find((r) => w(r) > 0) ?? 'common';
 }
 
 export interface ChestResult {
@@ -318,9 +372,10 @@ export function openChest(
   if (!chest || p.coins < chest.price) return null;
   const rarity = rollRarity(chest.odds, rng);
   const pool = cfg.characters.filter((c) => c.rarity === rarity);
+  if (!pool.length) return null;
   const character = rng.pick(pool);
   const duplicate = p.owned.includes(character.id);
-  const refund = duplicate ? cfg.duplicateRefund[rarity] : 0;
+  const refund = duplicate ? (cfg.duplicateRefund[rarity] ?? 0) : 0;
   const cards = (p.cards[character.id] ?? 0) + (duplicate ? 1 : 0);
   return {
     profile: {

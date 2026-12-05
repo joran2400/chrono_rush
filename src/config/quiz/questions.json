@@ -4947,6 +4947,3461 @@
         "q": "In the Southern Hemisphere, Christmas is in summer.",
         "answers": ["True", "False"]
       }
+    },
+    {
+      "id": "q380",
+      "difficulty": 1,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale de la Belgique ?",
+        "answers": ["Bruxelles", "Anvers", "Liège", "Gand"]
+      },
+      "en": {
+        "q": "Capital of Belgium?",
+        "answers": ["Brussels", "Antwerp", "Liège", "Ghent"]
+      }
+    },
+    {
+      "id": "q381",
+      "difficulty": 1,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale des Pays-Bas ?",
+        "answers": ["Amsterdam", "Rotterdam", "La Haye", "Utrecht"]
+      },
+      "en": {
+        "q": "Capital of the Netherlands?",
+        "answers": ["Amsterdam", "Rotterdam", "The Hague", "Utrecht"]
+      }
+    },
+    {
+      "id": "q382",
+      "difficulty": 2,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale de la Suède ?",
+        "answers": ["Stockholm", "Göteborg", "Oslo", "Malmö"]
+      },
+      "en": {
+        "q": "Capital of Sweden?",
+        "answers": ["Stockholm", "Gothenburg", "Oslo", "Malmö"]
+      }
+    },
+    {
+      "id": "q383",
+      "difficulty": 2,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale du Mexique ?",
+        "answers": ["Mexico", "Guadalajara", "Monterrey", "Cancún"]
+      },
+      "en": {
+        "q": "Capital of Mexico?",
+        "answers": ["Mexico City", "Guadalajara", "Monterrey", "Cancún"]
+      }
+    },
+    {
+      "id": "q384",
+      "difficulty": 2,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale de la Pologne ?",
+        "answers": ["Varsovie", "Cracovie", "Gdańsk", "Prague"]
+      },
+      "en": {
+        "q": "Capital of Poland?",
+        "answers": ["Warsaw", "Kraków", "Gdańsk", "Prague"]
+      }
+    },
+    {
+      "id": "q385",
+      "difficulty": 2,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale de la Hongrie ?",
+        "answers": ["Budapest", "Vienne", "Prague", "Bucarest"]
+      },
+      "en": {
+        "q": "Capital of Hungary?",
+        "answers": ["Budapest", "Vienna", "Prague", "Bucharest"]
+      }
+    },
+    {
+      "id": "q386",
+      "difficulty": 3,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale de la Mongolie ?",
+        "answers": ["Oulan-Bator", "Astana", "Bichkek", "Hohhot"]
+      },
+      "en": {
+        "q": "Capital of Mongolia?",
+        "answers": ["Ulaanbaatar", "Astana", "Bishkek", "Hohhot"]
+      }
+    },
+    {
+      "id": "q387",
+      "difficulty": 2,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale du Sénégal ?",
+        "answers": ["Dakar", "Bamako", "Abidjan", "Conakry"]
+      },
+      "en": {
+        "q": "Capital of Senegal?",
+        "answers": ["Dakar", "Bamako", "Abidjan", "Conakry"]
+      }
+    },
+    {
+      "id": "q388",
+      "difficulty": 2,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale de la Corée du Sud ?",
+        "answers": ["Séoul", "Busan", "Pyongyang", "Incheon"]
+      },
+      "en": {
+        "q": "Capital of South Korea?",
+        "answers": ["Seoul", "Busan", "Pyongyang", "Incheon"]
+      }
+    },
+    {
+      "id": "q389",
+      "difficulty": 2,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale du Chili ?",
+        "answers": ["Santiago", "Valparaíso", "Lima", "Quito"]
+      },
+      "en": {
+        "q": "Capital of Chile?",
+        "answers": ["Santiago", "Valparaíso", "Lima", "Quito"]
+      }
+    },
+    {
+      "id": "q390",
+      "difficulty": 3,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale de l'Islande ?",
+        "answers": ["Reykjavik", "Akureyri", "Oslo", "Nuuk"]
+      },
+      "en": {
+        "q": "Capital of Iceland?",
+        "answers": ["Reykjavik", "Akureyri", "Oslo", "Nuuk"]
+      }
+    },
+    {
+      "id": "q391",
+      "difficulty": 3,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale du Kenya ?",
+        "answers": ["Nairobi", "Mombasa", "Kampala", "Addis-Abeba"]
+      },
+      "en": {
+        "q": "Capital of Kenya?",
+        "answers": ["Nairobi", "Mombasa", "Kampala", "Addis Ababa"]
+      }
+    },
+    {
+      "id": "q392",
+      "difficulty": 2,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale de l'Écosse ?",
+        "answers": ["Édimbourg", "Glasgow", "Aberdeen", "Dundee"]
+      },
+      "en": {
+        "q": "Capital of Scotland?",
+        "answers": ["Edinburgh", "Glasgow", "Aberdeen", "Dundee"]
+      }
+    },
+    {
+      "id": "q393",
+      "difficulty": 1,
+      "category": "geo",
+      "fr": {
+        "q": "Sur quel continent est le Brésil ?",
+        "answers": ["Amérique du Sud", "Afrique", "Asie", "Europe"]
+      },
+      "en": {
+        "q": "Which continent is Brazil on?",
+        "answers": ["South America", "Africa", "Asia", "Europe"]
+      }
+    },
+    {
+      "id": "q394",
+      "difficulty": 1,
+      "category": "geo",
+      "fr": {
+        "q": "Pays des kangourous ?",
+        "answers": ["Australie", "Nouvelle-Zélande", "Afrique du Sud", "Argentine"]
+      },
+      "en": {
+        "q": "Land of the kangaroos?",
+        "answers": ["Australia", "New Zealand", "South Africa", "Argentina"]
+      }
+    },
+    {
+      "id": "q395",
+      "difficulty": 1,
+      "category": "geo",
+      "fr": {
+        "q": "Plus haut sommet du monde ?",
+        "answers": ["Everest", "K2", "Mont Blanc", "Kilimandjaro"]
+      },
+      "en": {
+        "q": "Highest mountain in the world?",
+        "answers": ["Everest", "K2", "Mont Blanc", "Kilimanjaro"]
+      }
+    },
+    {
+      "id": "q396",
+      "difficulty": 3,
+      "category": "geo",
+      "fr": {
+        "q": "Plus grand lac d'Afrique ?",
+        "answers": ["Victoria", "Tanganyika", "Tchad", "Malawi"]
+      },
+      "en": {
+        "q": "Largest lake in Africa?",
+        "answers": ["Victoria", "Tanganyika", "Chad", "Malawi"]
+      }
+    },
+    {
+      "id": "q397",
+      "difficulty": 3,
+      "category": "geo",
+      "fr": {
+        "q": "Dans quel pays est Tombouctou ?",
+        "answers": ["Mali", "Niger", "Tchad", "Sénégal"]
+      },
+      "en": {
+        "q": "Which country is Timbuktu in?",
+        "answers": ["Mali", "Niger", "Chad", "Senegal"]
+      }
+    },
+    {
+      "id": "q398",
+      "difficulty": 2,
+      "category": "geo",
+      "fr": {
+        "q": "Fleuve qui passe à Lyon et Avignon ?",
+        "answers": ["Rhône", "Loire", "Seine", "Garonne"]
+      },
+      "en": {
+        "q": "River flowing through Lyon and Avignon?",
+        "answers": ["Rhône", "Loire", "Seine", "Garonne"]
+      }
+    },
+    {
+      "id": "q399",
+      "difficulty": 2,
+      "category": "geo",
+      "fr": {
+        "q": "Plus long fleuve de France ?",
+        "answers": ["Loire", "Seine", "Rhône", "Garonne"]
+      },
+      "en": {
+        "q": "Longest river in France?",
+        "answers": ["Loire", "Seine", "Rhône", "Garonne"]
+      }
+    },
+    {
+      "id": "q400",
+      "difficulty": 2,
+      "category": "geo",
+      "fr": {
+        "q": "Plus petit pays du monde ?",
+        "answers": ["Vatican", "Monaco", "Malte", "Saint-Marin"]
+      },
+      "en": {
+        "q": "Smallest country in the world?",
+        "answers": ["Vatican City", "Monaco", "Malta", "San Marino"]
+      }
+    },
+    {
+      "id": "q401",
+      "difficulty": 3,
+      "category": "geo",
+      "fr": {
+        "q": "Quel pays l'équateur traverse-t-il ?",
+        "answers": ["Kenya", "Égypte", "Mexique", "Inde"]
+      },
+      "en": {
+        "q": "Which country does the equator cross?",
+        "answers": ["Kenya", "Egypt", "Mexico", "India"]
+      }
+    },
+    {
+      "id": "q402",
+      "difficulty": 2,
+      "category": "geo",
+      "fr": {
+        "q": "Ville surnommée « la Grosse Pomme » ?",
+        "answers": ["New York", "Chicago", "Los Angeles", "Boston"]
+      },
+      "en": {
+        "q": "City nicknamed \"the Big Apple\"?",
+        "answers": ["New York", "Chicago", "Los Angeles", "Boston"]
+      }
+    },
+    {
+      "id": "q403",
+      "difficulty": 2,
+      "category": "geo",
+      "fr": {
+        "q": "Plus grand pays d'Amérique du Sud ?",
+        "answers": ["Brésil", "Argentine", "Pérou", "Colombie"]
+      },
+      "en": {
+        "q": "Largest country in South America?",
+        "answers": ["Brazil", "Argentina", "Peru", "Colombia"]
+      }
+    },
+    {
+      "id": "q404",
+      "difficulty": 3,
+      "category": "geo",
+      "fr": {
+        "q": "Pays où l’on parle français, néerlandais et allemand ?",
+        "answers": ["Belgique", "Suisse", "Luxembourg", "Pays-Bas"]
+      },
+      "en": {
+        "q": "Country speaking French, Dutch and German?",
+        "answers": ["Belgium", "Switzerland", "Luxembourg", "Netherlands"]
+      }
+    },
+    {
+      "id": "q405",
+      "difficulty": 3,
+      "category": "geo",
+      "fr": {
+        "q": "Désert non polaire le plus sec ?",
+        "answers": ["Atacama", "Sahara", "Gobi", "Kalahari"]
+      },
+      "en": {
+        "q": "Driest non-polar desert?",
+        "answers": ["Atacama", "Sahara", "Gobi", "Kalahari"]
+      }
+    },
+    {
+      "id": "q406",
+      "difficulty": 1,
+      "category": "geo",
+      "fr": {
+        "q": "Langue la plus parlée en Argentine ?",
+        "answers": ["Espagnol", "Portugais", "Anglais", "Italien"]
+      },
+      "en": {
+        "q": "Main language of Argentina?",
+        "answers": ["Spanish", "Portuguese", "English", "Italian"]
+      }
+    },
+    {
+      "id": "q407",
+      "difficulty": 3,
+      "category": "geo",
+      "fr": {
+        "q": "Langue officielle de l'Iran ?",
+        "answers": ["Persan", "Arabe", "Turc", "Kurde"]
+      },
+      "en": {
+        "q": "Official language of Iran?",
+        "answers": ["Persian", "Arabic", "Turkish", "Kurdish"]
+      }
+    },
+    {
+      "id": "q408",
+      "difficulty": 1,
+      "category": "geo",
+      "fr": {
+        "q": "Drapeau à feuille d'érable ?",
+        "answers": ["Canada", "États-Unis", "Suède", "Japon"]
+      },
+      "en": {
+        "q": "Flag with a maple leaf?",
+        "answers": ["Canada", "USA", "Sweden", "Japan"]
+      }
+    },
+    {
+      "id": "q409",
+      "difficulty": 3,
+      "category": "geo",
+      "fr": {
+        "q": "L'Islande est plus grande que l'île d'Irlande.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "Iceland is larger than the island of Ireland.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q410",
+      "difficulty": 1,
+      "category": "geo",
+      "fr": {
+        "q": "Le Japon est un archipel.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "Japan is an archipelago.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q411",
+      "difficulty": 1,
+      "category": "geo",
+      "fr": {
+        "q": "L'Alaska appartient au Canada.",
+        "answers": ["Faux", "Vrai"]
+      },
+      "en": {
+        "q": "Alaska belongs to Canada.",
+        "answers": ["False", "True"]
+      }
+    },
+    {
+      "id": "q412",
+      "difficulty": 1,
+      "category": "sci",
+      "fr": {
+        "q": "Planète surnommée « la planète bleue » ?",
+        "answers": ["Terre", "Mars", "Vénus", "Jupiter"]
+      },
+      "en": {
+        "q": "Planet nicknamed \"the blue planet\"?",
+        "answers": ["Earth", "Mars", "Venus", "Jupiter"]
+      }
+    },
+    {
+      "id": "q413",
+      "difficulty": 2,
+      "category": "sci",
+      "fr": {
+        "q": "Symbole chimique de l'oxygène ?",
+        "answers": ["O", "Ox", "Og", "Os"]
+      },
+      "en": {
+        "q": "Chemical symbol for oxygen?",
+        "answers": ["O", "Ox", "Og", "Os"]
+      }
+    },
+    {
+      "id": "q414",
+      "difficulty": 3,
+      "category": "sci",
+      "fr": {
+        "q": "Symbole chimique du sodium ?",
+        "answers": ["Na", "So", "Sd", "S"]
+      },
+      "en": {
+        "q": "Chemical symbol for sodium?",
+        "answers": ["Na", "So", "Sd", "S"]
+      }
+    },
+    {
+      "id": "q415",
+      "difficulty": 2,
+      "category": "sci",
+      "fr": {
+        "q": "Plus petite planète du système solaire ?",
+        "answers": ["Mercure", "Mars", "Vénus", "Terre"]
+      },
+      "en": {
+        "q": "Smallest planet in the Solar System?",
+        "answers": ["Mercury", "Mars", "Venus", "Earth"]
+      }
+    },
+    {
+      "id": "q416",
+      "difficulty": 3,
+      "category": "sci",
+      "fr": {
+        "q": "Temps de trajet de la lumière du Soleil à la Terre ?",
+        "answers": ["8 minutes", "8 secondes", "8 heures", "1 jour"]
+      },
+      "en": {
+        "q": "Time for sunlight to reach Earth?",
+        "answers": ["8 minutes", "8 seconds", "8 hours", "1 day"]
+      }
+    },
+    {
+      "id": "q417",
+      "difficulty": 3,
+      "category": "sci",
+      "fr": {
+        "q": "Unité de la résistance électrique ?",
+        "answers": ["Ohm", "Volt", "Watt", "Ampère"]
+      },
+      "en": {
+        "q": "Unit of electrical resistance?",
+        "answers": ["Ohm", "Volt", "Watt", "Ampere"]
+      }
+    },
+    {
+      "id": "q418",
+      "difficulty": 2,
+      "category": "sci",
+      "fr": {
+        "q": "Qui a énoncé la loi de la gravitation universelle ?",
+        "answers": ["Newton", "Einstein", "Galilée", "Kepler"]
+      },
+      "en": {
+        "q": "Who stated the law of universal gravitation?",
+        "answers": ["Newton", "Einstein", "Galileo", "Kepler"]
+      }
+    },
+    {
+      "id": "q419",
+      "difficulty": 1,
+      "category": "sci",
+      "fr": {
+        "q": "Combien de sens chez l'humain (tradition) ?",
+        "answers": ["5", "4", "6", "7"]
+      },
+      "en": {
+        "q": "How many senses do humans have (traditionally)?",
+        "answers": ["5", "4", "6", "7"]
+      }
+    },
+    {
+      "id": "q420",
+      "difficulty": 2,
+      "category": "sci",
+      "fr": {
+        "q": "Vitamine fabriquée par la peau au soleil ?",
+        "answers": ["D", "C", "A", "B12"]
+      },
+      "en": {
+        "q": "Vitamin the skin makes in sunlight?",
+        "answers": ["D", "C", "A", "B12"]
+      }
+    },
+    {
+      "id": "q421",
+      "difficulty": 2,
+      "category": "sci",
+      "fr": {
+        "q": "Particule de charge négative ?",
+        "answers": ["Électron", "Proton", "Neutron", "Photon"]
+      },
+      "en": {
+        "q": "Negatively charged particle?",
+        "answers": ["Electron", "Proton", "Neutron", "Photon"]
+      }
+    },
+    {
+      "id": "q422",
+      "difficulty": 3,
+      "category": "sci",
+      "fr": {
+        "q": "Élément le plus abondant dans l'Univers ?",
+        "answers": ["Hydrogène", "Hélium", "Oxygène", "Carbone"]
+      },
+      "en": {
+        "q": "Most abundant element in the Universe?",
+        "answers": ["Hydrogen", "Helium", "Oxygen", "Carbon"]
+      }
+    },
+    {
+      "id": "q423",
+      "difficulty": 1,
+      "category": "sci",
+      "fr": {
+        "q": "La glace, c’est de l’eau à l’état…",
+        "answers": ["Solide", "Liquide", "Gazeux", "Plasma"]
+      },
+      "en": {
+        "q": "Ice is water in which state?",
+        "answers": ["Solid", "Liquid", "Gas", "Plasma"]
+      }
+    },
+    {
+      "id": "q424",
+      "difficulty": 3,
+      "category": "sci",
+      "fr": {
+        "q": "Température du zéro absolu ?",
+        "answers": ["−273,15 °C", "−100 °C", "−459 °C", "−373 °C"]
+      },
+      "en": {
+        "q": "Absolute zero temperature?",
+        "answers": ["−273.15 °C", "−100 °C", "−459 °C", "−373 °C"]
+      }
+    },
+    {
+      "id": "q425",
+      "difficulty": 3,
+      "category": "sci",
+      "fr": {
+        "q": "Plus grande lune de Jupiter ?",
+        "answers": ["Ganymède", "Io", "Europe", "Callisto"]
+      },
+      "en": {
+        "q": "Jupiter's largest moon?",
+        "answers": ["Ganymede", "Io", "Europa", "Callisto"]
+      }
+    },
+    {
+      "id": "q426",
+      "difficulty": 2,
+      "category": "sci",
+      "fr": {
+        "q": "Auteur de « L'Origine des espèces » (1859) ?",
+        "answers": ["Darwin", "Lamarck", "Mendel", "Pasteur"]
+      },
+      "en": {
+        "q": "Author of \"On the Origin of Species\" (1859)?",
+        "answers": ["Darwin", "Lamarck", "Mendel", "Pasteur"]
+      }
+    },
+    {
+      "id": "q427",
+      "difficulty": 2,
+      "category": "sci",
+      "fr": {
+        "q": "Créateur du vaccin contre la rage (1885) ?",
+        "answers": ["Pasteur", "Fleming", "Koch", "Curie"]
+      },
+      "en": {
+        "q": "Who made the rabies vaccine (1885)?",
+        "answers": ["Pasteur", "Fleming", "Koch", "Curie"]
+      }
+    },
+    {
+      "id": "q428",
+      "difficulty": 2,
+      "category": "sci",
+      "fr": {
+        "q": "Combien de cavités dans le cœur humain ?",
+        "answers": ["4", "2", "3", "6"]
+      },
+      "en": {
+        "q": "How many chambers in the human heart?",
+        "answers": ["4", "2", "3", "6"]
+      }
+    },
+    {
+      "id": "q429",
+      "difficulty": 3,
+      "category": "sci",
+      "fr": {
+        "q": "Plus petit os du corps humain ?",
+        "answers": ["Étrier", "Marteau", "Enclume", "Phalange"]
+      },
+      "en": {
+        "q": "Smallest bone in the human body?",
+        "answers": ["Stapes", "Malleus", "Incus", "Phalanx"]
+      }
+    },
+    {
+      "id": "q430",
+      "difficulty": 2,
+      "category": "sci",
+      "fr": {
+        "q": "Organes qui filtrent le sang et font l’urine ?",
+        "answers": ["Reins", "Foie", "Rate", "Poumons"]
+      },
+      "en": {
+        "q": "Organs that filter blood into urine?",
+        "answers": ["Kidneys", "Liver", "Spleen", "Lungs"]
+      }
+    },
+    {
+      "id": "q431",
+      "difficulty": 2,
+      "category": "sci",
+      "fr": {
+        "q": "Partie colorée de l'œil ?",
+        "answers": ["Iris", "Pupille", "Rétine", "Cornée"]
+      },
+      "en": {
+        "q": "Coloured part of the eye?",
+        "answers": ["Iris", "Pupil", "Retina", "Cornea"]
+      }
+    },
+    {
+      "id": "q432",
+      "difficulty": 2,
+      "category": "sci",
+      "fr": {
+        "q": "Formule du dioxyde de carbone ?",
+        "answers": ["CO2", "CO", "C2O", "CH4"]
+      },
+      "en": {
+        "q": "Formula of carbon dioxide?",
+        "answers": ["CO2", "CO", "C2O", "CH4"]
+      }
+    },
+    {
+      "id": "q433",
+      "difficulty": 3,
+      "category": "sci",
+      "fr": {
+        "q": "Unité de la fréquence ?",
+        "answers": ["Hertz", "Décibel", "Watt", "Newton"]
+      },
+      "en": {
+        "q": "Unit of frequency?",
+        "answers": ["Hertz", "Decibel", "Watt", "Newton"]
+      }
+    },
+    {
+      "id": "q434",
+      "difficulty": 2,
+      "category": "sci",
+      "fr": {
+        "q": "Unité du niveau sonore ?",
+        "answers": ["Décibel", "Hertz", "Lux", "Ohm"]
+      },
+      "en": {
+        "q": "Unit of sound level?",
+        "answers": ["Decibel", "Hertz", "Lux", "Ohm"]
+      }
+    },
+    {
+      "id": "q435",
+      "difficulty": 2,
+      "category": "sci",
+      "fr": {
+        "q": "L'or est attiré par un aimant.",
+        "answers": ["Faux", "Vrai"]
+      },
+      "en": {
+        "q": "Gold is attracted by a magnet.",
+        "answers": ["False", "True"]
+      }
+    },
+    {
+      "id": "q436",
+      "difficulty": 3,
+      "category": "sci",
+      "fr": {
+        "q": "La Terre est plus proche du Soleil en janvier qu’en juillet.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "Earth is closer to the Sun in January than in July.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q437",
+      "difficulty": 1,
+      "category": "sci",
+      "fr": {
+        "q": "L'eau contient de l'hydrogène et de l'oxygène.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "Water contains hydrogen and oxygen.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q438",
+      "difficulty": 2,
+      "category": "sci",
+      "fr": {
+        "q": "La Grande Tache rouge est une tempête sur Jupiter.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "The Great Red Spot is a storm on Jupiter.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q439",
+      "difficulty": 2,
+      "category": "sci",
+      "fr": {
+        "q": "L'année-lumière est une unité de temps.",
+        "answers": ["Faux", "Vrai"]
+      },
+      "en": {
+        "q": "A light-year is a unit of time.",
+        "answers": ["False", "True"]
+      }
+    },
+    {
+      "id": "q440",
+      "difficulty": 3,
+      "category": "sci",
+      "fr": {
+        "q": "Le cerveau n’a pas de récepteurs de la douleur.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "The brain itself has no pain receptors.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q441",
+      "difficulty": 1,
+      "category": "hist",
+      "fr": {
+        "q": "Premier président des États-Unis ?",
+        "answers": ["Washington", "Lincoln", "Jefferson", "John Adams"]
+      },
+      "en": {
+        "q": "First president of the United States?",
+        "answers": ["Washington", "Lincoln", "Jefferson", "John Adams"]
+      }
+    },
+    {
+      "id": "q442",
+      "difficulty": 3,
+      "category": "hist",
+      "fr": {
+        "q": "Empereur couronné à Rome en l'an 800 ?",
+        "answers": ["Charlemagne", "Clovis", "Napoléon", "Louis IX"]
+      },
+      "en": {
+        "q": "Emperor crowned in Rome in the year 800?",
+        "answers": ["Charlemagne", "Clovis", "Napoleon", "Louis IX"]
+      }
+    },
+    {
+      "id": "q443",
+      "difficulty": 2,
+      "category": "hist",
+      "fr": {
+        "q": "Frère jumeau de Romulus selon la légende ?",
+        "answers": ["Rémus", "Castor", "Pollux", "Énée"]
+      },
+      "en": {
+        "q": "Romulus's twin brother in legend?",
+        "answers": ["Remus", "Castor", "Pollux", "Aeneas"]
+      }
+    },
+    {
+      "id": "q444",
+      "difficulty": 1,
+      "category": "hist",
+      "fr": {
+        "q": "Pays des samouraïs ?",
+        "answers": ["Japon", "Chine", "Corée", "Mongolie"]
+      },
+      "en": {
+        "q": "Land of the samurai?",
+        "answers": ["Japan", "China", "Korea", "Mongolia"]
+      }
+    },
+    {
+      "id": "q445",
+      "difficulty": 1,
+      "category": "hist",
+      "fr": {
+        "q": "Ville coupée par un mur de 1961 à 1989 ?",
+        "answers": ["Berlin", "Vienne", "Varsovie", "Prague"]
+      },
+      "en": {
+        "q": "City split by a wall from 1961 to 1989?",
+        "answers": ["Berlin", "Vienna", "Warsaw", "Prague"]
+      }
+    },
+    {
+      "id": "q446",
+      "difficulty": 2,
+      "category": "hist",
+      "fr": {
+        "q": "Année de l’armistice de la Grande Guerre ?",
+        "answers": ["1918", "1917", "1919", "1914"]
+      },
+      "en": {
+        "q": "Year of the armistice ending WWI?",
+        "answers": ["1918", "1917", "1919", "1914"]
+      }
+    },
+    {
+      "id": "q447",
+      "difficulty": 2,
+      "category": "hist",
+      "fr": {
+        "q": "Qui a prononcé « I have a dream » ?",
+        "answers": ["Martin Luther King", "Malcolm X", "Nelson Mandela", "John F. Kennedy"]
+      },
+      "en": {
+        "q": "Who said \"I have a dream\"?",
+        "answers": ["Martin Luther King", "Malcolm X", "Nelson Mandela", "John F. Kennedy"]
+      }
+    },
+    {
+      "id": "q448",
+      "difficulty": 2,
+      "category": "hist",
+      "fr": {
+        "q": "Président sud-africain emprisonné 27 ans ?",
+        "answers": ["Nelson Mandela", "Desmond Tutu", "Jacob Zuma", "Thabo Mbeki"]
+      },
+      "en": {
+        "q": "South African president jailed for 27 years?",
+        "answers": ["Nelson Mandela", "Desmond Tutu", "Jacob Zuma", "Thabo Mbeki"]
+      }
+    },
+    {
+      "id": "q449",
+      "difficulty": 3,
+      "category": "hist",
+      "fr": {
+        "q": "Abolition définitive de l'esclavage en France ?",
+        "answers": ["1848", "1789", "1815", "1905"]
+      },
+      "en": {
+        "q": "Final abolition of slavery in France?",
+        "answers": ["1848", "1789", "1815", "1905"]
+      }
+    },
+    {
+      "id": "q450",
+      "difficulty": 3,
+      "category": "hist",
+      "fr": {
+        "q": "Capitale de l'Empire aztèque ?",
+        "answers": ["Tenochtitlan", "Cuzco", "Tikal", "Chichén Itzá"]
+      },
+      "en": {
+        "q": "Capital of the Aztec Empire?",
+        "answers": ["Tenochtitlan", "Cusco", "Tikal", "Chichén Itzá"]
+      }
+    },
+    {
+      "id": "q451",
+      "difficulty": 2,
+      "category": "hist",
+      "fr": {
+        "q": "Roi de France guillotiné en 1793 ?",
+        "answers": ["Louis XVI", "Louis XIV", "Louis XV", "Henri IV"]
+      },
+      "en": {
+        "q": "French king guillotined in 1793?",
+        "answers": ["Louis XVI", "Louis XIV", "Louis XV", "Henry IV"]
+      }
+    },
+    {
+      "id": "q452",
+      "difficulty": 2,
+      "category": "hist",
+      "fr": {
+        "q": "Année du débarquement en Normandie ?",
+        "answers": ["1944", "1942", "1945", "1943"]
+      },
+      "en": {
+        "q": "Year of the D-Day landings in Normandy?",
+        "answers": ["1944", "1942", "1945", "1943"]
+      }
+    },
+    {
+      "id": "q453",
+      "difficulty": 3,
+      "category": "hist",
+      "fr": {
+        "q": "Lieu du traité de paix de 1919 avec l’Allemagne ?",
+        "answers": ["Versailles", "Fontainebleau", "Chambord", "Vincennes"]
+      },
+      "en": {
+        "q": "Where was the 1919 peace treaty with Germany signed?",
+        "answers": ["Versailles", "Fontainebleau", "Chambord", "Vincennes"]
+      }
+    },
+    {
+      "id": "q454",
+      "difficulty": 3,
+      "category": "hist",
+      "fr": {
+        "q": "Mur romain construit en Grande-Bretagne ?",
+        "answers": ["Mur d'Hadrien", "Mur d'Auguste", "Mur de Néron", "Mur de Trajan"]
+      },
+      "en": {
+        "q": "Roman wall built in Britain?",
+        "answers": ["Hadrian's Wall", "Augustus' Wall", "Nero's Wall", "Trajan's Wall"]
+      }
+    },
+    {
+      "id": "q455",
+      "difficulty": 3,
+      "category": "hist",
+      "fr": {
+        "q": "Ville où JFK a été assassiné ?",
+        "answers": ["Dallas", "Houston", "Washington", "Chicago"]
+      },
+      "en": {
+        "q": "City where JFK was assassinated?",
+        "answers": ["Dallas", "Houston", "Washington", "Chicago"]
+      }
+    },
+    {
+      "id": "q456",
+      "difficulty": 3,
+      "category": "hist",
+      "fr": {
+        "q": "Année de la dissolution de l'URSS ?",
+        "answers": ["1991", "1989", "1985", "1993"]
+      },
+      "en": {
+        "q": "Year the USSR was dissolved?",
+        "answers": ["1991", "1989", "1985", "1993"]
+      }
+    },
+    {
+      "id": "q457",
+      "difficulty": 1,
+      "category": "hist",
+      "fr": {
+        "q": "Peuple des Jeux olympiques antiques ?",
+        "answers": ["Grecs", "Romains", "Égyptiens", "Perses"]
+      },
+      "en": {
+        "q": "People of the ancient Olympic Games?",
+        "answers": ["Greeks", "Romans", "Egyptians", "Persians"]
+      }
+    },
+    {
+      "id": "q458",
+      "difficulty": 3,
+      "category": "hist",
+      "fr": {
+        "q": "Qui a franchi les Alpes avec des éléphants ?",
+        "answers": ["Hannibal", "Jules César", "Attila", "Vercingétorix"]
+      },
+      "en": {
+        "q": "Who crossed the Alps with elephants?",
+        "answers": ["Hannibal", "Julius Caesar", "Attila", "Vercingetorix"]
+      }
+    },
+    {
+      "id": "q459",
+      "difficulty": 3,
+      "category": "hist",
+      "fr": {
+        "q": "Roi de Macédoine qui conquit la Perse ?",
+        "answers": ["Alexandre le Grand", "Philippe II", "Darius", "Xerxès"]
+      },
+      "en": {
+        "q": "Macedonian king who conquered Persia?",
+        "answers": ["Alexander the Great", "Philip II", "Darius", "Xerxes"]
+      }
+    },
+    {
+      "id": "q460",
+      "difficulty": 2,
+      "category": "hist",
+      "fr": {
+        "q": "Napoléon Bonaparte est né en Corse.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "Napoleon Bonaparte was born in Corsica.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q461",
+      "difficulty": 1,
+      "category": "hist",
+      "fr": {
+        "q": "Le Colisée a été construit par les Grecs.",
+        "answers": ["Faux", "Vrai"]
+      },
+      "en": {
+        "q": "The Colosseum was built by the Greeks.",
+        "answers": ["False", "True"]
+      }
+    },
+    {
+      "id": "q462",
+      "difficulty": 3,
+      "category": "hist",
+      "fr": {
+        "q": "Jules César fut le premier empereur romain.",
+        "answers": ["Faux", "Vrai"]
+      },
+      "en": {
+        "q": "Julius Caesar was the first Roman emperor.",
+        "answers": ["False", "True"]
+      }
+    },
+    {
+      "id": "q463",
+      "difficulty": 2,
+      "category": "hist",
+      "fr": {
+        "q": "La tour Eiffel a été bâtie pour l'Exposition de 1889.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "The Eiffel Tower was built for the 1889 World Fair.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q464",
+      "difficulty": 1,
+      "category": "sport",
+      "fr": {
+        "q": "Sport de Zinédine Zidane ?",
+        "answers": ["Football", "Rugby", "Tennis", "Handball"]
+      },
+      "en": {
+        "q": "Zinedine Zidane's sport?",
+        "answers": ["Football", "Rugby", "Tennis", "Handball"]
+      }
+    },
+    {
+      "id": "q465",
+      "difficulty": 1,
+      "category": "sport",
+      "fr": {
+        "q": "Vainqueur de la Coupe du monde 2018 ?",
+        "answers": ["France", "Croatie", "Belgique", "Brésil"]
+      },
+      "en": {
+        "q": "Winner of the 2018 World Cup?",
+        "answers": ["France", "Croatia", "Belgium", "Brazil"]
+      }
+    },
+    {
+      "id": "q466",
+      "difficulty": 2,
+      "category": "sport",
+      "fr": {
+        "q": "Sport de Teddy Riner ?",
+        "answers": ["Judo", "Lutte", "Boxe", "Karaté"]
+      },
+      "en": {
+        "q": "Teddy Riner's sport?",
+        "answers": ["Judo", "Wrestling", "Boxing", "Karate"]
+      }
+    },
+    {
+      "id": "q467",
+      "difficulty": 1,
+      "category": "sport",
+      "fr": {
+        "q": "Ville des JO d’été 2024 ?",
+        "answers": ["Paris", "Los Angeles", "Tokyo", "Londres"]
+      },
+      "en": {
+        "q": "City of the 2024 Summer Olympics?",
+        "answers": ["Paris", "Los Angeles", "Tokyo", "London"]
+      }
+    },
+    {
+      "id": "q468",
+      "difficulty": 2,
+      "category": "sport",
+      "fr": {
+        "q": "Ville des JO d’été 2012 ?",
+        "answers": ["Londres", "Pékin", "Rio", "Athènes"]
+      },
+      "en": {
+        "q": "City of the 2012 Summer Olympics?",
+        "answers": ["London", "Beijing", "Rio", "Athens"]
+      }
+    },
+    {
+      "id": "q469",
+      "difficulty": 2,
+      "category": "sport",
+      "fr": {
+        "q": "Sport qui se joue avec un volant ?",
+        "answers": ["Badminton", "Tennis", "Squash", "Ping-pong"]
+      },
+      "en": {
+        "q": "Sport played with a shuttlecock?",
+        "answers": ["Badminton", "Tennis", "Squash", "Table tennis"]
+      }
+    },
+    {
+      "id": "q470",
+      "difficulty": 2,
+      "category": "sport",
+      "fr": {
+        "q": "Longueur d'une piscine olympique ?",
+        "answers": ["50 m", "25 m", "100 m", "33 m"]
+      },
+      "en": {
+        "q": "Length of an Olympic pool?",
+        "answers": ["50 m", "25 m", "100 m", "33 m"]
+      }
+    },
+    {
+      "id": "q471",
+      "difficulty": 3,
+      "category": "sport",
+      "fr": {
+        "q": "Joueurs par équipe au handball (sur le terrain) ?",
+        "answers": ["7", "6", "5", "8"]
+      },
+      "en": {
+        "q": "Handball players per team on court?",
+        "answers": ["7", "6", "5", "8"]
+      }
+    },
+    {
+      "id": "q472",
+      "difficulty": 2,
+      "category": "sport",
+      "fr": {
+        "q": "Pays d'origine du rugby ?",
+        "answers": ["Angleterre", "France", "Nouvelle-Zélande", "Australie"]
+      },
+      "en": {
+        "q": "Country where rugby was born?",
+        "answers": ["England", "France", "New Zealand", "Australia"]
+      }
+    },
+    {
+      "id": "q473",
+      "difficulty": 3,
+      "category": "sport",
+      "fr": {
+        "q": "Maillot du meilleur grimpeur du Tour ?",
+        "answers": ["À pois rouges", "Jaune", "Vert", "Blanc"]
+      },
+      "en": {
+        "q": "Tour de France best climber's jersey?",
+        "answers": ["Polka dot", "Yellow", "Green", "White"]
+      }
+    },
+    {
+      "id": "q474",
+      "difficulty": 2,
+      "category": "sport",
+      "fr": {
+        "q": "Au tennis, score après 15 ?",
+        "answers": ["30", "20", "25", "40"]
+      },
+      "en": {
+        "q": "In tennis, the score after 15?",
+        "answers": ["30", "20", "25", "40"]
+      }
+    },
+    {
+      "id": "q475",
+      "difficulty": 1,
+      "category": "sport",
+      "fr": {
+        "q": "Pays du sumo ?",
+        "answers": ["Japon", "Chine", "Corée", "Mongolie"]
+      },
+      "en": {
+        "q": "Home country of sumo?",
+        "answers": ["Japan", "China", "Korea", "Mongolia"]
+      }
+    },
+    {
+      "id": "q476",
+      "difficulty": 2,
+      "category": "sport",
+      "fr": {
+        "q": "Combien de quilles au bowling ?",
+        "answers": ["10", "9", "12", "8"]
+      },
+      "en": {
+        "q": "How many pins in bowling?",
+        "answers": ["10", "9", "12", "8"]
+      }
+    },
+    {
+      "id": "q477",
+      "difficulty": 2,
+      "category": "sport",
+      "fr": {
+        "q": "Au basket, un lancer franc vaut…",
+        "answers": ["1 point", "2 points", "3 points", "0 point"]
+      },
+      "en": {
+        "q": "In basketball, a free throw is worth…",
+        "answers": ["1 point", "2 points", "3 points", "0 points"]
+      }
+    },
+    {
+      "id": "q478",
+      "difficulty": 3,
+      "category": "sport",
+      "fr": {
+        "q": "Au tennis, comment dit-on 40-40 ?",
+        "answers": ["Égalité", "Avantage", "Jeu blanc", "Break"]
+      },
+      "en": {
+        "q": "In tennis, what is 40-40 called?",
+        "answers": ["Deuce", "Advantage", "Love game", "Break"]
+      }
+    },
+    {
+      "id": "q479",
+      "difficulty": 3,
+      "category": "sport",
+      "fr": {
+        "q": "Pays où le basket a été inventé ?",
+        "answers": ["États-Unis", "Brésil", "France", "Angleterre"]
+      },
+      "en": {
+        "q": "Country where basketball was invented?",
+        "answers": ["USA", "Brazil", "France", "England"]
+      }
+    },
+    {
+      "id": "q480",
+      "difficulty": 2,
+      "category": "sport",
+      "fr": {
+        "q": "Sport où l’on marque un « touchdown » ?",
+        "answers": ["Football américain", "Rugby", "Baseball", "Hockey"]
+      },
+      "en": {
+        "q": "Sport where you score a \"touchdown\"?",
+        "answers": ["American football", "Rugby", "Baseball", "Hockey"]
+      }
+    },
+    {
+      "id": "q481",
+      "difficulty": 2,
+      "category": "sport",
+      "fr": {
+        "q": "Un match de rugby à XV dure 80 minutes.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "A rugby union match lasts 80 minutes.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q482",
+      "difficulty": 1,
+      "category": "sport",
+      "fr": {
+        "q": "Le hockey sur glace se joue avec un palet.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "Ice hockey is played with a puck.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q483",
+      "difficulty": 3,
+      "category": "sport",
+      "fr": {
+        "q": "Le Tour de France a eu lieu chaque année depuis 1903.",
+        "answers": ["Faux", "Vrai"]
+      },
+      "en": {
+        "q": "The Tour de France has run every year since 1903.",
+        "answers": ["False", "True"]
+      }
+    },
+    {
+      "id": "q484",
+      "difficulty": 2,
+      "category": "sport",
+      "fr": {
+        "q": "Stade de l'Olympique Lyonnais ?",
+        "answers": ["Groupama Stadium", "Stade Vélodrome", "Parc des Princes", "Allianz Riviera"]
+      },
+      "en": {
+        "q": "Home stadium of Olympique Lyonnais?",
+        "answers": ["Groupama Stadium", "Stade Vélodrome", "Parc des Princes", "Allianz Riviera"]
+      }
+    },
+    {
+      "id": "q485",
+      "difficulty": 3,
+      "category": "sport",
+      "fr": {
+        "q": "Titres de Ligue 1 d'affilée de l'OL (2002-2008) ?",
+        "answers": ["7", "5", "6", "8"]
+      },
+      "en": {
+        "q": "Lyon’s consecutive Ligue 1 titles (2002-2008)?",
+        "answers": ["7", "5", "6", "8"]
+      }
+    },
+    {
+      "id": "q486",
+      "difficulty": 2,
+      "category": "sport",
+      "fr": {
+        "q": "Surnom des joueurs de l'Olympique Lyonnais ?",
+        "answers": ["Les Gones", "Les Canaris", "Les Verts", "Les Aiglons"]
+      },
+      "en": {
+        "q": "Nickname of Olympique Lyonnais players?",
+        "answers": ["Les Gones", "Les Canaris", "Les Verts", "Les Aiglons"]
+      }
+    },
+    {
+      "id": "q487",
+      "difficulty": 3,
+      "category": "sport",
+      "fr": {
+        "q": "Année de création de l'Olympique Lyonnais ?",
+        "answers": ["1950", "1902", "1970", "1932"]
+      },
+      "en": {
+        "q": "Year Olympique Lyonnais was founded?",
+        "answers": ["1950", "1902", "1970", "1932"]
+      }
+    },
+    {
+      "id": "q488",
+      "difficulty": 3,
+      "category": "sport",
+      "fr": {
+        "q": "Commune du Groupama Stadium de l'OL ?",
+        "answers": ["Décines-Charpieu", "Villeurbanne", "Vénissieux", "Bron"]
+      },
+      "en": {
+        "q": "Town of the Groupama Stadium (Lyon)?",
+        "answers": ["Décines-Charpieu", "Villeurbanne", "Vénissieux", "Bron"]
+      }
+    },
+    {
+      "id": "q489",
+      "difficulty": 2,
+      "category": "sport",
+      "fr": {
+        "q": "Joueur de l'OL légendaire pour ses coups francs ?",
+        "answers": ["Juninho", "Benzema", "Govou", "Lacazette"]
+      },
+      "en": {
+        "q": "Lyon player famous for his free kicks?",
+        "answers": ["Juninho", "Benzema", "Govou", "Lacazette"]
+      }
+    },
+    {
+      "id": "q490",
+      "difficulty": 2,
+      "category": "sport",
+      "fr": {
+        "q": "Karim Benzema a été formé à l'Olympique Lyonnais.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "Karim Benzema came through the Olympique Lyonnais academy.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q491",
+      "difficulty": 3,
+      "category": "sport",
+      "fr": {
+        "q": "Le Groupama Stadium de Lyon a ouvert en 2016.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "Lyon's Groupama Stadium opened in 2016.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q492",
+      "difficulty": 1,
+      "category": "cinema",
+      "fr": {
+        "q": "Princesse qui perd sa pantoufle de verre ?",
+        "answers": ["Cendrillon", "Blanche-Neige", "Aurore", "Belle"]
+      },
+      "en": {
+        "q": "Princess who loses her glass slipper?",
+        "answers": ["Cinderella", "Snow White", "Aurora", "Belle"]
+      }
+    },
+    {
+      "id": "q493",
+      "difficulty": 1,
+      "category": "cinema",
+      "fr": {
+        "q": "Bonhomme de neige de « La Reine des neiges » ?",
+        "answers": ["Olaf", "Sven", "Kristoff", "Hans"]
+      },
+      "en": {
+        "q": "Snowman in \"Frozen\"?",
+        "answers": ["Olaf", "Sven", "Kristoff", "Hans"]
+      }
+    },
+    {
+      "id": "q494",
+      "difficulty": 1,
+      "category": "cinema",
+      "fr": {
+        "q": "Poisson bleu tête en l’air du « Monde de Nemo » ?",
+        "answers": ["Dory", "Marlin", "Gill", "Bruce"]
+      },
+      "en": {
+        "q": "Forgetful blue fish in \"Finding Nemo\"?",
+        "answers": ["Dory", "Marlin", "Gill", "Bruce"]
+      }
+    },
+    {
+      "id": "q495",
+      "difficulty": 2,
+      "category": "cinema",
+      "fr": {
+        "q": "Super-héros roi du Wakanda ?",
+        "answers": ["Black Panther", "Captain America", "Thor", "Hulk"]
+      },
+      "en": {
+        "q": "Superhero king of Wakanda?",
+        "answers": ["Black Panther", "Captain America", "Thor", "Hulk"]
+      }
+    },
+    {
+      "id": "q496",
+      "difficulty": 3,
+      "category": "cinema",
+      "fr": {
+        "q": "Nom du marteau de Thor ?",
+        "answers": ["Mjöllnir", "Excalibur", "Durandal", "Gungnir"]
+      },
+      "en": {
+        "q": "Name of Thor's hammer?",
+        "answers": ["Mjolnir", "Excalibur", "Durendal", "Gungnir"]
+      }
+    },
+    {
+      "id": "q497",
+      "difficulty": 3,
+      "category": "cinema",
+      "fr": {
+        "q": "Réalisateur de « Pulp Fiction » ?",
+        "answers": ["Tarantino", "Scorsese", "Coppola", "Spielberg"]
+      },
+      "en": {
+        "q": "Director of \"Pulp Fiction\"?",
+        "answers": ["Tarantino", "Scorsese", "Coppola", "Spielberg"]
+      }
+    },
+    {
+      "id": "q498",
+      "difficulty": 1,
+      "category": "cinema",
+      "fr": {
+        "q": "Rat cuisinier de « Ratatouille » ?",
+        "answers": ["Rémy", "Émile", "Linguini", "Gusteau"]
+      },
+      "en": {
+        "q": "Cooking rat in \"Ratatouille\"?",
+        "answers": ["Remy", "Emile", "Linguini", "Gusteau"]
+      }
+    },
+    {
+      "id": "q499",
+      "difficulty": 2,
+      "category": "cinema",
+      "fr": {
+        "q": "Récompense suprême du Festival de Cannes ?",
+        "answers": ["Palme d'or", "Lion d'or", "Ours d'or", "Oscar"]
+      },
+      "en": {
+        "q": "Top award of the Cannes Film Festival?",
+        "answers": ["Palme d'Or", "Golden Lion", "Golden Bear", "Oscar"]
+      }
+    },
+    {
+      "id": "q500",
+      "difficulty": 2,
+      "category": "cinema",
+      "fr": {
+        "q": "Film Pixar dans la tête d'une fillette ?",
+        "answers": ["Vice-versa", "Coco", "Là-haut", "Soul"]
+      },
+      "en": {
+        "q": "Pixar film set inside a girl's head?",
+        "answers": ["Inside Out", "Coco", "Up", "Soul"]
+      }
+    },
+    {
+      "id": "q501",
+      "difficulty": 2,
+      "category": "cinema",
+      "fr": {
+        "q": "Dragon d'Harold dans « Dragons » ?",
+        "answers": ["Krokmou", "Smaug", "Saphira", "Drogon"]
+      },
+      "en": {
+        "q": "Hiccup's dragon in \"How to Train Your Dragon\"?",
+        "answers": ["Toothless", "Smaug", "Saphira", "Drogon"]
+      }
+    },
+    {
+      "id": "q502",
+      "difficulty": 2,
+      "category": "cinema",
+      "fr": {
+        "q": "Acteur de Jack dans « Titanic » ?",
+        "answers": ["DiCaprio", "Brad Pitt", "Tom Cruise", "Matt Damon"]
+      },
+      "en": {
+        "q": "Actor who played Jack in \"Titanic\"?",
+        "answers": ["DiCaprio", "Brad Pitt", "Tom Cruise", "Matt Damon"]
+      }
+    },
+    {
+      "id": "q503",
+      "difficulty": 2,
+      "category": "cinema",
+      "fr": {
+        "q": "Père de Luke Skywalker ?",
+        "answers": ["Dark Vador", "Obi-Wan Kenobi", "Yoda", "Han Solo"]
+      },
+      "en": {
+        "q": "Luke Skywalker's father?",
+        "answers": ["Darth Vader", "Obi-Wan Kenobi", "Yoda", "Han Solo"]
+      }
+    },
+    {
+      "id": "q504",
+      "difficulty": 1,
+      "category": "cinema",
+      "fr": {
+        "q": "Prénom de l'agent 007 ?",
+        "answers": ["James", "John", "Jack", "Jason"]
+      },
+      "en": {
+        "q": "Agent 007's first name?",
+        "answers": ["James", "John", "Jack", "Jason"]
+      }
+    },
+    {
+      "id": "q505",
+      "difficulty": 3,
+      "category": "cinema",
+      "fr": {
+        "q": "Film de 1939 où Dorothy suit la route de briques jaunes ?",
+        "answers": ["Le Magicien d'Oz", "Mary Poppins", "Peter Pan", "Pinocchio"]
+      },
+      "en": {
+        "q": "1939 film where Dorothy follows a yellow brick road?",
+        "answers": ["The Wizard of Oz", "Mary Poppins", "Peter Pan", "Pinocchio"]
+      }
+    },
+    {
+      "id": "q506",
+      "difficulty": 3,
+      "category": "cinema",
+      "fr": {
+        "q": "Réalisateur de « Inception » ?",
+        "answers": ["Christopher Nolan", "Ridley Scott", "David Fincher", "Denis Villeneuve"]
+      },
+      "en": {
+        "q": "Director of \"Inception\"?",
+        "answers": ["Christopher Nolan", "Ridley Scott", "David Fincher", "Denis Villeneuve"]
+      }
+    },
+    {
+      "id": "q507",
+      "difficulty": 1,
+      "category": "cinema",
+      "fr": {
+        "q": "Pantin dont le nez s’allonge quand il ment ?",
+        "answers": ["Pinocchio", "Peter Pan", "Dumbo", "Bambi"]
+      },
+      "en": {
+        "q": "Puppet whose nose grows when he lies?",
+        "answers": ["Pinocchio", "Peter Pan", "Dumbo", "Bambi"]
+      }
+    },
+    {
+      "id": "q508",
+      "difficulty": 2,
+      "category": "cinema",
+      "fr": {
+        "q": "Lionne amie d’enfance de Simba ?",
+        "answers": ["Nala", "Sarabi", "Zira", "Kiara"]
+      },
+      "en": {
+        "q": "Simba's childhood friend, a lioness?",
+        "answers": ["Nala", "Sarabi", "Zira", "Kiara"]
+      }
+    },
+    {
+      "id": "q509",
+      "difficulty": 1,
+      "category": "cinema",
+      "fr": {
+        "q": "« Le Roi lion » se passe en Afrique.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "\"The Lion King\" is set in Africa.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q510",
+      "difficulty": 2,
+      "category": "cinema",
+      "fr": {
+        "q": "Le film « Intouchables » (2011) est français.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "The film \"The Intouchables\" (2011) is French.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q511",
+      "difficulty": 2,
+      "category": "cinema",
+      "fr": {
+        "q": "Les frères Lumière, pionniers du cinéma, étaient français.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "The Lumière brothers, cinema pioneers, were French.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q512",
+      "difficulty": 2,
+      "category": "music",
+      "fr": {
+        "q": "Chanteuse de « La Vie en rose » ?",
+        "answers": ["Édith Piaf", "Dalida", "Barbara", "Mireille Mathieu"]
+      },
+      "en": {
+        "q": "Singer of \"La Vie en rose\"?",
+        "answers": ["Édith Piaf", "Dalida", "Barbara", "Mireille Mathieu"]
+      }
+    },
+    {
+      "id": "q513",
+      "difficulty": 2,
+      "category": "music",
+      "fr": {
+        "q": "Duo français de « One More Time » ?",
+        "answers": ["Daft Punk", "Justice", "Air", "Phoenix"]
+      },
+      "en": {
+        "q": "French duo behind \"One More Time\"?",
+        "answers": ["Daft Punk", "Justice", "Air", "Phoenix"]
+      }
+    },
+    {
+      "id": "q514",
+      "difficulty": 3,
+      "category": "music",
+      "fr": {
+        "q": "Compositeur polonais célèbre pour ses nocturnes ?",
+        "answers": ["Chopin", "Liszt", "Dvořák", "Smetana"]
+      },
+      "en": {
+        "q": "Polish composer famous for his nocturnes?",
+        "answers": ["Chopin", "Liszt", "Dvořák", "Smetana"]
+      }
+    },
+    {
+      "id": "q515",
+      "difficulty": 2,
+      "category": "music",
+      "fr": {
+        "q": "Instrument de Louis Armstrong ?",
+        "answers": ["Trompette", "Saxophone", "Piano", "Clarinette"]
+      },
+      "en": {
+        "q": "Louis Armstrong's instrument?",
+        "answers": ["Trumpet", "Saxophone", "Piano", "Clarinet"]
+      }
+    },
+    {
+      "id": "q516",
+      "difficulty": 3,
+      "category": "music",
+      "fr": {
+        "q": "Compositeur du « Boléro » ?",
+        "answers": ["Ravel", "Debussy", "Satie", "Bizet"]
+      },
+      "en": {
+        "q": "Composer of \"Boléro\"?",
+        "answers": ["Ravel", "Debussy", "Satie", "Bizet"]
+      }
+    },
+    {
+      "id": "q517",
+      "difficulty": 3,
+      "category": "music",
+      "fr": {
+        "q": "Compositeur de l'opéra « Carmen » ?",
+        "answers": ["Bizet", "Verdi", "Puccini", "Offenbach"]
+      },
+      "en": {
+        "q": "Composer of the opera \"Carmen\"?",
+        "answers": ["Bizet", "Verdi", "Puccini", "Offenbach"]
+      }
+    },
+    {
+      "id": "q518",
+      "difficulty": 1,
+      "category": "music",
+      "fr": {
+        "q": "Chanteur de « Thriller » ?",
+        "answers": ["Michael Jackson", "Prince", "Stevie Wonder", "Elvis Presley"]
+      },
+      "en": {
+        "q": "Singer of \"Thriller\"?",
+        "answers": ["Michael Jackson", "Prince", "Stevie Wonder", "Elvis Presley"]
+      }
+    },
+    {
+      "id": "q519",
+      "difficulty": 3,
+      "category": "music",
+      "fr": {
+        "q": "Combien de symphonies Beethoven a-t-il achevées ?",
+        "answers": ["9", "5", "7", "12"]
+      },
+      "en": {
+        "q": "How many symphonies did Beethoven complete?",
+        "answers": ["9", "5", "7", "12"]
+      }
+    },
+    {
+      "id": "q520",
+      "difficulty": 1,
+      "category": "music",
+      "fr": {
+        "q": "Pays dont l’hymne est « La Marseillaise » ?",
+        "answers": ["France", "Belgique", "Suisse", "Canada"]
+      },
+      "en": {
+        "q": "Country whose anthem is \"La Marseillaise\"?",
+        "answers": ["France", "Belgium", "Switzerland", "Canada"]
+      }
+    },
+    {
+      "id": "q521",
+      "difficulty": 2,
+      "category": "music",
+      "fr": {
+        "q": "Pays d'origine du reggae ?",
+        "answers": ["Jamaïque", "Cuba", "Brésil", "Trinité-et-Tobago"]
+      },
+      "en": {
+        "q": "Birthplace of reggae?",
+        "answers": ["Jamaica", "Cuba", "Brazil", "Trinidad and Tobago"]
+      }
+    },
+    {
+      "id": "q522",
+      "difficulty": 2,
+      "category": "music",
+      "fr": {
+        "q": "Pays d'origine du flamenco ?",
+        "answers": ["Espagne", "Portugal", "Mexique", "Argentine"]
+      },
+      "en": {
+        "q": "Birthplace of flamenco?",
+        "answers": ["Spain", "Portugal", "Mexico", "Argentina"]
+      }
+    },
+    {
+      "id": "q523",
+      "difficulty": 3,
+      "category": "music",
+      "fr": {
+        "q": "Fréquence standard du la du diapason ?",
+        "answers": ["440 Hz", "400 Hz", "432 Hz", "500 Hz"]
+      },
+      "en": {
+        "q": "Standard tuning pitch of the note A?",
+        "answers": ["440 Hz", "400 Hz", "432 Hz", "500 Hz"]
+      }
+    },
+    {
+      "id": "q524",
+      "difficulty": 3,
+      "category": "music",
+      "fr": {
+        "q": "Groupe britannique de « Wonderwall » ?",
+        "answers": ["Oasis", "Blur", "Radiohead", "Coldplay"]
+      },
+      "en": {
+        "q": "British band behind \"Wonderwall\"?",
+        "answers": ["Oasis", "Blur", "Radiohead", "Coldplay"]
+      }
+    },
+    {
+      "id": "q525",
+      "difficulty": 1,
+      "category": "music",
+      "fr": {
+        "q": "Le violoncelle est plus grand que le violon.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "The cello is bigger than the violin.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q526",
+      "difficulty": 3,
+      "category": "music",
+      "fr": {
+        "q": "Le piano est un instrument à cordes frappées.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "The piano is a struck-string instrument.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q527",
+      "difficulty": 1,
+      "category": "food",
+      "fr": {
+        "q": "Ingrédient principal d'une omelette ?",
+        "answers": ["Œufs", "Lait", "Farine", "Fromage"]
+      },
+      "en": {
+        "q": "Main ingredient of an omelette?",
+        "answers": ["Eggs", "Milk", "Flour", "Cheese"]
+      }
+    },
+    {
+      "id": "q528",
+      "difficulty": 1,
+      "category": "food",
+      "fr": {
+        "q": "Fruit avec lequel on fait le vin ?",
+        "answers": ["Raisin", "Pomme", "Poire", "Cerise"]
+      },
+      "en": {
+        "q": "Fruit used to make wine?",
+        "answers": ["Grape", "Apple", "Pear", "Cherry"]
+      }
+    },
+    {
+      "id": "q529",
+      "difficulty": 2,
+      "category": "food",
+      "fr": {
+        "q": "Région française de la choucroute ?",
+        "answers": ["Alsace", "Bretagne", "Provence", "Normandie"]
+      },
+      "en": {
+        "q": "French region famous for sauerkraut?",
+        "answers": ["Alsace", "Brittany", "Provence", "Normandy"]
+      }
+    },
+    {
+      "id": "q530",
+      "difficulty": 3,
+      "category": "food",
+      "fr": {
+        "q": "Ville des « bouchons », petits restaurants typiques ?",
+        "answers": ["Lyon", "Marseille", "Bordeaux", "Lille"]
+      },
+      "en": {
+        "q": "City of \"bouchons\", typical small bistros?",
+        "answers": ["Lyon", "Marseille", "Bordeaux", "Lille"]
+      }
+    },
+    {
+      "id": "q531",
+      "difficulty": 1,
+      "category": "food",
+      "fr": {
+        "q": "Plat italien de pâtes en couches ?",
+        "answers": ["Lasagnes", "Risotto", "Gnocchis", "Tiramisu"]
+      },
+      "en": {
+        "q": "Italian dish of layered pasta?",
+        "answers": ["Lasagna", "Risotto", "Gnocchi", "Tiramisu"]
+      }
+    },
+    {
+      "id": "q532",
+      "difficulty": 2,
+      "category": "food",
+      "fr": {
+        "q": "Fromage de la pizza margherita ?",
+        "answers": ["Mozzarella", "Parmesan", "Cheddar", "Feta"]
+      },
+      "en": {
+        "q": "Cheese on a margherita pizza?",
+        "answers": ["Mozzarella", "Parmesan", "Cheddar", "Feta"]
+      }
+    },
+    {
+      "id": "q533",
+      "difficulty": 2,
+      "category": "food",
+      "fr": {
+        "q": "Fromage normand vendu en boîte ronde ?",
+        "answers": ["Camembert", "Comté", "Roquefort", "Reblochon"]
+      },
+      "en": {
+        "q": "Norman cheese sold in a round box?",
+        "answers": ["Camembert", "Comté", "Roquefort", "Reblochon"]
+      }
+    },
+    {
+      "id": "q534",
+      "difficulty": 2,
+      "category": "food",
+      "fr": {
+        "q": "Ingrédient principal de la fondue savoyarde ?",
+        "answers": ["Fromage", "Chocolat", "Viande", "Pommes de terre"]
+      },
+      "en": {
+        "q": "Main ingredient of a Savoy fondue?",
+        "answers": ["Cheese", "Chocolate", "Meat", "Potatoes"]
+      }
+    },
+    {
+      "id": "q535",
+      "difficulty": 2,
+      "category": "food",
+      "fr": {
+        "q": "Soupe japonaise de nouilles ?",
+        "answers": ["Ramen", "Sushi", "Tempura", "Sashimi"]
+      },
+      "en": {
+        "q": "Japanese noodle soup?",
+        "answers": ["Ramen", "Sushi", "Tempura", "Sashimi"]
+      }
+    },
+    {
+      "id": "q536",
+      "difficulty": 1,
+      "category": "food",
+      "fr": {
+        "q": "Légume qui rend Popeye fort ?",
+        "answers": ["Épinards", "Brocoli", "Petits pois", "Haricots"]
+      },
+      "en": {
+        "q": "Vegetable that makes Popeye strong?",
+        "answers": ["Spinach", "Broccoli", "Peas", "Beans"]
+      }
+    },
+    {
+      "id": "q537",
+      "difficulty": 2,
+      "category": "food",
+      "fr": {
+        "q": "Pays d'origine du kimchi ?",
+        "answers": ["Corée", "Japon", "Chine", "Viêt Nam"]
+      },
+      "en": {
+        "q": "Home country of kimchi?",
+        "answers": ["Korea", "Japan", "China", "Vietnam"]
+      }
+    },
+    {
+      "id": "q538",
+      "difficulty": 2,
+      "category": "food",
+      "fr": {
+        "q": "Fromage de la tartiflette ?",
+        "answers": ["Reblochon", "Comté", "Brie", "Cantal"]
+      },
+      "en": {
+        "q": "Cheese used in tartiflette?",
+        "answers": ["Reblochon", "Comté", "Brie", "Cantal"]
+      }
+    },
+    {
+      "id": "q539",
+      "difficulty": 2,
+      "category": "food",
+      "fr": {
+        "q": "Soupe froide espagnole à la tomate ?",
+        "answers": ["Gaspacho", "Paella", "Tortilla", "Chorizo"]
+      },
+      "en": {
+        "q": "Cold Spanish tomato soup?",
+        "answers": ["Gazpacho", "Paella", "Tortilla", "Chorizo"]
+      }
+    },
+    {
+      "id": "q540",
+      "difficulty": 3,
+      "category": "food",
+      "fr": {
+        "q": "Le caviar, ce sont des œufs de…",
+        "answers": ["Esturgeon", "Saumon", "Thon", "Morue"]
+      },
+      "en": {
+        "q": "Caviar is the roe of which fish?",
+        "answers": ["Sturgeon", "Salmon", "Tuna", "Cod"]
+      }
+    },
+    {
+      "id": "q541",
+      "difficulty": 1,
+      "category": "food",
+      "fr": {
+        "q": "Vin à bulles de la région de Reims ?",
+        "answers": ["Champagne", "Cidre", "Bordeaux", "Beaujolais"]
+      },
+      "en": {
+        "q": "Sparkling wine from around Reims?",
+        "answers": ["Champagne", "Cider", "Bordeaux", "Beaujolais"]
+      }
+    },
+    {
+      "id": "q542",
+      "difficulty": 2,
+      "category": "food",
+      "fr": {
+        "q": "Gâteau partagé à l'Épiphanie ?",
+        "answers": ["Galette des rois", "Bûche", "Tarte Tatin", "Clafoutis"]
+      },
+      "en": {
+        "q": "Cake shared at Epiphany in France?",
+        "answers": ["King cake", "Yule log", "Tarte Tatin", "Clafoutis"]
+      }
+    },
+    {
+      "id": "q543",
+      "difficulty": 2,
+      "category": "food",
+      "fr": {
+        "q": "La pomme de terre vient d'Amérique du Sud.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "The potato comes from South America.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q544",
+      "difficulty": 3,
+      "category": "food",
+      "fr": {
+        "q": "Le chocolat blanc contient du beurre de cacao.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "White chocolate contains cocoa butter.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q545",
+      "difficulty": 1,
+      "category": "food",
+      "fr": {
+        "q": "Le citron est un agrume.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "The lemon is a citrus fruit.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q546",
+      "difficulty": 1,
+      "category": "animal",
+      "fr": {
+        "q": "Animal qui aboie ?",
+        "answers": ["Chien", "Chat", "Vache", "Canard"]
+      },
+      "en": {
+        "q": "Which animal barks?",
+        "answers": ["Dog", "Cat", "Cow", "Duck"]
+      }
+    },
+    {
+      "id": "q547",
+      "difficulty": 1,
+      "category": "animal",
+      "fr": {
+        "q": "Le petit du cheval ?",
+        "answers": ["Poulain", "Veau", "Agneau", "Chevreau"]
+      },
+      "en": {
+        "q": "A baby horse is a…",
+        "answers": ["Foal", "Calf", "Lamb", "Kid"]
+      }
+    },
+    {
+      "id": "q548",
+      "difficulty": 1,
+      "category": "animal",
+      "fr": {
+        "q": "Animal au très long cou ?",
+        "answers": ["Girafe", "Zèbre", "Hippopotame", "Lion"]
+      },
+      "en": {
+        "q": "Animal with a very long neck?",
+        "answers": ["Giraffe", "Zebra", "Hippo", "Lion"]
+      }
+    },
+    {
+      "id": "q549",
+      "difficulty": 1,
+      "category": "animal",
+      "fr": {
+        "q": "Animal à rayures noires et blanches ?",
+        "answers": ["Zèbre", "Panda", "Tigre", "Vache"]
+      },
+      "en": {
+        "q": "Black-and-white striped animal?",
+        "answers": ["Zebra", "Panda", "Tiger", "Cow"]
+      }
+    },
+    {
+      "id": "q550",
+      "difficulty": 3,
+      "category": "animal",
+      "fr": {
+        "q": "Plus grand reptile vivant ?",
+        "answers": ["Crocodile marin", "Anaconda", "Dragon de Komodo", "Iguane"]
+      },
+      "en": {
+        "q": "Largest living reptile?",
+        "answers": ["Saltwater crocodile", "Anaconda", "Komodo dragon", "Iguana"]
+      }
+    },
+    {
+      "id": "q551",
+      "difficulty": 3,
+      "category": "animal",
+      "fr": {
+        "q": "Mammifère qui pond des œufs ?",
+        "answers": ["Ornithorynque", "Kangourou", "Koala", "Castor"]
+      },
+      "en": {
+        "q": "Mammal that lays eggs?",
+        "answers": ["Platypus", "Kangaroo", "Koala", "Beaver"]
+      }
+    },
+    {
+      "id": "q552",
+      "difficulty": 3,
+      "category": "animal",
+      "fr": {
+        "q": "Animal le plus rapide en piqué ?",
+        "answers": ["Faucon pèlerin", "Aigle royal", "Guépard", "Martinet"]
+      },
+      "en": {
+        "q": "Fastest animal in a dive?",
+        "answers": ["Peregrine falcon", "Golden eagle", "Cheetah", "Swift"]
+      }
+    },
+    {
+      "id": "q553",
+      "difficulty": 2,
+      "category": "animal",
+      "fr": {
+        "q": "Le petit de la grenouille ?",
+        "answers": ["Têtard", "Chenille", "Alevin", "Asticot"]
+      },
+      "en": {
+        "q": "A baby frog is a…",
+        "answers": ["Tadpole", "Caterpillar", "Fry", "Maggot"]
+      }
+    },
+    {
+      "id": "q554",
+      "difficulty": 2,
+      "category": "animal",
+      "fr": {
+        "q": "Plus grand poisson du monde ?",
+        "answers": ["Requin-baleine", "Requin blanc", "Raie manta", "Espadon"]
+      },
+      "en": {
+        "q": "Largest fish in the world?",
+        "answers": ["Whale shark", "Great white", "Manta ray", "Swordfish"]
+      }
+    },
+    {
+      "id": "q555",
+      "difficulty": 2,
+      "category": "animal",
+      "fr": {
+        "q": "Lequel hiberne tout l’hiver ?",
+        "answers": ["Marmotte", "Lapin", "Renard", "Cerf"]
+      },
+      "en": {
+        "q": "Which one hibernates all winter?",
+        "answers": ["Marmot", "Rabbit", "Fox", "Deer"]
+      }
+    },
+    {
+      "id": "q556",
+      "difficulty": 2,
+      "category": "animal",
+      "fr": {
+        "q": "Combien de bosses a un dromadaire ?",
+        "answers": ["1", "2", "3", "0"]
+      },
+      "en": {
+        "q": "How many humps does a dromedary have?",
+        "answers": ["1", "2", "3", "0"]
+      }
+    },
+    {
+      "id": "q557",
+      "difficulty": 1,
+      "category": "animal",
+      "fr": {
+        "q": "Oiseau qui ne vole pas ?",
+        "answers": ["Kiwi", "Moineau", "Mouette", "Hibou"]
+      },
+      "en": {
+        "q": "Which bird cannot fly?",
+        "answers": ["Kiwi", "Sparrow", "Seagull", "Owl"]
+      }
+    },
+    {
+      "id": "q558",
+      "difficulty": 2,
+      "category": "animal",
+      "fr": {
+        "q": "Un groupe de poissons est un…",
+        "answers": ["Banc", "Meute", "Troupeau", "Essaim"]
+      },
+      "en": {
+        "q": "A group of fish is a…",
+        "answers": ["School", "Pack", "Herd", "Swarm"]
+      }
+    },
+    {
+      "id": "q559",
+      "difficulty": 2,
+      "category": "animal",
+      "fr": {
+        "q": "Plus grand des primates ?",
+        "answers": ["Gorille", "Chimpanzé", "Orang-outan", "Babouin"]
+      },
+      "en": {
+        "q": "Largest primate?",
+        "answers": ["Gorilla", "Chimpanzee", "Orangutan", "Baboon"]
+      }
+    },
+    {
+      "id": "q560",
+      "difficulty": 3,
+      "category": "animal",
+      "fr": {
+        "q": "L'escargot possède des milliers de dents.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "A snail has thousands of teeth.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q561",
+      "difficulty": 1,
+      "category": "animal",
+      "fr": {
+        "q": "Le lion est herbivore.",
+        "answers": ["Faux", "Vrai"]
+      },
+      "en": {
+        "q": "The lion is a herbivore.",
+        "answers": ["False", "True"]
+      }
+    },
+    {
+      "id": "q562",
+      "difficulty": 1,
+      "category": "animal",
+      "fr": {
+        "q": "La pieuvre a huit bras.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "An octopus has eight arms.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q563",
+      "difficulty": 2,
+      "category": "animal",
+      "fr": {
+        "q": "Le koala est un ours.",
+        "answers": ["Faux", "Vrai"]
+      },
+      "en": {
+        "q": "The koala is a bear.",
+        "answers": ["False", "True"]
+      }
+    },
+    {
+      "id": "q564",
+      "difficulty": 3,
+      "category": "animal",
+      "fr": {
+        "q": "La girafe a 7 vertèbres au cou, comme nous.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "A giraffe has 7 neck vertebrae, like us.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q565",
+      "difficulty": 1,
+      "category": "tech",
+      "fr": {
+        "q": "Entreprise qui édite Windows ?",
+        "answers": ["Microsoft", "Apple", "Google", "IBM"]
+      },
+      "en": {
+        "q": "Company that makes Windows?",
+        "answers": ["Microsoft", "Apple", "Google", "IBM"]
+      }
+    },
+    {
+      "id": "q566",
+      "difficulty": 1,
+      "category": "tech",
+      "fr": {
+        "q": "Fondateur de Facebook ?",
+        "answers": ["Mark Zuckerberg", "Bill Gates", "Jeff Bezos", "Elon Musk"]
+      },
+      "en": {
+        "q": "Founder of Facebook?",
+        "answers": ["Mark Zuckerberg", "Bill Gates", "Jeff Bezos", "Elon Musk"]
+      }
+    },
+    {
+      "id": "q567",
+      "difficulty": 2,
+      "category": "tech",
+      "fr": {
+        "q": "Entreprise fondée par Jeff Bezos ?",
+        "answers": ["Amazon", "eBay", "Netflix", "Google"]
+      },
+      "en": {
+        "q": "Company founded by Jeff Bezos?",
+        "answers": ["Amazon", "eBay", "Netflix", "Google"]
+      }
+    },
+    {
+      "id": "q568",
+      "difficulty": 1,
+      "category": "tech",
+      "fr": {
+        "q": "Système mobile de Google ?",
+        "answers": ["Android", "iOS", "Windows", "Symbian"]
+      },
+      "en": {
+        "q": "Google's mobile operating system?",
+        "answers": ["Android", "iOS", "Windows", "Symbian"]
+      }
+    },
+    {
+      "id": "q569",
+      "difficulty": 3,
+      "category": "tech",
+      "fr": {
+        "q": "Que signifie « CPU » ?",
+        "answers": [
+          "Central Processing Unit",
+          "Computer Power Unit",
+          "Central Program Utility",
+          "Core Processing User"
+        ]
+      },
+      "en": {
+        "q": "What does \"CPU\" stand for?",
+        "answers": [
+          "Central Processing Unit",
+          "Computer Power Unit",
+          "Central Program Utility",
+          "Core Processing User"
+        ]
+      }
+    },
+    {
+      "id": "q570",
+      "difficulty": 1,
+      "category": "tech",
+      "fr": {
+        "q": "Raccourci pour copier (Windows) ?",
+        "answers": ["Ctrl+C", "Ctrl+V", "Ctrl+X", "Ctrl+Z"]
+      },
+      "en": {
+        "q": "Shortcut to copy (Windows)?",
+        "answers": ["Ctrl+C", "Ctrl+V", "Ctrl+X", "Ctrl+Z"]
+      }
+    },
+    {
+      "id": "q571",
+      "difficulty": 2,
+      "category": "tech",
+      "fr": {
+        "q": "Raccourci pour annuler (Windows) ?",
+        "answers": ["Ctrl+Z", "Ctrl+A", "Ctrl+S", "Ctrl+P"]
+      },
+      "en": {
+        "q": "Shortcut to undo (Windows)?",
+        "answers": ["Ctrl+Z", "Ctrl+A", "Ctrl+S", "Ctrl+P"]
+      }
+    },
+    {
+      "id": "q572",
+      "difficulty": 3,
+      "category": "tech",
+      "fr": {
+        "q": "Langage qui gère le style d'une page web ?",
+        "answers": ["CSS", "HTML", "PHP", "SQL"]
+      },
+      "en": {
+        "q": "Language that styles a web page?",
+        "answers": ["CSS", "HTML", "PHP", "SQL"]
+      }
+    },
+    {
+      "id": "q573",
+      "difficulty": 3,
+      "category": "tech",
+      "fr": {
+        "q": "Année de création de Google ?",
+        "answers": ["1998", "1994", "2004", "2001"]
+      },
+      "en": {
+        "q": "Year Google was founded?",
+        "answers": ["1998", "1994", "2004", "2001"]
+      }
+    },
+    {
+      "id": "q574",
+      "difficulty": 3,
+      "category": "tech",
+      "fr": {
+        "q": "Inventeur du World Wide Web ?",
+        "answers": ["Tim Berners-Lee", "Vinton Cerf", "Steve Jobs", "Alan Turing"]
+      },
+      "en": {
+        "q": "Inventor of the World Wide Web?",
+        "answers": ["Tim Berners-Lee", "Vinton Cerf", "Steve Jobs", "Alan Turing"]
+      }
+    },
+    {
+      "id": "q575",
+      "difficulty": 2,
+      "category": "tech",
+      "fr": {
+        "q": "Le « e » de e-mail signifie…",
+        "answers": ["Electronic", "Easy", "Express", "External"]
+      },
+      "en": {
+        "q": "The \"e\" in e-mail stands for…",
+        "answers": ["Electronic", "Easy", "Express", "External"]
+      }
+    },
+    {
+      "id": "q576",
+      "difficulty": 3,
+      "category": "tech",
+      "fr": {
+        "q": "Animal mascotte de Linux ?",
+        "answers": ["Manchot", "Renard", "Chat", "Hibou"]
+      },
+      "en": {
+        "q": "Animal mascot of Linux?",
+        "answers": ["Penguin", "Fox", "Cat", "Owl"]
+      }
+    },
+    {
+      "id": "q577",
+      "difficulty": 1,
+      "category": "tech",
+      "fr": {
+        "q": "Un gigaoctet est plus grand qu’un mégaoctet.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "A gigabyte is bigger than a megabyte.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q578",
+      "difficulty": 3,
+      "category": "tech",
+      "fr": {
+        "q": "Le premier SMS a été envoyé en 1992.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "The first text message (SMS) was sent in 1992.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q579",
+      "difficulty": 1,
+      "category": "games",
+      "fr": {
+        "q": "Plombier tout en rouge de Nintendo ?",
+        "answers": ["Mario", "Luigi", "Wario", "Toad"]
+      },
+      "en": {
+        "q": "Nintendo's plumber dressed in red?",
+        "answers": ["Mario", "Luigi", "Wario", "Toad"]
+      }
+    },
+    {
+      "id": "q580",
+      "difficulty": 1,
+      "category": "games",
+      "fr": {
+        "q": "Frère de Mario ?",
+        "answers": ["Luigi", "Wario", "Toad", "Yoshi"]
+      },
+      "en": {
+        "q": "Mario's brother?",
+        "answers": ["Luigi", "Wario", "Toad", "Yoshi"]
+      }
+    },
+    {
+      "id": "q581",
+      "difficulty": 2,
+      "category": "games",
+      "fr": {
+        "q": "Princesse du Royaume Champignon ?",
+        "answers": ["Peach", "Zelda", "Daisy", "Samus"]
+      },
+      "en": {
+        "q": "Princess of the Mushroom Kingdom?",
+        "answers": ["Peach", "Zelda", "Daisy", "Samus"]
+      }
+    },
+    {
+      "id": "q582",
+      "difficulty": 1,
+      "category": "games",
+      "fr": {
+        "q": "Dinosaure vert ami de Mario ?",
+        "answers": ["Yoshi", "Bowser", "Rex", "Birdo"]
+      },
+      "en": {
+        "q": "Mario's green dinosaur friend?",
+        "answers": ["Yoshi", "Bowser", "Rex", "Birdo"]
+      }
+    },
+    {
+      "id": "q583",
+      "difficulty": 1,
+      "category": "games",
+      "fr": {
+        "q": "Hérisson bleu de Sega ?",
+        "answers": ["Sonic", "Tails", "Knuckles", "Shadow"]
+      },
+      "en": {
+        "q": "Sega's blue hedgehog?",
+        "answers": ["Sonic", "Tails", "Knuckles", "Shadow"]
+      }
+    },
+    {
+      "id": "q584",
+      "difficulty": 3,
+      "category": "games",
+      "fr": {
+        "q": "Pokémon n° 25 du Pokédex ?",
+        "answers": ["Pikachu", "Raichu", "Évoli", "Mew"]
+      },
+      "en": {
+        "q": "Pokémon #25 in the Pokédex?",
+        "answers": ["Pikachu", "Raichu", "Eevee", "Mew"]
+      }
+    },
+    {
+      "id": "q585",
+      "difficulty": 2,
+      "category": "games",
+      "fr": {
+        "q": "Jeu de blocs qui tombent, né en URSS ?",
+        "answers": ["Tetris", "Pac-Man", "Pong", "Snake"]
+      },
+      "en": {
+        "q": "Falling-block game born in the USSR?",
+        "answers": ["Tetris", "Pac-Man", "Pong", "Snake"]
+      }
+    },
+    {
+      "id": "q586",
+      "difficulty": 1,
+      "category": "games",
+      "fr": {
+        "q": "Jeu de cubes avec des Creepers ?",
+        "answers": ["Minecraft", "Roblox", "Fortnite", "Terraria"]
+      },
+      "en": {
+        "q": "Block game with Creepers?",
+        "answers": ["Minecraft", "Roblox", "Fortnite", "Terraria"]
+      }
+    },
+    {
+      "id": "q587",
+      "difficulty": 1,
+      "category": "games",
+      "fr": {
+        "q": "Boule jaune qui fuit des fantômes ?",
+        "answers": ["Pac-Man", "Kirby", "Pikachu", "Q*bert"]
+      },
+      "en": {
+        "q": "Yellow ball chased by ghosts?",
+        "answers": ["Pac-Man", "Kirby", "Pikachu", "Q*bert"]
+      }
+    },
+    {
+      "id": "q588",
+      "difficulty": 2,
+      "category": "games",
+      "fr": {
+        "q": "Pays d'origine de Nintendo ?",
+        "answers": ["Japon", "États-Unis", "Corée du Sud", "Chine"]
+      },
+      "en": {
+        "q": "Nintendo's home country?",
+        "answers": ["Japan", "USA", "South Korea", "China"]
+      }
+    },
+    {
+      "id": "q589",
+      "difficulty": 1,
+      "category": "games",
+      "fr": {
+        "q": "Entreprise qui fabrique la PlayStation ?",
+        "answers": ["Sony", "Microsoft", "Nintendo", "Sega"]
+      },
+      "en": {
+        "q": "Company that makes the PlayStation?",
+        "answers": ["Sony", "Microsoft", "Nintendo", "Sega"]
+      }
+    },
+    {
+      "id": "q590",
+      "difficulty": 2,
+      "category": "games",
+      "fr": {
+        "q": "Console de salon de Microsoft ?",
+        "answers": ["Xbox", "Switch", "PlayStation", "Wii"]
+      },
+      "en": {
+        "q": "Microsoft's home console?",
+        "answers": ["Xbox", "Switch", "PlayStation", "Wii"]
+      }
+    },
+    {
+      "id": "q591",
+      "difficulty": 3,
+      "category": "games",
+      "fr": {
+        "q": "Studio français créateur de Rayman ?",
+        "answers": ["Ubisoft", "Arkane", "Quantic Dream", "Ankama"]
+      },
+      "en": {
+        "q": "French studio that created Rayman?",
+        "answers": ["Ubisoft", "Arkane", "Quantic Dream", "Ankama"]
+      }
+    },
+    {
+      "id": "q592",
+      "difficulty": 3,
+      "category": "games",
+      "fr": {
+        "q": "Année de sortie de Pong (Atari) ?",
+        "answers": ["1972", "1980", "1965", "1985"]
+      },
+      "en": {
+        "q": "Year Atari released Pong?",
+        "answers": ["1972", "1980", "1965", "1985"]
+      }
+    },
+    {
+      "id": "q593",
+      "difficulty": 2,
+      "category": "games",
+      "fr": {
+        "q": "Boule rose qui avale ses ennemis ?",
+        "answers": ["Kirby", "Rondoudou", "Yoshi", "Pac-Man"]
+      },
+      "en": {
+        "q": "Pink puffball that swallows enemies?",
+        "answers": ["Kirby", "Jigglypuff", "Yoshi", "Pac-Man"]
+      }
+    },
+    {
+      "id": "q594",
+      "difficulty": 2,
+      "category": "games",
+      "fr": {
+        "q": "Tortue géante ennemie de Mario ?",
+        "answers": ["Bowser", "Ganon", "Wario", "Eggman"]
+      },
+      "en": {
+        "q": "Mario's giant turtle enemy?",
+        "answers": ["Bowser", "Ganon", "Wario", "Eggman"]
+      }
+    },
+    {
+      "id": "q595",
+      "difficulty": 3,
+      "category": "games",
+      "fr": {
+        "q": "Savant fou ennemi de Sonic ?",
+        "answers": ["Eggman", "Wily", "Bowser", "Ganon"]
+      },
+      "en": {
+        "q": "Sonic's mad scientist enemy?",
+        "answers": ["Eggman", "Wily", "Bowser", "Ganon"]
+      }
+    },
+    {
+      "id": "q596",
+      "difficulty": 2,
+      "category": "games",
+      "fr": {
+        "q": "Dans « Zelda », le héros s’appelle Zelda.",
+        "answers": ["Faux", "Vrai"]
+      },
+      "en": {
+        "q": "In \"Zelda\", the hero is called Zelda.",
+        "answers": ["False", "True"]
+      }
+    },
+    {
+      "id": "q597",
+      "difficulty": 2,
+      "category": "games",
+      "fr": {
+        "q": "Pac-Man a été créé au Japon.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "Pac-Man was created in Japan.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q598",
+      "difficulty": 1,
+      "category": "cult",
+      "fr": {
+        "q": "Musée parisien de la Joconde ?",
+        "answers": ["Louvre", "Orsay", "Pompidou", "Grand Palais"]
+      },
+      "en": {
+        "q": "Paris museum of the Mona Lisa?",
+        "answers": ["Louvre", "Orsay", "Pompidou", "Grand Palais"]
+      }
+    },
+    {
+      "id": "q599",
+      "difficulty": 1,
+      "category": "cult",
+      "fr": {
+        "q": "Liberté, Égalité, … ?",
+        "answers": ["Fraternité", "Solidarité", "Unité", "Justice"]
+      },
+      "en": {
+        "q": "Liberty, Equality, … ?",
+        "answers": ["Fraternity", "Solidarity", "Unity", "Justice"]
+      }
+    },
+    {
+      "id": "q600",
+      "difficulty": 1,
+      "category": "cult",
+      "fr": {
+        "q": "Date de la fête nationale française ?",
+        "answers": ["14 juillet", "1er mai", "11 novembre", "8 mai"]
+      },
+      "en": {
+        "q": "Date of France's national day?",
+        "answers": ["July 14", "May 1", "November 11", "May 8"]
+      }
+    },
+    {
+      "id": "q601",
+      "difficulty": 2,
+      "category": "cult",
+      "fr": {
+        "q": "Animal symbole de la France ?",
+        "answers": ["Coq", "Aigle", "Lion", "Ours"]
+      },
+      "en": {
+        "q": "Animal symbol of France?",
+        "answers": ["Rooster", "Eagle", "Lion", "Bear"]
+      }
+    },
+    {
+      "id": "q602",
+      "difficulty": 2,
+      "category": "cult",
+      "fr": {
+        "q": "Auteur de « Le Corbeau et le Renard » ?",
+        "answers": ["La Fontaine", "Perrault", "Molière", "Racine"]
+      },
+      "en": {
+        "q": "Author of \"The Crow and the Fox\" fable?",
+        "answers": ["La Fontaine", "Perrault", "Molière", "Racine"]
+      }
+    },
+    {
+      "id": "q603",
+      "difficulty": 3,
+      "category": "cult",
+      "fr": {
+        "q": "Auteur français du « Petit Chaperon rouge » ?",
+        "answers": ["Perrault", "La Fontaine", "Voltaire", "Rabelais"]
+      },
+      "en": {
+        "q": "French author of \"Little Red Riding Hood\"?",
+        "answers": ["Perrault", "La Fontaine", "Voltaire", "Rabelais"]
+      }
+    },
+    {
+      "id": "q604",
+      "difficulty": 3,
+      "category": "cult",
+      "fr": {
+        "q": "Peintre des « Nymphéas » ?",
+        "answers": ["Monet", "Manet", "Renoir", "Degas"]
+      },
+      "en": {
+        "q": "Painter of the \"Water Lilies\"?",
+        "answers": ["Monet", "Manet", "Renoir", "Degas"]
+      }
+    },
+    {
+      "id": "q605",
+      "difficulty": 3,
+      "category": "cult",
+      "fr": {
+        "q": "Régions en France métropolitaine (depuis 2016) ?",
+        "answers": ["13", "22", "18", "12"]
+      },
+      "en": {
+        "q": "Regions in mainland France (since 2016)?",
+        "answers": ["13", "22", "18", "12"]
+      }
+    },
+    {
+      "id": "q606",
+      "difficulty": 2,
+      "category": "cult",
+      "fr": {
+        "q": "Cathédrale parisienne incendiée en 2019 ?",
+        "answers": ["Notre-Dame", "Sacré-Cœur", "Saint-Denis", "Chartres"]
+      },
+      "en": {
+        "q": "Paris cathedral that burned in 2019?",
+        "answers": ["Notre-Dame", "Sacré-Cœur", "Saint-Denis", "Chartres"]
+      }
+    },
+    {
+      "id": "q607",
+      "difficulty": 1,
+      "category": "cult",
+      "fr": {
+        "q": "Château du Roi-Soleil près de Paris ?",
+        "answers": ["Versailles", "Chambord", "Chenonceau", "Amboise"]
+      },
+      "en": {
+        "q": "Sun King's palace near Paris?",
+        "answers": ["Versailles", "Chambord", "Chenonceau", "Amboise"]
+      }
+    },
+    {
+      "id": "q608",
+      "difficulty": 2,
+      "category": "cult",
+      "fr": {
+        "q": "Auteur du « Tartuffe » ?",
+        "answers": ["Molière", "Racine", "Corneille", "Voltaire"]
+      },
+      "en": {
+        "q": "Author of \"Tartuffe\"?",
+        "answers": ["Molière", "Racine", "Corneille", "Voltaire"]
+      }
+    },
+    {
+      "id": "q609",
+      "difficulty": 3,
+      "category": "cult",
+      "fr": {
+        "q": "Sculpteur du « Penseur » ?",
+        "answers": ["Rodin", "Michel-Ange", "Camille Claudel", "Degas"]
+      },
+      "en": {
+        "q": "Sculptor of \"The Thinker\"?",
+        "answers": ["Rodin", "Michelangelo", "Camille Claudel", "Degas"]
+      }
+    },
+    {
+      "id": "q610",
+      "difficulty": 3,
+      "category": "cult",
+      "fr": {
+        "q": "Fleuve qui traverse Bordeaux ?",
+        "answers": ["Garonne", "Dordogne", "Loire", "Charente"]
+      },
+      "en": {
+        "q": "River flowing through Bordeaux?",
+        "answers": ["Garonne", "Dordogne", "Loire", "Charente"]
+      }
+    },
+    {
+      "id": "q611",
+      "difficulty": 2,
+      "category": "cult",
+      "fr": {
+        "q": "Ville surnommée « la Ville rose » ?",
+        "answers": ["Toulouse", "Lyon", "Nantes", "Marseille"]
+      },
+      "en": {
+        "q": "French city nicknamed \"the Pink City\"?",
+        "answers": ["Toulouse", "Lyon", "Nantes", "Marseille"]
+      }
+    },
+    {
+      "id": "q612",
+      "difficulty": 3,
+      "category": "cult",
+      "fr": {
+        "q": "Cité médiévale fortifiée de l'Aude ?",
+        "answers": ["Carcassonne", "Avignon", "Albi", "Nîmes"]
+      },
+      "en": {
+        "q": "Fortified medieval city in the Aude?",
+        "answers": ["Carcassonne", "Avignon", "Albi", "Nîmes"]
+      }
+    },
+    {
+      "id": "q613",
+      "difficulty": 3,
+      "category": "cult",
+      "fr": {
+        "q": "Ville surnommée « capitale des Gaules » ?",
+        "answers": ["Lyon", "Paris", "Marseille", "Autun"]
+      },
+      "en": {
+        "q": "City nicknamed \"capital of the Gauls\"?",
+        "answers": ["Lyon", "Paris", "Marseille", "Autun"]
+      }
+    },
+    {
+      "id": "q614",
+      "difficulty": 2,
+      "category": "cult",
+      "fr": {
+        "q": "Deuxième ville de France par la population ?",
+        "answers": ["Marseille", "Lyon", "Toulouse", "Lille"]
+      },
+      "en": {
+        "q": "France's second city by population?",
+        "answers": ["Marseille", "Lyon", "Toulouse", "Lille"]
+      }
+    },
+    {
+      "id": "q615",
+      "difficulty": 1,
+      "category": "cult",
+      "fr": {
+        "q": "Couleur du cheval blanc d’Henri IV ?",
+        "answers": ["Blanc", "Noir", "Gris", "Marron"]
+      },
+      "en": {
+        "q": "Colour of Henry IV's white horse?",
+        "answers": ["White", "Black", "Grey", "Brown"]
+      }
+    },
+    {
+      "id": "q616",
+      "difficulty": 2,
+      "category": "cult",
+      "fr": {
+        "q": "Le Mont-Saint-Michel est en Normandie.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "Mont-Saint-Michel is in Normandy.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q617",
+      "difficulty": 2,
+      "category": "cult",
+      "fr": {
+        "q": "Le français est une langue officielle du Canada.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "French is an official language of Canada.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q618",
+      "difficulty": 1,
+      "category": "math",
+      "fr": {
+        "q": "Combien font 9 × 9 ?",
+        "answers": ["81", "72", "91", "99"]
+      },
+      "en": {
+        "q": "What is 9 × 9?",
+        "answers": ["81", "72", "91", "99"]
+      }
+    },
+    {
+      "id": "q619",
+      "difficulty": 1,
+      "category": "math",
+      "fr": {
+        "q": "Combien font 6 × 7 ?",
+        "answers": ["42", "36", "48", "49"]
+      },
+      "en": {
+        "q": "What is 6 × 7?",
+        "answers": ["42", "36", "48", "49"]
+      }
+    },
+    {
+      "id": "q620",
+      "difficulty": 1,
+      "category": "math",
+      "fr": {
+        "q": "Le double de 35 ?",
+        "answers": ["70", "60", "65", "75"]
+      },
+      "en": {
+        "q": "Double 35?",
+        "answers": ["70", "60", "65", "75"]
+      }
+    },
+    {
+      "id": "q621",
+      "difficulty": 2,
+      "category": "math",
+      "fr": {
+        "q": "Combien vaut 3 au cube ?",
+        "answers": ["27", "9", "18", "81"]
+      },
+      "en": {
+        "q": "What is 3 cubed?",
+        "answers": ["27", "9", "18", "81"]
+      }
+    },
+    {
+      "id": "q622",
+      "difficulty": 1,
+      "category": "math",
+      "fr": {
+        "q": "Combien de côtés a un pentagone ?",
+        "answers": ["5", "6", "4", "8"]
+      },
+      "en": {
+        "q": "How many sides does a pentagon have?",
+        "answers": ["5", "6", "4", "8"]
+      }
+    },
+    {
+      "id": "q623",
+      "difficulty": 1,
+      "category": "math",
+      "fr": {
+        "q": "Combien font 25 × 4 ?",
+        "answers": ["100", "75", "125", "90"]
+      },
+      "en": {
+        "q": "What is 25 × 4?",
+        "answers": ["100", "75", "125", "90"]
+      }
+    },
+    {
+      "id": "q624",
+      "difficulty": 1,
+      "category": "math",
+      "fr": {
+        "q": "Chiffre romain pour 10 ?",
+        "answers": ["X", "V", "L", "I"]
+      },
+      "en": {
+        "q": "Roman numeral for 10?",
+        "answers": ["X", "V", "L", "I"]
+      }
+    },
+    {
+      "id": "q625",
+      "difficulty": 2,
+      "category": "math",
+      "fr": {
+        "q": "Chiffre romain pour 1 000 ?",
+        "answers": ["M", "D", "C", "K"]
+      },
+      "en": {
+        "q": "Roman numeral for 1,000?",
+        "answers": ["M", "D", "C", "K"]
+      }
+    },
+    {
+      "id": "q626",
+      "difficulty": 3,
+      "category": "math",
+      "fr": {
+        "q": "Combien font 13 × 7 ?",
+        "answers": ["91", "81", "97", "87"]
+      },
+      "en": {
+        "q": "What is 13 × 7?",
+        "answers": ["91", "81", "97", "87"]
+      }
+    },
+    {
+      "id": "q627",
+      "difficulty": 2,
+      "category": "math",
+      "fr": {
+        "q": "Seul nombre premier pair ?",
+        "answers": ["2", "4", "0", "6"]
+      },
+      "en": {
+        "q": "The only even prime number?",
+        "answers": ["2", "4", "0", "6"]
+      }
+    },
+    {
+      "id": "q628",
+      "difficulty": 3,
+      "category": "math",
+      "fr": {
+        "q": "Suite : 1, 1, 2, 3, 5, 8… ?",
+        "answers": ["13", "11", "12", "10"]
+      },
+      "en": {
+        "q": "Next: 1, 1, 2, 3, 5, 8…?",
+        "answers": ["13", "11", "12", "10"]
+      }
+    },
+    {
+      "id": "q629",
+      "difficulty": 3,
+      "category": "math",
+      "fr": {
+        "q": "Combien font 1/2 + 1/4 ?",
+        "answers": ["3/4", "2/6", "1/3", "1/8"]
+      },
+      "en": {
+        "q": "What is 1/2 + 1/4?",
+        "answers": ["3/4", "2/6", "1/3", "1/8"]
+      }
+    },
+    {
+      "id": "q630",
+      "difficulty": 2,
+      "category": "math",
+      "fr": {
+        "q": "Combien de degrés dans un tour complet ?",
+        "answers": ["360°", "180°", "90°", "100°"]
+      },
+      "en": {
+        "q": "How many degrees in a full turn?",
+        "answers": ["360°", "180°", "90°", "100°"]
+      }
+    },
+    {
+      "id": "q631",
+      "difficulty": 2,
+      "category": "math",
+      "fr": {
+        "q": "Combien de millimètres dans un mètre ?",
+        "answers": ["1 000", "100", "10", "10 000"]
+      },
+      "en": {
+        "q": "How many millimetres in a metre?",
+        "answers": ["1,000", "100", "10", "10,000"]
+      }
+    },
+    {
+      "id": "q632",
+      "difficulty": 3,
+      "category": "math",
+      "fr": {
+        "q": "Combien font 0,5 × 0,5 ?",
+        "answers": ["0,25", "1", "0,5", "2,5"]
+      },
+      "en": {
+        "q": "What is 0.5 × 0.5?",
+        "answers": ["0.25", "1", "0.5", "2.5"]
+      }
+    },
+    {
+      "id": "q633",
+      "difficulty": 1,
+      "category": "math",
+      "fr": {
+        "q": "Combien de grammes dans un kilogramme ?",
+        "answers": ["1 000", "100", "10", "500"]
+      },
+      "en": {
+        "q": "How many grams in a kilogram?",
+        "answers": ["1,000", "100", "10", "500"]
+      }
+    },
+    {
+      "id": "q634",
+      "difficulty": 2,
+      "category": "math",
+      "fr": {
+        "q": "Combien de diagonales a un carré ?",
+        "answers": ["2", "4", "1", "8"]
+      },
+      "en": {
+        "q": "How many diagonals does a square have?",
+        "answers": ["2", "4", "1", "8"]
+      }
+    },
+    {
+      "id": "q635",
+      "difficulty": 3,
+      "category": "math",
+      "fr": {
+        "q": "Combien d’heures dans une semaine ?",
+        "answers": ["168", "148", "144", "172"]
+      },
+      "en": {
+        "q": "How many hours in a week?",
+        "answers": ["168", "148", "144", "172"]
+      }
+    },
+    {
+      "id": "q636",
+      "difficulty": 2,
+      "category": "math",
+      "fr": {
+        "q": "Un triangle peut avoir deux angles droits.",
+        "answers": ["Faux", "Vrai"]
+      },
+      "en": {
+        "q": "A triangle can have two right angles.",
+        "answers": ["False", "True"]
+      }
+    },
+    {
+      "id": "q637",
+      "difficulty": 3,
+      "category": "math",
+      "fr": {
+        "q": "π est un nombre rationnel.",
+        "answers": ["Faux", "Vrai"]
+      },
+      "en": {
+        "q": "π is a rational number.",
+        "answers": ["False", "True"]
+      }
+    },
+    {
+      "id": "q638",
+      "difficulty": 1,
+      "category": "math",
+      "fr": {
+        "q": "Un carré a quatre côtés égaux.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "A square has four equal sides.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q639",
+      "difficulty": 1,
+      "category": "life",
+      "fr": {
+        "q": "Saison qui commence en décembre (nord) ?",
+        "answers": ["Hiver", "Automne", "Printemps", "Été"]
+      },
+      "en": {
+        "q": "Season starting in December (north)?",
+        "answers": ["Winter", "Autumn", "Spring", "Summer"]
+      }
+    },
+    {
+      "id": "q640",
+      "difficulty": 3,
+      "category": "life",
+      "fr": {
+        "q": "Combien de pièces dans un jeu de dominos (double-six) ?",
+        "answers": ["28", "24", "32", "36"]
+      },
+      "en": {
+        "q": "Tiles in a double-six domino set?",
+        "answers": ["28", "24", "32", "36"]
+      }
+    },
+    {
+      "id": "q641",
+      "difficulty": 1,
+      "category": "life",
+      "fr": {
+        "q": "Jeu de société où l’on achète des rues ?",
+        "answers": ["Monopoly", "Scrabble", "Cluedo", "Risk"]
+      },
+      "en": {
+        "q": "Board game where you buy streets?",
+        "answers": ["Monopoly", "Scrabble", "Cluedo", "Risk"]
+      }
+    },
+    {
+      "id": "q642",
+      "difficulty": 2,
+      "category": "life",
+      "fr": {
+        "q": "Pièce d'échecs qui ne recule jamais ?",
+        "answers": ["Pion", "Fou", "Tour", "Cavalier"]
+      },
+      "en": {
+        "q": "Chess piece that never moves backwards?",
+        "answers": ["Pawn", "Bishop", "Rook", "Knight"]
+      }
+    },
+    {
+      "id": "q643",
+      "difficulty": 2,
+      "category": "life",
+      "fr": {
+        "q": "Cases d'une grille de sudoku classique ?",
+        "answers": ["81", "64", "100", "72"]
+      },
+      "en": {
+        "q": "Squares in a classic sudoku grid?",
+        "answers": ["81", "64", "100", "72"]
+      }
+    },
+    {
+      "id": "q644",
+      "difficulty": 1,
+      "category": "life",
+      "fr": {
+        "q": "Le sudoku se joue avec des lettres.",
+        "answers": ["Faux", "Vrai"]
+      },
+      "en": {
+        "q": "Sudoku is played with letters.",
+        "answers": ["False", "True"]
+      }
     }
   ]
 }

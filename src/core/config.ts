@@ -19,9 +19,18 @@ export interface BalanceConfig {
   transitionDuration: number;
   gain: { base: number; decay: number; min: number; perfectBonus: number };
   penalty: { base: number; perTier: number; max: number };
-  difficulty: { start: number; max: number; midTier: number; steepness: number };
+  difficulty: {
+    start: number;
+    max: number;
+    midTier: number;
+    steepness: number;
+    /** Number of visible difficulty levels shown to the player (1..levels). */
+    levels: number;
+  };
   boss: {
     every: number;
+    /** A boss is a gauntlet: this many mini-games in a row to clear the tier. */
+    rounds: number;
     difficultyBonus: number;
     gainMultiplier: number;
     penaltyMultiplier: number;

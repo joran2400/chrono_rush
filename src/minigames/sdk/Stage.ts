@@ -31,7 +31,10 @@ export interface TextStyle {
   align?: 'left' | 'center' | 'right';
 }
 
-export type NodeKind = 'rect' | 'circle' | 'poly' | 'text';
+export type NodeKind = 'rect' | 'circle' | 'poly' | 'text' | 'avatar';
+
+/** Facial expression of an avatar node. */
+export type AvatarMood = 'idle' | 'happy' | 'sad' | 'scared';
 
 export abstract class StageNode {
   abstract readonly kind: NodeKind;
@@ -207,6 +210,38 @@ export class PolyNode extends StageNode {
   }
 }
 
+/**
+ * The player's selected character (drawn by the renderer from the hero the
+ * player picked; the mini-game never knows which one). `r` is the body radius;
+ * hit-testing is a circle of that radius. Set `mood` to change its face.
+ */
+export class AvatarNode extends StageNode {
+  readonly kind = 'avatar';
+  private moodValue: AvatarMood = 'idle';
+  constructor(
+    stage: Stage,
+    x: number,
+    y: number,
+    public r: number,
+  ) {
+    super(stage, x, y, {});
+  }
+  get mood(): AvatarMood {
+    return this.moodValue;
+  }
+  set mood(m: AvatarMood) {
+    if (m !== this.moodValue) {
+      this.moodValue = m;
+      this.dirty = true;
+    }
+  }
+  protected containsLocal(lx: number, ly: number, padX: number, padY: number): boolean {
+    const rx = this.r + padX;
+    const ry = this.r + padY;
+    return (lx * lx) / (rx * rx) + (ly * ly) / (ry * ry) <= 1;
+  }
+}
+
 export class TextNode extends StageNode {
   readonly kind = 'text';
   constructor(
@@ -373,6 +408,14 @@ export class Stage {
     return this.add(
       new TextNode(this, x, y, str, { size: 36, color: 0xffffff, bold: true, ...style }),
     );
+  }
+
+  /**
+   * The player's own character (cute hero picked before the run), body radius
+   * `r`. Use it for the "player" of action games (ship, runner, fighter...).
+   */
+  avatar(x: number, y: number, r = 40): AvatarNode {
+    return this.add(new AvatarNode(this, x, y, r));
   }
 
   onPointerDown(cb: PointerCb): void {

@@ -1,4 +1,4 @@
-import { NEON } from '../minigames/sdk/palette';
+import { mix, NEON } from '../minigames/sdk/palette';
 
 export const FONT =
   'system-ui, -apple-system, "Segoe UI Variable Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
@@ -33,3 +33,22 @@ export const CATEGORY_COLORS: Record<string, number> = {
   precision: COLORS.cyan,
   rhythm: COLORS.magenta,
 };
+
+/** Difficulty-level ramp: calm green -> yellow -> orange -> red -> magenta -> purple. */
+const LEVEL_RAMP = [
+  COLORS.green,
+  0x9be15d,
+  COLORS.yellow,
+  COLORS.orange,
+  COLORS.red,
+  COLORS.magenta,
+  COLORS.purple,
+];
+
+/** Accent color of a difficulty level (1..levels). */
+export function levelColor(level: number, levels: number): number {
+  const k = Math.max(0, Math.min(1, (level - 1) / Math.max(1, levels - 1)));
+  const x = k * (LEVEL_RAMP.length - 1);
+  const i = Math.min(LEVEL_RAMP.length - 2, Math.floor(x));
+  return mix(LEVEL_RAMP[i], LEVEL_RAMP[i + 1], x - i);
+}

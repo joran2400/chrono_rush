@@ -28,7 +28,7 @@ lines.push(
 );
 lines.push('## Durées de partie', '');
 lines.push(
-  '| Bot | Skill | Moyenne | Médiane | P10 | P90 | Max | > 15 min | > 17 min | Réussites | Passes |',
+  '| Bot | Skill | Moyenne | Médiane | P10 | P90 | Max | > 15 min | > 16 min | Réussites | Passes |',
 );
 lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
 for (const r of reports) {

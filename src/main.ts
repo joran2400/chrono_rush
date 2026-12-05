@@ -61,6 +61,9 @@ window.addEventListener('resize', () => {
   const s = size();
   game.scale.resize(s.w, s.h);
   game.scale.setZoom(1 / dpr);
+  // The phone keyboard opening (name entry) resizes the window: keep the scene.
+  const el = document.activeElement;
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) return;
   // Menus re-layout on resize; the running game keeps its layout.
   for (const scene of game.scene.getScenes(true)) {
     if (scene.scene.key !== 'Game' && scene.scene.key !== 'Boot') scene.scene.restart();

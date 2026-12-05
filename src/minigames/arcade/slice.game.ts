@@ -7,13 +7,60 @@ import type { CircleNode, StageNode, TextNode } from '../sdk/Stage';
 /**
  * TRANCHE / SLICE - fruits are tossed up in arcs: swipe through them to slice
  * them. Slice the quota before time runs out, but never touch a bomb.
+ * `bomb` is the chance that a launched item is a bomb; `pair` the chance that
+ * a volley also carries an extra bomb flying among the fruits.
  */
 const LEVELS = [
-  { quota: 6, time: 6.0, interval: 0.5, bomb: 0.16, size: 64, gravity: 1500, multi: 0.1 },
-  { quota: 7, time: 6.0, interval: 0.45, bomb: 0.22, size: 60, gravity: 1650, multi: 0.2 },
-  { quota: 8, time: 6.0, interval: 0.4, bomb: 0.27, size: 56, gravity: 1800, multi: 0.3 },
-  { quota: 9, time: 6.5, interval: 0.36, bomb: 0.32, size: 52, gravity: 1950, multi: 0.4 },
-  { quota: 10, time: 6.5, interval: 0.32, bomb: 0.36, size: 48, gravity: 2100, multi: 0.5 },
+  {
+    quota: 6,
+    time: 6.0,
+    interval: 0.5,
+    bomb: 0.24,
+    pair: 0.2,
+    size: 64,
+    gravity: 1500,
+    multi: 0.15,
+  },
+  {
+    quota: 7,
+    time: 6.0,
+    interval: 0.45,
+    bomb: 0.3,
+    pair: 0.3,
+    size: 60,
+    gravity: 1650,
+    multi: 0.25,
+  },
+  {
+    quota: 8,
+    time: 6.0,
+    interval: 0.4,
+    bomb: 0.35,
+    pair: 0.38,
+    size: 56,
+    gravity: 1800,
+    multi: 0.35,
+  },
+  {
+    quota: 9,
+    time: 6.5,
+    interval: 0.36,
+    bomb: 0.4,
+    pair: 0.46,
+    size: 52,
+    gravity: 1950,
+    multi: 0.45,
+  },
+  {
+    quota: 10,
+    time: 6.5,
+    interval: 0.32,
+    bomb: 0.44,
+    pair: 0.54,
+    size: 48,
+    gravity: 2100,
+    multi: 0.55,
+  },
 ];
 
 /** Fruits launched later than this before the end cannot count for fairness. */
@@ -166,15 +213,17 @@ export class SliceGame extends MiniGame {
     let t = 0.2;
     while (t < this.timeLimit - 0.5) {
       const count = this.rng.chance(this.p.multi) ? 2 : 1;
+      // Extra bomb thrown among the fruits of this volley.
+      const pair = t > 0.6 && this.rng.chance(this.p.pair);
       const xs: number[] = [];
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < count + (pair ? 1 : 0); i++) {
         let x = 0;
         for (let k = 0; k < 12; k++) {
           x = this.rng.range(width * 0.16, width * 0.84);
           if (xs.every((o) => Math.abs(o - x) > r * 3)) break;
         }
         xs.push(x);
-        const bomb = t > 0.6 && this.rng.chance(this.p.bomb);
+        const bomb = t > 0.6 && (i === count || this.rng.chance(this.p.bomb));
         out.push({
           t,
           bomb,
@@ -406,7 +455,7 @@ export default defineMiniGame({
     en: 'Swipe across fruits to slice them. Never touch the bombs!',
   },
   create: () => new SliceGame(),
-  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.2),
+  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.27),
   simulateDuration: (skill, d) => levelParams(LEVELS, d).time * (0.95 - 0.25 * skill),
   testDriver: {
     solve(game, stage, step) {

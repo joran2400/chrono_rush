@@ -2,7 +2,7 @@ import { defineMiniGame } from '../sdk/define';
 import { MiniGame } from '../sdk/MiniGame';
 import { levelParams, logisticSuccess } from '../sdk/params';
 import { DISTINCT, mix, NEON } from '../sdk/palette';
-import type { CircleNode, PolyNode } from '../sdk/Stage';
+import type { AvatarNode, CircleNode, PolyNode } from '../sdk/Stage';
 
 /**
  * SPIRALE INFERNALE / SPIRAL HELL - a turret in the middle of the screen fires
@@ -110,7 +110,8 @@ export class SpiralHellGame extends MiniGame {
   private p = LEVELS[0];
   private lastX = 0;
   private lastY = 0;
-  private dot!: CircleNode;
+  /** The player's hero (drawn larger than its tiny bullet-hell hitbox). */
+  private dot!: AvatarNode;
   private halo!: CircleNode;
   private trail: CircleNode[] = [];
   private hist: Array<{ x: number; y: number }> = [];
@@ -173,15 +174,9 @@ export class SpiralHellGame extends MiniGame {
       t.setDepth(48);
       this.trail.push(t);
     }
-    this.halo = s.circle(this.px, this.py, 26, { fill: NEON.cyan, fillAlpha: 0.2 });
+    this.halo = s.circle(this.px, this.py, 30, { fill: NEON.cyan, fillAlpha: 0.2 });
     this.halo.setDepth(49);
-    this.dot = s.circle(this.px, this.py, 14, {
-      fill: NEON.white,
-      stroke: NEON.cyan,
-      strokeWidth: 4,
-      shadow: 4,
-      shine: true,
-    });
+    this.dot = s.avatar(this.px, this.py, 20);
     this.dot.setDepth(50).setTag('player');
 
     s.onPointerDown((x, y) => {
@@ -350,6 +345,7 @@ export class SpiralHellGame extends MiniGame {
     this.grazeCooldown -= dt;
 
     const hit = PLAYER_HIT + BULLET_HIT;
+    let scared = false;
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const b = this.bullets[i];
       b.x += b.vx * dt;
@@ -360,11 +356,14 @@ export class SpiralHellGame extends MiniGame {
       if (bd < hit) {
         s.burst(this.px, this.py, NEON.cyan, 18);
         s.burst(b.x, b.y, b.node.style.fill ?? NEON.white, 6);
-        this.dot.visible = this.halo.visible = false;
+        this.halo.visible = false;
         for (const n of this.trail) n.visible = false;
+        this.dot.mood = 'sad';
+        s.tween(this.dot, { rotation: 2.5, scale: 0.8 }, 0.5, 'quadOut');
         this.lose();
         return;
       }
+      if (bd < hit + 55) scared = true;
       if (!b.grazed && bd < hit + 22) {
         b.grazed = true;
         if (this.grazeCooldown <= 0) {
@@ -377,6 +376,7 @@ export class SpiralHellGame extends MiniGame {
         this.bullets.splice(i, 1);
       }
     }
+    this.dot.mood = scared ? 'scared' : 'idle';
   }
 
   protected override onTimeout(): void {
@@ -386,6 +386,7 @@ export class SpiralHellGame extends MiniGame {
     }
     this.bullets = [];
     this.stage.burst(this.px, this.py, NEON.green, 12);
+    this.dot.mood = 'happy';
     this.win(true);
   }
 }

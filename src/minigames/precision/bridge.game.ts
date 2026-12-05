@@ -2,7 +2,7 @@ import { defineMiniGame } from '../sdk/define';
 import { MiniGame } from '../sdk/MiniGame';
 import { durationFromLimit, levelParams, logisticSuccess } from '../sdk/params';
 import { mix, NEON } from '../sdk/palette';
-import type { CircleNode, RectNode, StageNode } from '../sdk/Stage';
+import type { AvatarNode, CircleNode, RectNode, StageNode } from '../sdk/Stage';
 
 /**
  * PONT / BRIDGE - hold anywhere to grow a stick from the edge of your
@@ -24,7 +24,7 @@ const LEVELS = [
 
 /** Screen x of the current pillar's right edge once the camera settled. */
 const EDGE_X = 200;
-const HERO_R = 26;
+const HERO_R = 32;
 const STICK_W = 14;
 const WALK_SPEED = 640;
 const FALL_TIME = 0.3;
@@ -58,8 +58,8 @@ export class BridgeGame extends MiniGame {
   private stick: RectNode | null = null;
   private world: Array<{ node: StageNode; wx: number }> = [];
   private planks: Array<{ node: RectNode; base: number; len: number }> = [];
-  private hero: StageNode[] = [];
-  private heroBody!: CircleNode;
+  /** The player's hero walking across. */
+  private heroBody!: AvatarNode;
   private dots: CircleNode[] = [];
 
   protected setup(): void {
@@ -123,20 +123,11 @@ export class BridgeGame extends MiniGame {
       }
     });
 
-    // Hero: a round ninja-ish blob with a headband.
+    // Hero: the player's own character.
     this.heroX = EDGE_X - HERO_R - 8;
     this.heroY = this.groundY - HERO_R;
-    this.heroBody = s.circle(0, 0, HERO_R, { fill: NEON.yellow, shadow: 6, shine: true });
+    this.heroBody = s.avatar(0, 0, HERO_R);
     this.heroBody.setDepth(40).setTag('hero');
-    const band = s.rect(0, 0, HERO_R * 2 + 2, 12, { fill: NEON.magenta, radius: 6 });
-    band.setDepth(41);
-    const tail = s.rect(0, 0, 22, 9, { fill: NEON.magenta, radius: 4.5 });
-    tail.setDepth(41);
-    const eye = s.circle(0, 0, 7, { fill: NEON.white });
-    eye.setDepth(42);
-    const pupil = s.circle(0, 0, 3.5, { fill: NEON.bg });
-    pupil.setDepth(43);
-    this.hero = [this.heroBody, band, tail, eye, pupil];
     this.heroBody.scale = 0.2;
     s.tween(this.heroBody, { scale: 1 }, 0.35, 'backOut');
 
@@ -190,19 +181,8 @@ export class BridgeGame extends MiniGame {
     for (const w of this.world) w.node.x = w.wx - this.cam;
     if (this.stick) this.placeStick(this.stick, this.baseX, this.stickLen, this.angle);
     for (const pk of this.planks) this.placeStick(pk.node, pk.base, pk.len, Math.PI / 2);
-    const x = this.heroX - this.cam;
-    const [body, band, tail, eye, pupil] = this.hero;
-    body.x = x;
-    body.y = this.heroY;
-    band.x = x;
-    band.y = this.heroY - 8;
-    tail.x = x - HERO_R - 6;
-    tail.y = this.heroY - 4 + Math.sin(this.elapsed * 12) * 3;
-    tail.rotation = 0.4 + Math.sin(this.elapsed * 12) * 0.2;
-    eye.x = x + 10;
-    eye.y = this.heroY - 8;
-    pupil.x = x + 12;
-    pupil.y = this.heroY - 8;
+    this.heroBody.x = this.heroX - this.cam;
+    this.heroBody.y = this.heroY;
   }
 
   private placeStick(n: RectNode, base: number, len: number, a: number): void {
@@ -216,6 +196,10 @@ export class BridgeGame extends MiniGame {
   protected override step(dt: number): void {
     const s = this.stage;
     this.phaseT += dt;
+    // Face: worried while the stick falls, scared when walking to the void.
+    if (this.phase === 'fall') this.heroBody.mood = 'scared';
+    else if (this.phase === 'walk') this.heroBody.mood = this.landed ? 'happy' : 'scared';
+    else if (this.phase === 'idle' || this.phase === 'grow') this.heroBody.mood = 'idle';
     switch (this.phase) {
       case 'grow': {
         const before = Math.floor(this.stickLen / 60);
@@ -288,6 +272,7 @@ export class BridgeGame extends MiniGame {
     s.tween(this.heroBody, { scaleY: 1 }, 0.25, 'backOut');
     if (this.cur >= this.pillars.length - 1) {
       s.burst(this.heroX - this.cam, this.heroY, NEON.green, 16, 340);
+      this.heroBody.mood = 'happy';
       this.win(this.perfects * 2 >= this.pillars.length - 1);
       return;
     }
@@ -301,8 +286,8 @@ export class BridgeGame extends MiniGame {
     const s = this.stage;
     this.phase = 'drop';
     const fallTo = s.height + 120;
-    for (const n of this.hero) s.tween(n, { y: n.y + (fallTo - this.heroY) }, 0.55, 'quadIn');
-    s.tween(this.heroBody, { rotation: 2.5 }, 0.55, 'quadIn');
+    this.heroBody.mood = 'sad';
+    s.tween(this.heroBody, { y: fallTo, rotation: 2.5 }, 0.55, 'quadIn');
     const plank = this.planks.pop();
     if (plank) {
       const st = plank.node;

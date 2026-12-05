@@ -1,0 +1,128 @@
+{
+  "_doc": "Player ranks, earned by the number of paliers (tiers) cleared in one run. 'min' is the first palier of the rank (ascending, first one must be 0). Names are i18n keys rank.<id>. Badge look: colors (light/base/dark metal, accent = rim + highlights, gem = center stone), emblem (ring | chrono | gem), laurel, crown, flames, sparkles (count). Retune 'min' from npm run simulate.",
+  "ranks": [
+    {
+      "id": "wood",
+      "min": 0,
+      "colors": {
+        "light": "#e2b27c",
+        "base": "#a8693a",
+        "dark": "#4f2b13",
+        "accent": "#f4d3a6"
+      },
+      "emblem": "ring",
+      "laurel": false,
+      "crown": false,
+      "flames": false,
+      "sparkles": 0
+    },
+    {
+      "id": "bronze",
+      "min": 1,
+      "colors": {
+        "light": "#ffcf9e",
+        "base": "#c9783b",
+        "dark": "#5e2f12",
+        "accent": "#ffe2c4"
+      },
+      "emblem": "chrono",
+      "laurel": false,
+      "crown": false,
+      "flames": false,
+      "sparkles": 0
+    },
+    {
+      "id": "silver",
+      "min": 25,
+      "colors": {
+        "light": "#ffffff",
+        "base": "#b3bfd4",
+        "dark": "#4c5670",
+        "accent": "#eef3ff"
+      },
+      "emblem": "chrono",
+      "laurel": false,
+      "crown": false,
+      "flames": false,
+      "sparkles": 1
+    },
+    {
+      "id": "gold",
+      "min": 50,
+      "colors": {
+        "light": "#fff4b0",
+        "base": "#ffbf2e",
+        "dark": "#8a5200",
+        "accent": "#fff8d8"
+      },
+      "emblem": "chrono",
+      "laurel": false,
+      "crown": false,
+      "flames": false,
+      "sparkles": 2
+    },
+    {
+      "id": "platinum",
+      "min": 75,
+      "colors": {
+        "light": "#f4fffd",
+        "base": "#8fded6",
+        "dark": "#246b73",
+        "accent": "#dffffb"
+      },
+      "emblem": "chrono",
+      "laurel": true,
+      "crown": false,
+      "flames": false,
+      "sparkles": 3
+    },
+    {
+      "id": "diamond",
+      "min": 100,
+      "colors": {
+        "light": "#e8fbff",
+        "base": "#5cc8ff",
+        "dark": "#163f99",
+        "accent": "#c4f5ff",
+        "gem": "#9ff0ff"
+      },
+      "emblem": "gem",
+      "laurel": true,
+      "crown": false,
+      "flames": false,
+      "sparkles": 4
+    },
+    {
+      "id": "master",
+      "min": 115,
+      "colors": {
+        "light": "#f3dcff",
+        "base": "#a865ff",
+        "dark": "#3b1780",
+        "accent": "#ffd36b",
+        "gem": "#ff6fd8"
+      },
+      "emblem": "gem",
+      "laurel": true,
+      "crown": true,
+      "flames": false,
+      "sparkles": 4
+    },
+    {
+      "id": "legend",
+      "min": 130,
+      "colors": {
+        "light": "#fff0b0",
+        "base": "#ff5a3c",
+        "dark": "#6a0b1c",
+        "accent": "#ffd54a",
+        "gem": "#ff2d55"
+      },
+      "emblem": "gem",
+      "laurel": false,
+      "crown": true,
+      "flames": true,
+      "sparkles": 6
+    }
+  ]
+}

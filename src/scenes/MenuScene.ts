@@ -1,11 +1,13 @@
 import Phaser from 'phaser';
 import { characterById, levelOf } from '../core/characters';
 import { formatTime, getLang, t } from '../core/i18n';
+import { rankFor } from '../core/ranks';
 import { mix } from '../minigames/sdk/palette';
 import { services } from '../services';
 import { CharacterView, RARITY_COLORS } from '../ui/CharacterView';
 import { coinChip } from '../ui/economy';
 import { computeLayout, createRoot } from '../ui/layout';
+import { rankBadge } from '../ui/rankBadge';
 import { COLORS } from '../ui/theme';
 import { ambientShapes, backdrop, Button, glow, label } from '../ui/widgets';
 
@@ -88,11 +90,32 @@ export class MenuScene extends Phaser.Scene {
     tagBg.strokeRoundedRect(vw / 2 - tag.width / 2 - 26, heroY + 116, tag.width + 52, 48, 24);
     root.add([tagBg, tag]);
 
-    const best = label(this, vw / 2, heroY + 200, '', 30, COLORS.yellow);
-    root.add(best);
+    // Best run: palier record + rank badge (time as secondary info).
     void services.leaderboard.best().then((b) => {
-      if (b > 0 && this.sys.isActive())
-        best.setText(`🏆 ${t('menu.best', { time: formatTime(b) })}`);
+      if (!b || b.tier <= 0 || !this.sys.isActive()) return;
+      const rank = rankFor(b.tier);
+      const chip = this.add.container(vw / 2, heroY + 222);
+      const title = label(this, 0, -14, t('menu.best', { n: b.tier }), 28, COLORS.yellow);
+      const sub = label(
+        this,
+        0,
+        18,
+        `${t(`rank.${rank.id}`)}  ·  ⏱ ${formatTime(b.score)}`,
+        21,
+        COLORS.dim,
+        false,
+      );
+      const textW = Math.max(title.width, sub.width);
+      const w = textW + 150;
+      const x0 = -w / 2;
+      for (const tx of [title, sub]) tx.setOrigin(0, 0.5).setX(x0 + 124);
+      const bg = this.add.graphics();
+      bg.fillStyle(0x000000, 0.3);
+      bg.fillRoundedRect(x0, -36, w, 72, 36);
+      bg.lineStyle(2, rank.colors.base, 0.8);
+      bg.strokeRoundedRect(x0, -36, w, 72, 36);
+      chip.add([bg, rankBadge(this, x0 + 58, -2, 112, rank), title, sub]);
+      root.add(chip);
     });
 
     // --- play ----------------------------------------------------------------
@@ -175,12 +198,20 @@ export class MenuScene extends Phaser.Scene {
       c.add(cap);
     }
     const zone = this.add.zone(0, 10, size + 40, size + 50).setInteractive();
+    // Navigate only for a press that started here: the release of the tap that
+    // brought us back to the menu (e.g. a "back" button at the same spot) must
+    // not open another screen.
+    let pressed = false;
+    zone.on('pointerout', () => (pressed = false));
     zone.on('pointerdown', () => {
+      pressed = true;
       services.audio.play('tap');
       services.haptics.impact('light');
       this.tweens.add({ targets: c, scale: 0.9, duration: 70, yoyo: true });
     });
     zone.on('pointerup', () => {
+      if (!pressed) return;
+      pressed = false;
       if (this.scene.get(scene)) this.scene.start(scene);
     });
     c.add(zone);

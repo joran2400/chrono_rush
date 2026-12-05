@@ -10,24 +10,40 @@ import { PRODUCTS } from '../services/MonetizationService';
 import { computeLayout, createRoot, type Layout } from '../ui/layout';
 import { MiniGameHost } from '../ui/MiniGameHost';
 import { fx } from '../services/fx';
-import { CATEGORY_COLORS, COLORS, css, textResolution } from '../ui/theme';
+import { CATEGORY_COLORS, COLORS, css, levelColor, textResolution } from '../ui/theme';
 import { mix } from '../minigames/sdk/palette';
-import { backdrop, Button, label } from '../ui/widgets';
+import { backdrop, Button, confetti, drawSkipIcon, glow, label, PillButton } from '../ui/widgets';
 import { characterById, levelOf, perksFor, type CharacterDef } from '../core/characters';
 import { CharacterView } from '../ui/CharacterView';
-import type { MiniGameDefinition } from '../minigames/sdk/types';
 
 type Phase = 'intro' | 'play' | 'transition' | 'timeUp' | 'over';
 
-const HUD_H = 190;
+const HUD_H = 200;
 /** Instruction banner between the HUD and the mini-game area. */
 const BANNER_H = 66;
 const BOTTOM_H = 140;
+/** Ink color drawn on bright pills. */
+const INK = 0x1a1c35;
+
+/**
+ * Full-screen announcements played before a round's intro card (the chrono is
+ * frozen meanwhile, so their length is pure presentation, not balance).
+ */
+type Announcement =
+  | { kind: 'levelUp'; duration: number; level: number }
+  | { kind: 'boss'; duration: number; steps: number; tier: number }
+  | { kind: 'victory'; duration: number; gain: number };
+
+const LEVEL_UP_DURATION = 1.6;
+const BOSS_DURATION = 2.4;
+const VICTORY_DURATION = 1.6;
+/** An announcement can be dismissed by a tap after this delay (seconds). */
+const ANNOUNCE_GUARD = 0.4;
 
 /**
  * The run. Owns a GameSession (pure logic) and displays it; hosts the current
  * mini-game on a Stage rendered by StageRenderer. The chrono runs during
- * intros and transitions too.
+ * intros and transitions too (not during level / boss announcements).
  */
 export class GameScene extends Phaser.Scene {
   session!: GameSession;
@@ -40,10 +56,21 @@ export class GameScene extends Phaser.Scene {
 
   private chronoText!: Phaser.GameObjects.Text;
   private tierText!: Phaser.GameObjects.Text;
+  private tierPill!: Phaser.GameObjects.Graphics;
+  private tierKey = '';
   private speedText!: Phaser.GameObjects.Text;
   private timeBar!: Phaser.GameObjects.Graphics;
-  private skipButton!: Button;
+  private levelGroup!: Phaser.GameObjects.Container;
+  private levelPill!: Phaser.GameObjects.Graphics;
+  private levelText!: Phaser.GameObjects.Text;
+  private levelGauge!: Phaser.GameObjects.Graphics;
+  private levelRight = 0;
+  private hudLevel = 0;
+  private skipButton!: PillButton;
   private skipInfo!: Phaser.GameObjects.Text;
+  private skipPips!: Phaser.GameObjects.Container;
+  private skipShown = -1;
+  private skipFreeShown = false;
   private introLayer!: Phaser.GameObjects.Container;
   private introTitle!: Phaser.GameObjects.Text;
   private introSub!: Phaser.GameObjects.Text;
@@ -69,6 +96,15 @@ export class GameScene extends Phaser.Scene {
   private heroDef!: CharacterDef;
   private lifeBar!: Phaser.GameObjects.Graphics;
 
+  private announceQueue: Announcement[] = [];
+  private announceLayer: Phaser.GameObjects.Container | null = null;
+  private announceLeft = 0;
+  private announceElapsed = 0;
+  /** Tier of the last boss announced (a skip inside a boss does not replay it). */
+  private bossAnnounced = -1;
+  /** Gain of a boss just cleared, celebrated before the next round. */
+  private victoryGain: number | null = null;
+
   constructor() {
     super('Game');
   }
@@ -80,6 +116,13 @@ export class GameScene extends Phaser.Scene {
     backdrop(this, this.root, vw, vh);
     this.phase = 'intro';
     this.overlay = null;
+    this.announceQueue = [];
+    this.announceLayer = null;
+    this.bossAnnounced = -1;
+    this.victoryGain = null;
+    this.hudLevel = 0;
+    this.skipShown = -1;
+    this.tierKey = '';
 
     this.areaTop = safeTop + HUD_H + BANNER_H;
     this.areaBottom = vh - safeBottom - BOTTOM_H;
@@ -93,6 +136,7 @@ export class GameScene extends Phaser.Scene {
       this.areaBottom - this.areaTop,
       textResolution(this.layout.s),
       fx,
+      characterById(services.profile.current.selected),
     );
     // Full-area flash for success / failure feedback.
     this.flash = this.add.graphics();
@@ -158,18 +202,31 @@ export class GameScene extends Phaser.Scene {
     this.root.add(hud);
 
     // The hero: the chrono is its life.
-    this.hero = new CharacterView(this, 92, safeTop + 92, this.heroDef, 50);
+    this.hero = new CharacterView(this, 92, safeTop + 88, this.heroDef, 50);
     this.root.add(this.hero);
 
-    this.chronoText = label(this, vw / 2, safeTop + 72, '60', 100, COLORS.white);
+    this.chronoText = label(this, vw / 2, safeTop + 68, '60', 100, COLORS.white);
     this.chronoText.setShadow(0, 4, 'rgba(0,0,0,0.35)', 0, false, true);
     this.lifeBar = this.add.graphics();
-    this.tierText = label(this, vw - 26, safeTop + 140, '', 22, COLORS.cyan);
-    this.tierText.setOrigin(1, 0.5);
-    this.speedText = label(this, vw / 2, safeTop + 160, '', 22, COLORS.orange);
-    this.root.add([this.lifeBar, this.chronoText, this.tierText, this.speedText]);
+    this.speedText = label(this, vw / 2 + 104, safeTop + 34, '', 24, COLORS.orange);
+    this.speedText.setOrigin(0, 0.5);
+    this.root.add([this.lifeBar, this.chronoText, this.speedText]);
 
-    const pause = new Button(this, vw - 64, safeTop + 64, 84, 84, 'II', () => this.openPause(), {
+    // Bottom row of the HUD: difficulty level (left), tier (right).
+    const rowY = safeTop + 162;
+    this.levelPill = this.add.graphics();
+    this.levelGauge = this.add.graphics();
+    this.levelText = label(this, 0, 0, '', 21, INK);
+    this.levelGroup = this.add.container(196, rowY, [
+      this.levelPill,
+      this.levelGauge,
+      this.levelText,
+    ]);
+    this.tierPill = this.add.graphics();
+    this.tierText = label(this, 0, rowY, '', 21, COLORS.cyan);
+    this.root.add([this.levelGroup, this.tierPill, this.tierText]);
+
+    const pause = new Button(this, vw - 64, safeTop + 60, 84, 84, 'II', () => this.openPause(), {
       fontSize: 34,
       stroke: COLORS.panelLight,
     });
@@ -185,13 +242,192 @@ export class GameScene extends Phaser.Scene {
     this.timeBar = this.add.graphics();
     this.root.add(this.timeBar);
 
-    const by = vh - safeBottom - BOTTOM_H / 2;
-    this.skipButton = new Button(this, vw / 2, by - 12, 440, 96, '', () => this.trySkip(), {
-      fontSize: 38,
-      stroke: COLORS.orange,
-    });
-    this.skipInfo = label(this, vw / 2, by + 54, '', 24, COLORS.dim, false);
-    this.root.add([this.skipButton, this.skipInfo]);
+    // Skip: pill button + remaining-skips pips.
+    const bottom = vh - safeBottom;
+    this.skipButton = new PillButton(
+      this,
+      vw / 2,
+      bottom - 86,
+      430,
+      90,
+      t('game.skip'),
+      () => this.trySkip(),
+      { color: COLORS.orange, icon: drawSkipIcon, fontSize: 36 },
+    );
+    this.skipPips = this.add.container(0, bottom - 25);
+    this.skipInfo = label(this, vw / 2, bottom - 26, '', 24, COLORS.dim);
+    this.skipInfo.setOrigin(0, 0.5);
+    this.root.add([this.skipButton, this.skipPips, this.skipInfo]);
+  }
+
+  /** HUD difficulty badge "NIV. 3" + 10-segment gauge colored green -> purple. */
+  private setHudLevel(level: number, animate: boolean): void {
+    const levels = defaultBalance.difficulty.levels;
+    const prev = this.hudLevel;
+    this.hudLevel = level;
+    const color = levelColor(level, levels);
+    const ph = 34;
+    this.levelText.setText(t('game.level', { n: level }));
+    const pw = Math.max(86, this.levelText.width + 26);
+    this.levelText.setPosition(pw / 2, -1);
+    const p = this.levelPill;
+    p.clear();
+    p.fillStyle(0x000000, 0.3);
+    p.fillRoundedRect(0, -ph / 2 + 3, pw, ph, ph / 2);
+    p.fillStyle(color, 1);
+    p.fillRoundedRect(0, -ph / 2, pw, ph, ph / 2);
+    p.fillStyle(0xffffff, 0.28);
+    p.fillRoundedRect(8, -ph / 2 + 4, pw - 16, 9, 4.5);
+
+    const g = this.levelGauge;
+    g.clear();
+    const sw = 15;
+    const gap = 4;
+    const sh = 20;
+    const gx = pw + 10;
+    for (let i = 1; i <= levels; i++) {
+      const x = gx + (i - 1) * (sw + gap);
+      const h = sh - 6 + Math.round((6 * (i - 1)) / Math.max(1, levels - 1));
+      if (i <= level) {
+        g.fillStyle(levelColor(i, levels), 1);
+        g.fillRoundedRect(x, sh / 2 - h, sw, h, 4);
+        g.fillStyle(0xffffff, i === level ? 0.45 : 0.22);
+        g.fillRoundedRect(x + 3, sh / 2 - h + 2, sw - 6, 4, 2);
+      } else {
+        g.fillStyle(0x000000, 0.35);
+        g.fillRoundedRect(x, sh / 2 - h, sw, h, 4);
+      }
+    }
+    g.setY(-1);
+    this.levelRight = this.levelGroup.x + gx + levels * (sw + gap) - gap;
+    this.tierKey = '';
+
+    if (animate && level > prev) {
+      this.tweens.add({
+        targets: this.levelGroup,
+        scale: 1.18,
+        duration: 140,
+        yoyo: true,
+        ease: 'Quad.easeOut',
+      });
+      // Sparkle on the newly lit segment.
+      const sx = this.levelGroup.x + gx + (level - 1) * (sw + gap) + sw / 2;
+      const s = glow(this, sx, this.levelGroup.y, 46, color, 0.9);
+      this.root.add(s);
+      this.tweens.add({
+        targets: s,
+        alpha: 0,
+        scale: s.scale * 1.8,
+        duration: 650,
+        ease: 'Quad.easeOut',
+        onComplete: () => s.destroy(),
+      });
+    }
+  }
+
+  /** Tier pill on the right of the HUD, shrunk to never overflow. */
+  private drawTier(round: RoundInfo | undefined): void {
+    const boss = !!round?.isBoss;
+    const text = t('game.stage', { n: this.session.tier + 1 });
+    const key = `${text}|${boss}|${this.levelRight}`;
+    if (key === this.tierKey) return;
+    this.tierKey = key;
+    const { vw, safeTop } = this.layout;
+    const color = boss ? COLORS.magenta : COLORS.cyan;
+    const right = vw - 22;
+    const maxW = Math.max(80, right - (this.levelRight + 14));
+    const ph = 34;
+    this.tierText.setText(text).setColor(css(boss ? INK : color));
+    const scale = Math.min(1, (maxW - 26) / Math.max(1, this.tierText.width));
+    this.tierText.setScale(scale);
+    const pw = Math.min(maxW, this.tierText.width * scale + 26);
+    const y = safeTop + 162;
+    this.tierText.setPosition(right - pw / 2, y - 1);
+    const g = this.tierPill;
+    g.clear();
+    g.fillStyle(0x000000, 0.3);
+    g.fillRoundedRect(right - pw, y - ph / 2 + 3, pw, ph, ph / 2);
+    g.fillStyle(boss ? color : mix(color, COLORS.panel, 0.8), 1);
+    g.fillRoundedRect(right - pw, y - ph / 2, pw, ph, ph / 2);
+    g.lineStyle(2, color, boss ? 0 : 0.8);
+    g.strokeRoundedRect(right - pw, y - ph / 2, pw, ph, ph / 2);
+  }
+
+  /** Skip button state + the remaining-skips pips and count. */
+  private updateSkip(): void {
+    const skip = this.session.skipStatus();
+    const canNow =
+      skip.allowed && (this.phase === 'play' || this.phase === 'intro') && !this.announceLayer;
+    const b = this.skipButton;
+    b.setEnabled(canNow);
+    if (skip.remaining <= 0) b.setChip('');
+    else if (skip.free) b.setChip(t('game.skipFree'), mix(COLORS.green, INK, 0.35));
+    else b.setChip(t('game.skipCost', { cost: skip.cost }), INK);
+
+    const n = skip.remaining;
+    if (n === this.skipShown && skip.free === this.skipFreeShown) return;
+    const used = this.skipShown > n && skip.free === this.skipFreeShown;
+    const first = this.skipShown < 0;
+    this.skipShown = n;
+    this.skipFreeShown = skip.free;
+
+    const total = skip.free ? n : Math.max(this.session.cfg.skip.maxPerRun, n);
+    const accent = skip.free ? COLORS.green : COLORS.orange;
+    const r = 9;
+    const step = 26;
+    const pipsW = total > 0 ? (total - 1) * step + r * 2 : 0;
+    this.skipInfo.setText(
+      n <= 0 ? t('game.noSkips') : n === 1 ? t('game.skipsLeftOne') : t('game.skipsLeft', { n }),
+    );
+    this.skipInfo.setColor(css(n <= 0 ? mix(COLORS.red, COLORS.dim, 0.4) : COLORS.dim));
+    const gap = pipsW > 0 ? 14 : 0;
+    const w = pipsW + gap + this.skipInfo.width;
+    const x0 = this.layout.vw / 2 - w / 2;
+    this.skipInfo.setX(x0 + pipsW + gap);
+
+    this.skipPips.removeAll(true);
+    for (let i = 0; i < total; i++) {
+      const g = this.add.graphics();
+      const on = i < n;
+      if (on) {
+        g.fillStyle(mix(accent, 0x000000, 0.35), 1);
+        g.fillCircle(0, 2, r);
+        g.fillStyle(accent, 1);
+        g.fillCircle(0, 0, r);
+        g.fillStyle(0xffffff, 0.45);
+        g.fillCircle(-3, -3, r * 0.35);
+      } else {
+        g.lineStyle(3, COLORS.dim, 0.45);
+        g.strokeCircle(0, 0, r - 1.5);
+      }
+      g.setPosition(x0 + r + i * step, 0);
+      this.skipPips.add(g);
+      if (used && i === n) {
+        // The pip just spent bursts, then shrinks into an empty ring.
+        const burst = this.add.graphics();
+        burst.fillStyle(accent, 1);
+        burst.fillCircle(0, 0, r);
+        burst.setPosition(g.x, 0);
+        this.skipPips.add(burst);
+        this.tweens.add({
+          targets: burst,
+          scale: 2.6,
+          alpha: 0,
+          duration: 420,
+          ease: 'Quad.easeOut',
+          onComplete: () => burst.destroy(),
+        });
+        g.setScale(0.2);
+        this.tweens.add({ targets: g, scale: 1, duration: 320, delay: 120, ease: 'Back.easeOut' });
+      } else if (!first && !used && on) {
+        g.setScale(0.3);
+        this.tweens.add({ targets: g, scale: 1, duration: 300, ease: 'Back.easeOut' });
+      }
+    }
+    if (!first) {
+      this.skipInfo.setScale(1.35);
+      this.tweens.add({ targets: this.skipInfo, scale: 1, duration: 360, ease: 'Back.easeOut' });
+    }
   }
 
   private buildIntro(): void {
@@ -267,32 +503,57 @@ export class GameScene extends Phaser.Scene {
     if (k > 0.02) g.fillRoundedRect(100, y, w * k, 10, 5);
   }
 
-  /** Instruction banner at the top of the play area. */
-  private drawBanner(def: MiniGameDefinition, boss: boolean): void {
+  /** Instruction banner at the top of the play area (boss: "BOSS 2/3" + pips). */
+  private drawBanner(text: string, round: RoundInfo): void {
     const { vw, safeTop } = this.layout;
-    const lang = getLang();
+    const boss = round.isBoss;
     const color = boss ? COLORS.magenta : this.bannerColor;
     const y = safeTop + HUD_H - 4;
+    const bh = BANNER_H - 8;
     const g = this.banner;
     g.clear();
     g.fillStyle(0x000000, 0.25);
-    g.fillRoundedRect(20, y + 4, vw - 40, BANNER_H - 8, 26);
+    g.fillRoundedRect(20, y + 4, vw - 40, bh, 26);
     g.fillStyle(mix(color, COLORS.panel, 0.78), 1);
-    g.fillRoundedRect(20, y, vw - 40, BANNER_H - 8, 26);
+    g.fillRoundedRect(20, y, vw - 40, bh, 26);
     g.lineStyle(3, color, 0.9);
-    g.strokeRoundedRect(20, y, vw - 40, BANNER_H - 8, 26);
-    this.bannerTag.setText(boss ? t('game.boss') : '');
+    g.strokeRoundedRect(20, y, vw - 40, bh, 26);
+    this.bannerTag.setText(
+      boss ? t('game.bossStep', { i: round.bossStep, n: round.bossSteps }) : '',
+    );
     let textX = vw / 2;
+    let tagW = 0;
     if (boss) {
-      const tw = this.bannerTag.width + 28;
+      const steps = round.bossSteps;
+      const pip = 17;
+      const pipsW = steps > 1 ? steps * pip : 0;
+      tagW = this.bannerTag.width + 30 + pipsW;
+      const tx = 30;
+      const th = bh - 18;
+      const cy = y + bh / 2;
       g.fillStyle(COLORS.magenta, 1);
-      g.fillRoundedRect(32, y + 10, tw, BANNER_H - 28, 19);
-      this.bannerTag.setPosition(32 + tw / 2, y + (BANNER_H - 8) / 2);
-      textX = vw / 2 + tw / 2;
+      g.fillRoundedRect(tx, y + 9, tagW, th, th / 2);
+      this.bannerTag.setPosition(tx + 15 + this.bannerTag.width / 2, cy);
+      for (let i = 1; i <= steps && steps > 1; i++) {
+        const px = tx + 15 + this.bannerTag.width + 6 + (i - 1) * pip + pip / 2 - 2;
+        if (i < round.bossStep) {
+          g.fillStyle(COLORS.bg, 1);
+          g.fillCircle(px, cy, 6);
+        } else if (i === round.bossStep) {
+          g.fillStyle(COLORS.white, 1);
+          g.fillCircle(px, cy, 6.5);
+          g.lineStyle(2, COLORS.bg, 1);
+          g.strokeCircle(px, cy, 6.5);
+        } else {
+          g.lineStyle(2, COLORS.bg, 0.6);
+          g.strokeCircle(px, cy, 5.5);
+        }
+      }
+      textX = (tx + tagW + vw - 30) / 2;
     }
-    this.bannerText.setText(def.instruction[lang]).setX(textX);
-    this.bannerText.setY(y + (BANNER_H - 8) / 2);
-    const maxW = vw - 80 - (boss ? this.bannerTag.width + 40 : 0);
+    this.bannerText.setText(text).setScale(1).setX(textX);
+    this.bannerText.setY(y + bh / 2);
+    const maxW = vw - 80 - (boss ? tagW + 20 : 0);
     this.bannerText.setScale(Math.min(1, maxW / Math.max(1, this.bannerText.width)));
   }
 
@@ -309,7 +570,7 @@ export class GameScene extends Phaser.Scene {
     const { safeTop } = this.layout;
     const lx = 190;
     const lw = this.layout.vw - 190 - 130;
-    const ly = safeTop + 128;
+    const ly = safeTop + 120;
     const life = Math.max(0, Math.min(1, rem / this.session.cfg.startTime));
     const lifeColor = rem < 5 ? COLORS.red : low ? COLORS.orange : COLORS.green;
     this.lifeBar.clear();
@@ -324,9 +585,7 @@ export class GameScene extends Phaser.Scene {
     if (this.hero.mood === 'idle' || this.hero.mood === 'scared')
       this.hero.setMood(low && this.phase !== 'over' ? 'scared' : 'idle');
 
-    const round = this.session.round;
-    this.tierText.setText(t('game.tier', { n: this.session.tier + 1 }));
-    this.tierText.setColor(css(round?.isBoss ? COLORS.magenta : COLORS.cyan));
+    this.drawTier(this.session.round);
     const speed = this.session.speed;
     this.speedText.setText(speed > 1.01 ? t('game.speed', { n: speed.toFixed(2) }) : '');
 
@@ -352,27 +611,14 @@ export class GameScene extends Phaser.Scene {
       this.dangerGlow.strokeRoundedRect(0, 0, vw, this.layout.vh, 40);
     }
 
-    const skip = this.session.skipStatus();
-    const canNow = skip.allowed && (this.phase === 'play' || this.phase === 'intro');
-    this.skipButton.setLabel(skip.free ? t('game.skipFree') : t('game.skip', { cost: skip.cost }));
-    this.skipButton.setEnabled(canNow);
-    this.skipInfo.setText(
-      skip.remaining > 0 ? t('game.skipsLeft', { n: skip.remaining }) : t('game.noSkips'),
-    );
+    this.updateSkip();
   }
 
-  private floatDelta(delta: number): void {
-    if (Math.abs(delta) < 0.05) return;
+  /** Floating text next to the chrono ("+4s", "−6s", "BOSS 1/3 ✓"). */
+  private floatText(text: string, color: number, size: number): void {
     const { vw, safeTop } = this.layout;
-    const txt = (delta > 0 ? '+' : '−') + Math.abs(delta).toFixed(delta % 1 === 0 ? 0 : 1) + 's';
-    const f = label(
-      this,
-      vw / 2 + 170,
-      safeTop + 90,
-      txt,
-      56,
-      delta > 0 ? COLORS.green : COLORS.red,
-    );
+    const f = label(this, Math.min(vw - 120, vw / 2 + 170), safeTop + 86, text, size, color);
+    f.setShadow(0, 3, 'rgba(0,0,0,0.5)', 4, false, true);
     this.root.add(f);
     this.tweens.add({
       targets: f,
@@ -382,6 +628,12 @@ export class GameScene extends Phaser.Scene {
       ease: 'Quad.easeOut',
       onComplete: () => f.destroy(),
     });
+  }
+
+  private floatDelta(delta: number): void {
+    if (Math.abs(delta) < 0.05) return;
+    const txt = (delta > 0 ? '+' : '−') + Math.abs(delta).toFixed(delta % 1 === 0 ? 0 : 1) + 's';
+    this.floatText(txt, delta > 0 ? COLORS.green : COLORS.red, 56);
     this.tweens.add({ targets: this.chronoText, scale: 1.18, duration: 90, yoyo: true });
     if (delta < 0) this.cameras.main.shake(160, 0.006);
   }
@@ -391,6 +643,7 @@ export class GameScene extends Phaser.Scene {
   private onSessionEvent(e: SessionEvent): void {
     switch (e.type) {
       case 'round':
+        this.clearAnnounce();
         this.pending = e.round;
         this.phase = 'transition';
         this.phaseLeft = this.session.cfg.transitionDuration;
@@ -404,10 +657,24 @@ export class GameScene extends Phaser.Scene {
         services.haptics.impact('heavy');
         if (e.perk === 'shield') this.flashArea(COLORS.cyan, 0.2);
         break;
-      case 'time':
+      case 'time': {
         this.floatDelta(e.delta);
+        const cur = this.session.round;
         if (e.reason === 'success') {
-          this.flashArea(COLORS.green, 0.18);
+          if (cur?.isBoss && cur.bossStep < cur.bossSteps) {
+            // Intermediate boss win: no time yet, show the progress instead.
+            this.floatText(
+              t('game.bossStepDone', { i: cur.bossStep, n: cur.bossSteps }),
+              COLORS.magenta,
+              40,
+            );
+            this.flashArea(COLORS.magenta, 0.2);
+            services.audio.play('good');
+            services.haptics.impact('medium');
+          } else {
+            if (cur?.isBoss) this.victoryGain = e.delta;
+            this.flashArea(COLORS.green, 0.18);
+          }
           this.hero.cheer();
         }
         if (e.reason === 'fail') {
@@ -423,6 +690,7 @@ export class GameScene extends Phaser.Scene {
           services.audio.startMusic();
         }
         break;
+      }
       case 'timeUp':
         this.phase = 'timeUp';
         services.audio.stopMusic();
@@ -454,17 +722,40 @@ export class GameScene extends Phaser.Scene {
     this.introName.setText(def.name[lang].toUpperCase());
     this.introHelp.setText(def.help[lang]);
     this.introBadge.setText(first ? t('game.new') : t(`cat.${def.category}`).toUpperCase());
-    this.introSub.setText(retry ? t('game.again') : round.isBoss ? `★ ${t('game.boss')} ★` : '');
+    this.introSub.setText(
+      retry
+        ? t('game.again')
+        : round.isBoss
+          ? `★ ${t('game.bossStep', { i: round.bossStep, n: round.bossSteps })} ★`
+          : '',
+    );
     this.drawIntroCard(this.bannerColor, first);
-    this.drawBanner(def, round.isBoss);
-    if (round.isBoss && !retry) {
+    this.drawBanner(def.instruction[lang], round);
+
+    // Announcements (boss cleared, level up, new boss) before the intro card.
+    const queue: Announcement[] = [];
+    if (this.victoryGain !== null) {
+      queue.push({ kind: 'victory', duration: VICTORY_DURATION, gain: this.victoryGain });
+      this.victoryGain = null;
+    }
+    if (this.hudLevel === 0) this.setHudLevel(round.level, false);
+    else if (round.level > this.hudLevel)
+      queue.push({ kind: 'levelUp', duration: LEVEL_UP_DURATION, level: round.level });
+    if (round.isBoss && round.tier !== this.bossAnnounced) {
+      this.bossAnnounced = round.tier;
+      queue.push({
+        kind: 'boss',
+        duration: BOSS_DURATION,
+        steps: round.bossSteps,
+        tier: round.tier,
+      });
+    } else if (round.isBoss && !retry) {
       services.audio.play('boss');
       services.haptics.impact('medium');
-      this.cameras.main.flash(250, 255, 60, 172);
+      this.cameras.main.flash(200, 255, 60, 172);
     }
+
     this.introLayer.setVisible(true).setAlpha(1);
-    this.introTitle.setScale(0.6);
-    this.tweens.add({ targets: this.introTitle, scale: 1, duration: 220, ease: 'Back.easeOut' });
     this.phase = 'intro';
     const cfg = this.session.cfg;
     this.phaseLeft = retry
@@ -475,6 +766,317 @@ export class GameScene extends Phaser.Scene {
     this.introTotal = this.phaseLeft;
     this.introElapsed = 0;
     this.drawIntroBar();
+    if (queue.length > 0) {
+      this.introLayer.setAlpha(0);
+      this.announceQueue = queue;
+      this.nextAnnounce();
+    } else this.popIntroTitle();
+  }
+
+  private popIntroTitle(): void {
+    this.introTitle.setScale(0.6);
+    this.tweens.add({ targets: this.introTitle, scale: 1, duration: 220, ease: 'Back.easeOut' });
+  }
+
+  // --- Announcements ------------------------------------------------------------
+
+  /** Plays the next queued announcement, or reveals the intro card. */
+  private nextAnnounce(): void {
+    this.destroyAnnounceLayer();
+    const a = this.announceQueue.shift();
+    if (!a) {
+      if (!this.overlay) this.session.resume();
+      this.tweens.add({ targets: this.introLayer, alpha: 1, duration: 140 });
+      this.popIntroTitle();
+      return;
+    }
+    this.session.pause();
+    this.announceLeft = a.duration;
+    this.announceElapsed = 0;
+    const cy = (this.areaTop + this.areaBottom) / 2;
+    const layer = this.add.container(0, cy);
+    this.root.add(layer);
+    this.announceLayer = layer;
+    if (a.kind === 'levelUp') this.buildLevelUp(layer, a.level);
+    else if (a.kind === 'boss') this.buildBoss(layer, a.steps, a.tier);
+    else this.buildVictory(layer, a.gain);
+    // Fade out at the end.
+    this.tweens.add({
+      targets: layer,
+      alpha: 0,
+      delay: Math.max(0, a.duration * 1000 - 220),
+      duration: 200,
+    });
+  }
+
+  private destroyAnnounceLayer(): void {
+    const layer = this.announceLayer;
+    if (!layer) return;
+    this.tweens.killTweensOf(layer);
+    this.tweens.killTweensOf(layer.list);
+    layer.destroy();
+    this.announceLayer = null;
+  }
+
+  /** Drops every pending announcement (new round, time up, debug solve). */
+  private clearAnnounce(): void {
+    this.announceQueue = [];
+    if (!this.announceLayer) return;
+    this.destroyAnnounceLayer();
+    if (!this.overlay) this.session.resume();
+  }
+
+  /** Dark veil over the play area, behind an announcement. */
+  private veil(layer: Phaser.GameObjects.Container, color: number, alpha: number): void {
+    const cy = layer.y;
+    const g = this.add.graphics();
+    g.fillStyle(color, alpha);
+    g.fillRect(0, this.areaTop - cy, this.layout.vw, this.areaBottom - this.areaTop);
+    layer.add(g);
+    g.setAlpha(0);
+    this.tweens.add({ targets: g, alpha: 1, duration: 160 });
+  }
+
+  /** "Ça se corse ! NIVEAU 4" band, colored by the new level. */
+  private buildLevelUp(layer: Phaser.GameObjects.Container, level: number): void {
+    const { vw } = this.layout;
+    const levels = this.session.cfg.difficulty.levels;
+    const color = levelColor(level, levels);
+    this.veil(layer, COLORS.bg, 0.7);
+    layer.add(glow(this, vw / 2, 0, 330, color, 0.45));
+
+    const band = this.add.graphics();
+    const bh = 300;
+    band.fillStyle(mix(color, COLORS.bg, 0.72), 0.96);
+    band.fillRect(0, -bh / 2, vw, bh);
+    band.fillStyle(color, 1);
+    band.fillRect(0, -bh / 2, vw, 7);
+    band.fillRect(0, bh / 2 - 7, vw, 7);
+    layer.add(band);
+    band.setScale(1, 0);
+    this.tweens.add({ targets: band, scaleY: 1, duration: 220, ease: 'Back.easeOut' });
+
+    const title = label(this, vw / 2, -86, t('game.levelUp'), 46, COLORS.white);
+    title.setShadow(0, 3, 'rgba(0,0,0,0.5)', 4, false, true);
+    const big = label(this, vw / 2, 6, t('game.levelUpSub', { n: level }), 104, color);
+    big.setStroke(css(INK), 12).setShadow(0, 6, 'rgba(0,0,0,0.5)', 6, true, true);
+    big.setScale(Math.min(1, (vw - 60) / Math.max(1, big.width)));
+    const bigScale = big.scale;
+    layer.add([title, big]);
+    title.setX(vw / 2 - 260).setAlpha(0);
+    this.tweens.add({ targets: title, x: vw / 2, alpha: 1, duration: 260, ease: 'Cubic.easeOut' });
+    big.setScale(bigScale * 0.2).setAlpha(0);
+    this.tweens.add({
+      targets: big,
+      scale: bigScale,
+      alpha: 1,
+      delay: 120,
+      duration: 340,
+      ease: 'Back.easeOut',
+    });
+    this.tweens.add({
+      targets: big,
+      angle: { from: -3, to: 3 },
+      delay: 460,
+      duration: 260,
+      yoyo: true,
+      repeat: 2,
+      ease: 'Sine.easeInOut',
+    });
+
+    // 10-segment gauge, the new segment lights up.
+    const sw = 40;
+    const gap = 8;
+    const gw = levels * sw + (levels - 1) * gap;
+    const gx = vw / 2 - gw / 2;
+    const gy = 96;
+    const gauge = this.add.graphics();
+    for (let i = 1; i <= levels; i++) {
+      const x = gx + (i - 1) * (sw + gap);
+      gauge.fillStyle(i < level ? levelColor(i, levels) : 0x000000, i < level ? 1 : 0.4);
+      gauge.fillRoundedRect(x, gy, sw, 22, 8);
+    }
+    const seg = this.add.graphics();
+    seg.fillStyle(color, 1);
+    seg.fillRoundedRect(-sw / 2, -11, sw, 22, 8);
+    seg.fillStyle(0xffffff, 0.5);
+    seg.fillRoundedRect(-sw / 2 + 4, -8, sw - 8, 6, 3);
+    seg.setPosition(gx + (level - 1) * (sw + gap) + sw / 2, gy + 11).setScale(0);
+    layer.add([gauge, seg]);
+    this.tweens.add({
+      targets: seg,
+      scale: 1,
+      delay: 380,
+      duration: 360,
+      ease: 'Back.easeOut',
+      onStart: () => {
+        this.setHudLevel(level, true);
+        services.audio.play('pop');
+      },
+    });
+
+    services.audio.play('continue');
+    services.haptics.impact('medium');
+    const rgb = Phaser.Display.Color.IntegerToRGB(color);
+    this.cameras.main.flash(180, rgb.r, rgb.g, rgb.b);
+  }
+
+  /** Big dramatic BOSS banner: hazard stripes, slam, shake. */
+  private buildBoss(layer: Phaser.GameObjects.Container, steps: number, tier: number): void {
+    const { vw } = this.layout;
+    this.veil(layer, 0x14040e, 0.85);
+    layer.add(glow(this, vw / 2, 0, 420, COLORS.magenta, 0.55));
+    layer.add(glow(this, vw / 2, 0, 240, COLORS.red, 0.4));
+
+    const bh = 400;
+    const band = this.add.graphics();
+    band.fillStyle(0x2a0820, 0.97);
+    band.fillRect(0, -bh / 2, vw, bh);
+    band.fillStyle(COLORS.magenta, 0.14);
+    band.fillRect(0, -bh / 2 + 40, vw, bh - 80);
+    layer.add(band);
+    band.setScale(1, 0);
+    this.tweens.add({ targets: band, scaleY: 1, duration: 200, ease: 'Cubic.easeOut' });
+
+    // Scrolling hazard stripes along both edges.
+    for (const side of [-1, 1]) {
+      const stripes = this.add.graphics();
+      const sh = 30;
+      const y = side < 0 ? -bh / 2 : bh / 2 - sh;
+      stripes.fillStyle(COLORS.red, 1);
+      stripes.fillRect(-120, y, vw + 240, sh);
+      stripes.fillStyle(INK, 1);
+      for (let x = -120; x < vw + 120; x += 60) {
+        stripes.fillPoints(
+          [
+            new Phaser.Geom.Point(x, y + sh),
+            new Phaser.Geom.Point(x + 30, y),
+            new Phaser.Geom.Point(x + 60, y),
+            new Phaser.Geom.Point(x + 30, y + sh),
+          ],
+          true,
+        );
+      }
+      layer.add(stripes);
+      this.tweens.add({
+        targets: stripes,
+        x: side * 60,
+        duration: 600,
+        repeat: -1,
+      });
+    }
+
+    const tierTxt = label(this, vw / 2, -130, t('game.stage', { n: tier + 1 }), 28, COLORS.yellow);
+    tierTxt.setAlpha(0);
+    const big = label(this, vw / 2, -22, t('game.boss'), 176, COLORS.white);
+    big.setStroke(css(COLORS.magenta), 14).setShadow(0, 8, 'rgba(0,0,0,0.6)', 8, true, true);
+    const sub = label(this, vw / 2, 84, t('game.bossSub', { n: steps }), 42, COLORS.yellow);
+    sub.setShadow(0, 3, 'rgba(0,0,0,0.5)', 4, false, true);
+    sub.setScale(Math.min(1, (vw - 80) / Math.max(1, sub.width)));
+    const subScale = sub.scale;
+    sub.setAlpha(0);
+    layer.add([tierTxt, big, sub]);
+
+    // Pips: one per game of the gauntlet.
+    const pr = 12;
+    const pg = 46;
+    const px0 = vw / 2 - ((steps - 1) * pg) / 2;
+    for (let i = 0; i < steps; i++) {
+      const p = this.add.graphics();
+      p.fillStyle(0x000000, 0.4);
+      p.fillCircle(0, 3, pr);
+      p.fillStyle(COLORS.magenta, 1);
+      p.fillCircle(0, 0, pr);
+      p.lineStyle(3, COLORS.white, 0.9);
+      p.strokeCircle(0, 0, pr);
+      p.setPosition(px0 + i * pg, 142).setScale(0);
+      layer.add(p);
+      this.tweens.add({
+        targets: p,
+        scale: 1,
+        delay: 700 + i * 140,
+        duration: 260,
+        ease: 'Back.easeOut',
+      });
+    }
+
+    big.setScale(2.6).setAlpha(0);
+    this.tweens.add({
+      targets: big,
+      scale: 1,
+      alpha: 1,
+      delay: 120,
+      duration: 280,
+      ease: 'Cubic.easeIn',
+      onComplete: () => {
+        this.cameras.main.shake(380, 0.014);
+        services.haptics.impact('heavy');
+        this.tweens.add({
+          targets: big,
+          scale: 1.06,
+          duration: 380,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+      },
+    });
+    this.tweens.add({ targets: tierTxt, alpha: 1, delay: 420, duration: 200 });
+    sub.setScale(subScale * 0.6);
+    this.tweens.add({
+      targets: sub,
+      alpha: 1,
+      scale: subScale,
+      delay: 520,
+      duration: 280,
+      ease: 'Back.easeOut',
+    });
+
+    services.audio.play('boss');
+    this.time.delayedCall(400, () => services.audio.play('boss'));
+    services.haptics.warning();
+    this.cameras.main.flash(320, 255, 40, 120);
+  }
+
+  /** "BOSS VAINCU ! +25 s" celebration. */
+  private buildVictory(layer: Phaser.GameObjects.Container, gain: number): void {
+    const { vw, vh } = this.layout;
+    this.veil(layer, COLORS.bg, 0.65);
+    layer.add(glow(this, vw / 2, 0, 360, COLORS.yellow, 0.4));
+    const band = this.add.graphics();
+    const bh = 280;
+    band.fillStyle(mix(COLORS.yellow, COLORS.bg, 0.78), 0.96);
+    band.fillRect(0, -bh / 2, vw, bh);
+    band.fillStyle(COLORS.yellow, 1);
+    band.fillRect(0, -bh / 2, vw, 7);
+    band.fillRect(0, bh / 2 - 7, vw, 7);
+    layer.add(band);
+    band.setScale(1, 0);
+    this.tweens.add({ targets: band, scaleY: 1, duration: 220, ease: 'Back.easeOut' });
+
+    const title = label(this, vw / 2, -44, t('game.bossCleared'), 78, COLORS.yellow);
+    title.setStroke(css(INK), 10).setShadow(0, 5, 'rgba(0,0,0,0.5)', 6, true, true);
+    title.setScale(Math.min(1, (vw - 60) / Math.max(1, title.width)));
+    const ts = title.scale;
+    const secs = Math.round(gain * 10) / 10;
+    const g = label(this, vw / 2, 62, `+${secs}s`, 84, COLORS.green);
+    g.setStroke(css(INK), 10);
+    layer.add([title, g]);
+    title.setScale(ts * 0.3);
+    this.tweens.add({ targets: title, scale: ts, duration: 320, ease: 'Back.easeOut' });
+    g.setScale(0).setAlpha(0);
+    this.tweens.add({
+      targets: g,
+      scale: 1,
+      alpha: 1,
+      delay: 220,
+      duration: 300,
+      ease: 'Back.easeOut',
+    });
+    confetti(this, this.root, vw, vh);
+    services.audio.play('continue');
+    services.haptics.impact('heavy');
+    this.hero.cheer();
   }
 
   private destroyGame(): void {
@@ -491,6 +1093,12 @@ export class GameScene extends Phaser.Scene {
 
     switch (this.phase) {
       case 'intro':
+        if (this.announceLayer) {
+          this.announceLeft -= dt;
+          this.announceElapsed += dt;
+          if (this.announceLeft <= 0) this.nextAnnounce();
+          break;
+        }
         this.phaseLeft -= dt;
         this.introElapsed += dt;
         if (this.phaseLeft <= 0) {
@@ -563,21 +1171,21 @@ export class GameScene extends Phaser.Scene {
   }
 
   private forwardPointer(kind: 'down' | 'move' | 'up', p: Phaser.Input.Pointer): void {
-    // Tap the intro card to start right away (after a short guard).
-    if (
-      kind === 'down' &&
-      this.phase === 'intro' &&
-      !this.overlay &&
-      this.introElapsed > 0.45 &&
-      p.y / this.layout.s > this.areaTop
-    )
-      this.phaseLeft = Math.min(this.phaseLeft, 0.05);
+    const inArea = p.y / this.layout.s > this.areaTop;
+    if (kind === 'down' && this.phase === 'intro' && !this.overlay && inArea) {
+      // Tap to dismiss an announcement, then to start the intro right away.
+      if (this.announceLayer) {
+        if (this.announceElapsed > ANNOUNCE_GUARD)
+          this.announceLeft = Math.min(this.announceLeft, 0.05);
+      } else if (this.introElapsed > 0.45) this.phaseLeft = Math.min(this.phaseLeft, 0.05);
+    }
     this.host.inputEnabled = this.phase === 'play' && !this.overlay;
     this.host.pointer(kind, p.x / this.layout.s, p.y / this.layout.s);
   }
 
   private trySkip(): void {
     if (this.phase !== 'play' && this.phase !== 'intro') return;
+    if (this.announceLayer) return;
     const from = this.session.round.gameId;
     if (this.session.skip())
       services.analytics.track('skip', { game: from, tier: this.session.tier });
@@ -634,23 +1242,33 @@ export class GameScene extends Phaser.Scene {
 
   private resumeFromPause(): void {
     this.closeOverlay();
-    this.session.resume();
+    // An announcement keeps the chrono frozen until it ends.
+    if (!this.announceLayer) this.session.resume();
     services.audio.startMusic();
   }
 
   private openTimeUp(): void {
+    this.clearAnnounce();
     this.introLayer.setVisible(false);
-    const { vw, vh } = this.layout;
+    const { vw, vh, safeTop, safeBottom } = this.layout;
     const cfg = this.session.cfg;
+    const can = this.session.canContinue();
     const c = this.makeOverlay();
-    c.add(label(this, vw / 2, vh * 0.24, t('timeup.title'), 84, COLORS.red));
+    // The ad button sits at 47 % of the height (the e2e smoke test taps there).
+    const adY = vh * 0.47;
+    const cardW = Math.min(620, vw - 60);
+    const cardH = 214;
+    const cardTop = adY - 100 - cardH;
+    const titleY = can ? Math.max(safeTop + 80, cardTop - 170) : vh * 0.3;
+    c.add(glow(this, vw / 2, titleY, 320, COLORS.red, 0.25));
+    const title = label(this, vw / 2, titleY, t('timeup.title'), 80, COLORS.red);
+    title.setScale(Math.min(1, (vw - 60) / Math.max(1, title.width)));
+    c.add(title);
     c.add(
-      label(this, vw / 2, vh * 0.32, formatTime(this.session.chrono.survived), 64, COLORS.white),
+      label(this, vw / 2, titleY + 80, formatTime(this.session.chrono.survived), 56, COLORS.white),
     );
-    const status = label(this, vw / 2, vh * 0.38, '', 28, COLORS.dim, false);
-    c.add(status);
-    let y = vh * 0.47;
     let busy = false;
+    const status = label(this, vw / 2, can ? adY + 110 : vh * 0.4, '', 26, COLORS.orange, false);
     /** Runs a monetization flow; continues the run only if it succeeded. */
     const attempt = async (kind: 'ad' | 'purchase') => {
       if (busy) return;
@@ -674,70 +1292,154 @@ export class GameScene extends Phaser.Scene {
       this.closeOverlay();
       this.session.continueWith(kind);
     };
-    if (this.session.canContinue()) {
+
+    let endY = vh * 0.5;
+    if (can) {
+      c.add(this.offerCard(cardW, cardH, cardTop, () => void attempt('purchase')));
+
+      // "— or —" divider.
+      const orY = adY - 74;
+      const or = label(this, vw / 2, orY, t('timeup.or'), 24, COLORS.dim, false);
+      const line = this.add.graphics();
+      line.lineStyle(2, COLORS.dim, 0.35);
+      line.lineBetween(vw / 2 - 150, orY, vw / 2 - or.width / 2 - 16, orY);
+      line.lineBetween(vw / 2 + or.width / 2 + 16, orY, vw / 2 + 150, orY);
+      c.add([line, or]);
+
       c.add(
         new Button(
           this,
           vw / 2,
-          y,
-          560,
-          110,
+          adY,
+          Math.min(540, vw - 100),
+          96,
           t('timeup.ad', { s: cfg.continue.adSeconds }),
           () => void attempt('ad'),
-          {
-            stroke: COLORS.green,
-            fontSize: 36,
-          },
+          { stroke: COLORS.green, fontSize: 32 },
         ),
       );
-      y += 140;
-      const buy = new Button(
-        this,
-        vw / 2,
-        y,
-        560,
-        110,
-        t('timeup.buy', { s: cfg.continue.purchaseSeconds, price: '…' }),
-        () => void attempt('purchase'),
-        {
-          stroke: COLORS.yellow,
-          fontSize: 34,
-        },
-      );
-      c.add(buy);
-      void services.monetization.getProduct(PRODUCTS.continue).then((p) => {
-        if (p && buy.active)
-          buy.setLabel(t('timeup.buy', { s: cfg.continue.purchaseSeconds, price: p.price }));
-      });
-      y += 110;
       c.add(
         label(
           this,
           vw / 2,
-          y,
+          adY + 76,
           t('timeup.left', { n: this.session.continuesLeft }),
-          26,
+          24,
           COLORS.dim,
           false,
         ),
       );
-      y += 90;
+      endY = adY + 210;
     }
+    c.add(status);
     c.add(
       new Button(
         this,
         vw / 2,
-        y,
-        560,
-        100,
+        endY,
+        420,
+        86,
         t('timeup.end'),
         () => {
           this.closeOverlay();
           this.session.end();
         },
-        { stroke: COLORS.red, fontSize: 34 },
+        { stroke: COLORS.red, fontSize: 30 },
       ),
     );
+    // The hero waits for the decision, worried (only if there is room).
+    const room = vh - safeBottom - (endY + 60);
+    if (room > 230) {
+      const size = Math.min(80, room / 3.2);
+      const hero = new CharacterView(this, vw / 2, endY + 60 + room * 0.45, this.heroDef, size);
+      hero.setMood('sad');
+      c.add(hero);
+    }
+  }
+
+  /** Highlighted "+45 s for 0,99 €" card of the time-up screen. */
+  private offerCard(
+    w: number,
+    h: number,
+    top: number,
+    buy: () => void,
+  ): Phaser.GameObjects.Container {
+    const { vw } = this.layout;
+    const cfg = this.session.cfg;
+    const card = this.add.container(vw / 2, top + h / 2);
+    const halo = glow(this, 0, 0, w * 0.62, COLORS.yellow, 0.22);
+    this.tweens.add({
+      targets: halo,
+      alpha: 0.4,
+      duration: 900,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.35);
+    g.fillRoundedRect(-w / 2, -h / 2 + 10, w, h, 36);
+    g.fillStyle(COLORS.panel, 1);
+    g.fillRoundedRect(-w / 2, -h / 2, w, h, 36);
+    g.fillStyle(COLORS.yellow, 0.1);
+    g.fillRoundedRect(-w / 2, -h / 2, w, h, 36);
+    g.fillStyle(0xffffff, 0.05);
+    g.fillRoundedRect(-w / 2 + 14, -h / 2 + 12, w - 28, h * 0.36, 26);
+    g.lineStyle(4, COLORS.yellow, 1);
+    g.strokeRoundedRect(-w / 2, -h / 2, w, h, 36);
+    g.setInteractive(
+      new Phaser.Geom.Rectangle(-w / 2, -h / 2, w, h),
+      Phaser.Geom.Rectangle.Contains,
+    );
+    g.on('pointerdown', buy);
+
+    // Ribbon tag on the top edge.
+    const tag = label(this, 0, -h / 2, t('timeup.offerTag'), 22, INK);
+    const tw = tag.width + 40;
+    const rg = this.add.graphics();
+    rg.fillStyle(mix(COLORS.yellow, 0x000000, 0.3), 1);
+    rg.fillRoundedRect(-tw / 2, -h / 2 - 19 + 4, tw, 38, 19);
+    rg.fillStyle(COLORS.yellow, 1);
+    rg.fillRoundedRect(-tw / 2, -h / 2 - 19, tw, 38, 19);
+
+    // Left: "+45 s" + caption. Right: the price button.
+    const colX = -w / 2 + (w - 250) / 2 + 4;
+    const secs = label(
+      this,
+      colX,
+      -18,
+      t('timeup.offerSeconds', { s: cfg.continue.purchaseSeconds }),
+      100,
+      COLORS.yellow,
+    );
+    secs.setStroke(css(INK), 8).setShadow(0, 5, 'rgba(0,0,0,0.45)', 4, true, true);
+    const colW = w - 270;
+    secs.setScale(Math.min(1, colW / Math.max(1, secs.width)));
+    const capt = label(this, colX, 60, t('timeup.offerText'), 27, COLORS.white);
+    capt.setScale(Math.min(1, colW / Math.max(1, capt.width)));
+    const price = new Button(this, w / 2 - 125, 6, 206, 104, t('timeup.priceFallback'), buy, {
+      stroke: COLORS.yellow,
+      fontSize: 40,
+      radius: 30,
+    });
+    this.tweens.add({
+      targets: price,
+      scale: 1.06,
+      duration: 650,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+    void services.monetization.getProduct(PRODUCTS.continue).then((p) => {
+      if (p?.price && price.active) {
+        price.setLabel(p.price);
+        price.label.setScale(Math.min(1, 180 / Math.max(1, price.label.width)));
+      }
+    });
+    card.add([halo, g, rg, tag, secs, capt, price]);
+    card.setScale(0.85).setAlpha(0);
+    this.tweens.add({ targets: card, scale: 1, alpha: 1, duration: 320, ease: 'Back.easeOut' });
+    return card;
   }
 
   private finish(stats: RunStats): void {
@@ -752,6 +1454,7 @@ export class GameScene extends Phaser.Scene {
 
   private exposeDebug(): void {
     const w = window as unknown as Record<string, unknown>;
+    w.__session = this.session;
     w.__chrono = {
       scene: this,
       phase: () => this.phase,
@@ -761,6 +1464,7 @@ export class GameScene extends Phaser.Scene {
       /** Solves the current mini-game through its real inputs. */
       solve: () => {
         if (this.phase === 'intro') {
+          this.clearAnnounce();
           this.phase = 'play';
           this.introLayer.setVisible(false);
         }
@@ -778,5 +1482,5 @@ function introTop(h: number): number {
 
 /** Non-breaking space before ! ? : so the punctuation never wraps alone. */
 function keepPunct(text: string): string {
-  return text.replace(/ ([!?:;])/g, ' $1');
+  return text.replace(/ ([!?:;])/g, ' $1');
 }

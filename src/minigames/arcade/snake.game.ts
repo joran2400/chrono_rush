@@ -3,11 +3,12 @@ import { MiniGame } from '../sdk/MiniGame';
 import { levelParams, logisticSuccess } from '../sdk/params';
 import { mix, NEON } from '../sdk/palette';
 import type { Rng } from '../../core/rng';
-import type { CircleNode, RectNode, StageNode } from '../sdk/Stage';
+import type { AvatarNode, CircleNode, PolyNode, RectNode, StageNode } from '../sdk/Stage';
 
 /**
- * SERPENT / SNAKE - a cute glossy snake glides on a rounded board. Swipe to
- * turn (or tap beside its head), eat N fruits before the time runs out.
+ * SERPENT / SNAKE - a cute glossy snake (its head is the player's hero) glides
+ * on a rounded board. Steer with the virtual joystick under the board (swipes
+ * anywhere else still work), eat N fruits before the time runs out.
  * Hitting a wall, a rock or its own body is a failure.
  *
  * Fairness:
@@ -32,6 +33,15 @@ const MAX_FRUIT_DIST = 9;
 const MIN_FRUIT_DIST = 3;
 /** Seconds before the snake starts moving. */
 const START_DELAY = 0.5;
+
+/** Virtual joystick: base radius, knob radius, max knob travel, dead zone. */
+export const JOY_R = 88;
+const KNOB_R = 42;
+const JOY_TRAVEL = JOY_R * 0.55;
+const JOY_DEAD = 18;
+/** Top of the HUD row (fruit slots) and its height. */
+const HUD_Y = 50;
+const BOARD_TOP = 92;
 
 export type Cell = [number, number];
 export interface Dir {
@@ -96,7 +106,7 @@ export function distances(
 }
 
 interface Segment {
-  body: CircleNode;
+  body: CircleNode | AvatarNode;
   /** Bridge circle between this segment and the previous one (smooth tube). */
   bridge: CircleNode | null;
 }
@@ -124,12 +134,19 @@ export class SnakeGame extends MiniGame {
   private left = 0;
   private top = 0;
   private segs: Segment[] = [];
-  private eyes: CircleNode[] = [];
+  private head!: AvatarNode;
   private fruitNode!: CircleNode;
   private leaf!: RectNode;
   private counter: CircleNode[] = [];
   private downAt: { x: number; y: number } | null = null;
   private swiped = false;
+  /** Joystick center (stage coords) and state. */
+  joyX = 0;
+  joyY = 0;
+  private joyActive = false;
+  private knob!: CircleNode;
+  private knobCore!: CircleNode;
+  private arrows: PolyNode[] = [];
 
   protected setup(): void {
     const p = levelParams(LEVELS, this.difficulty);
@@ -139,12 +156,16 @@ export class SnakeGame extends MiniGame {
     this.rows = Math.round(p.rows);
     this.speed = p.speed;
     this.needed = Math.round(p.fruits);
-    const hud = 120;
-    this.cell = Math.min((s.width - 70) / this.cols, (s.height - hud - 60) / this.rows);
+    // Joystick at the bottom, the board fills the space above it.
+    this.joyX = s.cx;
+    this.joyY = s.height - JOY_R - 30;
+    const boardBottom = this.joyY - JOY_R - 34;
+    const avail = boardBottom - BOARD_TOP - 34;
+    this.cell = Math.min((s.width - 70) / this.cols, avail / this.rows);
     const bw = this.cell * this.cols;
     const bh = this.cell * this.rows;
     this.left = s.cx - bw / 2;
-    this.top = hud + Math.max(10, (s.height - hud - 30 - bh) / 2);
+    this.top = BOARD_TOP + 17 + Math.max(0, (avail - bh) / 2);
 
     const startRow = Math.floor(this.rows / 2);
     this.rocks = placeRocks(this.rng, this.cols, this.rows, Math.round(p.rocks), startRow);
@@ -192,7 +213,7 @@ export class SnakeGame extends MiniGame {
     // HUD: one fruit slot per fruit to eat.
     const gap = Math.min(70, (s.width - 120) / this.needed);
     for (let i = 0; i < this.needed; i++) {
-      const c = s.circle(s.cx + (i - (this.needed - 1) / 2) * gap, 62, 22, {
+      const c = s.circle(s.cx + (i - (this.needed - 1) / 2) * gap, HUD_Y, 20, {
         fill: mix(NEON.red, NEON.panel, 0.7),
       });
       c.setDepth(3);
@@ -214,20 +235,25 @@ export class SnakeGame extends MiniGame {
     this.leaf.rotation = -0.5;
 
     for (let i = 0; i < this.body.length; i++) this.addSegment();
-    for (const r of [0.15, 0.15, 0.08, 0.08]) {
-      const e = s.circle(0, 0, this.cell * r, { fill: r > 0.1 ? NEON.white : NEON.bg });
-      e.setDepth(r > 0.1 ? 30 : 31);
-      this.eyes.push(e);
-    }
     this.spawnFruit();
+    this.buildJoystick();
     this.render();
     for (const sg of this.segs) this.popIn(sg.body, 0.05);
 
     s.onPointerDown((x, y) => {
+      if (Math.hypot(x - this.joyX, y - this.joyY) <= JOY_R + 40) {
+        this.joyActive = true;
+        this.steer(x, y);
+        return;
+      }
       this.downAt = { x, y };
       this.swiped = false;
     });
     s.onPointerMove((x, y) => {
+      if (this.joyActive) {
+        this.steer(x, y);
+        return;
+      }
       if (!this.downAt) return;
       const dx = x - this.downAt.x;
       const dy = y - this.downAt.y;
@@ -246,6 +272,11 @@ export class SnakeGame extends MiniGame {
       this.downAt = { x, y };
     });
     s.onPointerUp((x, y) => {
+      if (this.joyActive) {
+        this.joyActive = false;
+        this.releaseKnob();
+        return;
+      }
       if (!this.downAt) return;
       const dx = x - this.downAt.x;
       const dy = y - this.downAt.y;
@@ -272,6 +303,75 @@ export class SnakeGame extends MiniGame {
     });
   }
 
+  private buildJoystick(): void {
+    const s = this.stage;
+    const { joyX: x, joyY: y } = this;
+    s.circle(x, y, JOY_R, {
+      fill: mix(NEON.panel, NEON.bg, 0.25),
+      stroke: mix(NEON.green, NEON.panelLight, 0.55),
+      strokeWidth: 5,
+      shadow: 8,
+    }).setDepth(40);
+    s.circle(x, y, JOY_R * 0.6, {
+      fill: mix(NEON.panelLight, NEON.panel, 0.45),
+      fillAlpha: 0.8,
+    }).setDepth(41);
+    for (const d of DIR_LIST) {
+      const a = s.regular(x + d.dx * JOY_R * 0.79, y + d.dy * JOY_R * 0.79, 3, 13, {
+        fill: NEON.dim,
+        fillAlpha: 0.7,
+      });
+      a.rotation = Math.atan2(d.dy, d.dx) + Math.PI / 2;
+      a.setDepth(42).setTag('joy-arrow', { dx: d.dx, dy: d.dy });
+      this.arrows.push(a);
+    }
+    this.knob = s.circle(x, y, KNOB_R, {
+      fill: NEON.green,
+      shine: true,
+      shadow: 7,
+      stroke: mix(NEON.green, NEON.white, 0.45),
+      strokeWidth: 3,
+    });
+    this.knob.setDepth(44).setTag('joy-knob');
+    this.knobCore = s.circle(x, y, KNOB_R * 0.42, {
+      fill: mix(NEON.green, NEON.white, 0.35),
+      fillAlpha: 0.55,
+    });
+    this.knobCore.setDepth(45);
+    this.popIn(this.knob, 0.1);
+  }
+
+  /** Moves the knob toward (x, y) and turns along its dominant axis. */
+  private steer(x: number, y: number): void {
+    let dx = x - this.joyX;
+    let dy = y - this.joyY;
+    const len = Math.hypot(dx, dy);
+    if (len > JOY_TRAVEL) {
+      dx = (dx / len) * JOY_TRAVEL;
+      dy = (dy / len) * JOY_TRAVEL;
+    }
+    this.knob.x = this.joyX + dx;
+    this.knob.y = this.joyY + dy;
+    this.knobCore.x = this.knob.x - dx * 0.12;
+    this.knobCore.y = this.knob.y - dy * 0.12;
+    if (len < JOY_DEAD) return;
+    this.turn(
+      Math.abs(dx) > Math.abs(dy)
+        ? dx > 0
+          ? DIRS.right
+          : DIRS.left
+        : dy > 0
+          ? DIRS.down
+          : DIRS.up,
+    );
+  }
+
+  /** The knob springs back to the center. */
+  private releaseKnob(): void {
+    this.stage.tween(this.knob, { x: this.joyX, y: this.joyY }, 0.22, 'backOut');
+    this.stage.tween(this.knobCore, { x: this.joyX, y: this.joyY }, 0.22, 'backOut');
+  }
+
   px(x: number): number {
     return this.left + (x + 0.5) * this.cell;
   }
@@ -293,16 +393,23 @@ export class SnakeGame extends MiniGame {
 
   private addSegment(): void {
     const i = this.segs.length;
-    const r = this.cell * (i === 0 ? 0.46 : Math.max(0.33, 0.42 - i * 0.008));
-    const color = this.segColor(i);
-    const body = this.stage.circle(-100, -100, r, { fill: color, shine: true, shadow: i ? 4 : 6 });
-    body.setDepth(i === 0 ? 25 : 20 - Math.min(i, 9));
-    let bridge: CircleNode | null = null;
-    if (i > 0) {
-      bridge = this.stage.circle(-100, -100, r * 0.95, { fill: color });
-      bridge.setDepth(10);
+    if (i === 0) {
+      // The head is the player's hero.
+      this.head = this.stage.avatar(this.px(0), this.py(0), this.cell * 0.5);
+      this.head.setDepth(25).setTag('head');
+      this.segs.push({ body: this.head, bridge: null });
+      return;
     }
-    if (i === 0) body.setTag('head');
+    const r = this.cell * Math.max(0.33, 0.42 - i * 0.008);
+    const color = this.segColor(i);
+    const body = this.stage.circle(this.px(0), this.py(0), r, {
+      fill: color,
+      shine: true,
+      shadow: 4,
+    });
+    body.setDepth(20 - Math.min(i, 9));
+    const bridge = this.stage.circle(this.px(0), this.py(0), r * 0.95, { fill: color });
+    bridge.setDepth(10);
     this.segs.push({ body, bridge });
   }
 
@@ -395,13 +502,18 @@ export class SnakeGame extends MiniGame {
       s.tween(slot, { scale: 1 }, 0.3, 'backOut');
     }
     this.addSegment();
-    const head = this.segs[0].body;
+    const head = this.head;
     head.scale = 1.25;
+    head.mood = 'happy';
     s.tween(head, { scale: 1 }, 0.25, 'backOut');
+    s.delay(0.5, () => {
+      if (!this.finished && !head.destroyed) head.mood = 'idle';
+    });
     if (this.eaten >= this.needed) {
       this.fruitNode.visible = false;
       this.leaf.visible = false;
       this.render();
+      head.mood = 'happy';
       for (const sg of this.segs) s.burst(sg.body.x, sg.body.y, this.segColor(0), 2, 140);
       this.win(this.elapsed < this.timeLimit * 0.6);
       return;
@@ -410,14 +522,15 @@ export class SnakeGame extends MiniGame {
   }
 
   private crash(nx: number, ny: number): void {
-    const head = this.segs[0].body;
+    const head = this.head;
+    head.mood = 'scared';
     // Bump toward the obstacle, then fail.
     const tx = (this.px(nx) + head.x * 2) / 3;
     const ty = (this.py(ny) + head.y * 2) / 3;
     this.stage.tween(head, { x: tx, y: ty }, 0.08, 'quadOut');
     this.stage.burst(tx, ty, NEON.white, 10, 300);
     for (const sg of this.segs)
-      sg.body.setStyle({ fill: mix(sg.body.style.fill!, NEON.red, 0.55) });
+      if (sg.body !== head) sg.body.setStyle({ fill: mix(sg.body.style.fill!, NEON.red, 0.55) });
     this.lose();
   }
 
@@ -441,20 +554,12 @@ export class SnakeGame extends MiniGame {
       px = x;
       py = y;
     });
-    // Eyes look where the head is going.
-    const head = this.segs[0].body;
-    const d = this.queue.length && t > 0.7 ? this.queue[0] : this.dir;
-    const side = { x: -d.dy, y: d.dx };
-    const fwd = this.cell * 0.14;
-    const apart = this.cell * 0.2;
-    for (let k = 0; k < 2; k++) {
-      const sgn = k === 0 ? -1 : 1;
-      const ex = head.x + d.dx * fwd + side.x * apart * sgn;
-      const ey = head.y + d.dy * fwd + side.y * apart * sgn;
-      this.eyes[k].x = ex;
-      this.eyes[k].y = ey;
-      this.eyes[k + 2].x = ex + d.dx * this.cell * 0.06;
-      this.eyes[k + 2].y = ey + d.dy * this.cell * 0.06;
+    // Joystick arrows: the current heading glows.
+    const d = this.queue.length ? this.queue[this.queue.length - 1] : this.dir;
+    for (const a of this.arrows) {
+      const on = a.data.dx === d.dx && a.data.dy === d.dy;
+      const fill = on ? NEON.green : NEON.dim;
+      if (a.style.fill !== fill) a.setStyle({ fill, fillAlpha: on ? 1 : 0.7 });
     }
     // Fruit leaf + gentle bob.
     const f = this.fruitNode;
@@ -558,8 +663,8 @@ export default defineMiniGame({
   category: 'arcade',
   instruction: { fr: 'Mange tous les fruits !', en: 'Eat all the fruits!' },
   help: {
-    fr: 'Glisse pour tourner le serpent. Évite les murs, les rochers et ta queue.',
-    en: 'Swipe to steer the snake. Avoid walls, rocks and your own tail.',
+    fr: 'Dirige le serpent avec le joystick. Évite les murs, les rochers et ta queue.',
+    en: 'Steer the snake with the joystick. Avoid walls, rocks and your own tail.',
   },
   create: () => new SnakeGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.2),
@@ -582,8 +687,9 @@ export default defineMiniGame({
               (k) => DIRS[k] === want,
             )!;
             const [dx, dy] = vec[name];
-            const x = stage.cx;
-            const y = stage.cy;
+            // Push the joystick knob, then let it spring back.
+            const x = g.joyX;
+            const y = g.joyY;
             stage.pointerDown(x, y);
             stage.pointerMove(x + dx * 60, y + dy * 60);
             stage.pointerUp(x + dx * 60, y + dy * 60);

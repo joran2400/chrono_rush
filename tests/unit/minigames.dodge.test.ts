@@ -3,6 +3,7 @@ import type { GravityFlipGame } from '../../src/minigames/dodge/gravity-flip.gam
 import type { LaserGridGame } from '../../src/minigames/dodge/laser-grid.game';
 import type { MeteorRainGame } from '../../src/minigames/dodge/meteor-rain.game';
 import type { OrbitSwitchGame } from '../../src/minigames/dodge/orbit-switch.game';
+import type { DodgeGame } from '../../src/minigames/reflex/dodge.game';
 import { MiniGameRegistry } from '../../src/minigames/registry';
 import { HeadlessRun } from '../../src/minigames/sdk/harness';
 
@@ -119,5 +120,37 @@ describe('dodge category', () => {
       expect(g.strips.some((s) => s.side === 0)).toBe(true);
       expect(g.strips.some((s) => s.side === 1)).toBe(true);
     }
+  });
+});
+
+describe('dodge (reflex): consecutive walls force movement', () => {
+  it('the gap changes lane almost every wave (<= ~10% free repeats) and stays reachable', () => {
+    let pairs = 0;
+    let same = 0;
+    for (const d of [0, 0.5, 1]) {
+      for (let seed = 0; seed < 40; seed++) {
+        const run = new HeadlessRun(get('dodge'), d, seed);
+        const g = run.game as DodgeGame;
+        const gaps: number[] = [];
+        let seen: unknown = null;
+        run.def.testDriver.solve(g, run.stage, (dt) => {
+          run.step(dt);
+          const last = g.waves[g.waves.length - 1];
+          if (last && last !== seen) {
+            seen = last;
+            gaps.push(last.gapLanes[0]);
+          }
+        });
+        expect(run.successes.length, `d=${d} seed=${seed}`).toBe(1);
+        for (let i = 1; i < gaps.length; i++) {
+          pairs++;
+          if (gaps[i] === gaps[i - 1]) same++;
+          expect(Math.abs(gaps[i] - gaps[i - 1])).toBeLessThanOrEqual(2);
+        }
+        run.destroy();
+      }
+    }
+    expect(pairs).toBeGreaterThan(300);
+    expect(same / pairs).toBeLessThan(0.12);
   });
 });

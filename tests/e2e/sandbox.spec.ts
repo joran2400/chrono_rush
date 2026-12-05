@@ -21,6 +21,7 @@ const FAST = [
   'balloons',
   'moles',
   'fight',
+  'dino-run',
 ];
 
 test('every mini-game runs in the sandbox and can be won', async ({ page }) => {

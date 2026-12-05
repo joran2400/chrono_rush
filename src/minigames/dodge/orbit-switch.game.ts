@@ -2,7 +2,7 @@ import { defineMiniGame } from '../sdk/define';
 import { MiniGame } from '../sdk/MiniGame';
 import { levelParams, logisticSuccess } from '../sdk/params';
 import { mix, NEON } from '../sdk/palette';
-import type { CircleNode, PolyNode, Stage } from '../sdk/Stage';
+import type { AvatarNode, CircleNode, PolyNode, Stage } from '../sdk/Stage';
 
 /**
  * ORBITE / ORBIT SWITCH - the player orbits a glowing core, faster and faster.
@@ -77,7 +77,8 @@ const LEVELS = [
   },
 ];
 
-const PLAYER_R = 18;
+/** Drawn radius of the hero (the hitbox is the smaller PLAYER_HIT). */
+const PLAYER_R = 21;
 const PLAYER_HIT = 14;
 const MINE_R = 22;
 const MINE_HIT = 17;
@@ -115,7 +116,7 @@ export class OrbitSwitchGame extends MiniGame {
   private cy = 550;
   private angle0 = 0;
   private dispR = 0;
-  private player!: CircleNode;
+  private player!: AvatarNode;
   private trail: CircleNode[] = [];
   private hist: Array<{ x: number; y: number }> = [];
   private core!: CircleNode;
@@ -174,7 +175,7 @@ export class OrbitSwitchGame extends MiniGame {
       this.trail.push(t);
     }
     const pos = this.playerPos();
-    this.player = s.circle(pos.x, pos.y, PLAYER_R, { fill: NEON.cyan, shadow: 6, shine: true });
+    this.player = s.avatar(pos.x, pos.y, PLAYER_R);
     this.player.setDepth(40).setTag('player');
     this.player.scale = 0;
     s.tween(this.player, { scale: 1 }, 0.3, 'backOut');
@@ -301,6 +302,7 @@ export class OrbitSwitchGame extends MiniGame {
     this.core.scale = 1 + 0.05 * Math.sin(t * 6);
 
     const pa = this.angleAt(t);
+    let danger = false;
     for (const m of this.mines) {
       if (t >= m.hideAt) {
         if (m.node) {
@@ -329,13 +331,15 @@ export class OrbitSwitchGame extends MiniGame {
       let diff = (a - pa) % (Math.PI * 2);
       if (diff > Math.PI) diff -= Math.PI * 2;
       if (diff < -Math.PI) diff += Math.PI * 2;
+      if (m.ring === this.ring && diff > -0.1 && diff < 1.3) danger = true;
       if (m.ring === this.ring) {
         const chord = 2 * this.radii[this.ring] * Math.abs(Math.sin(diff / 2));
         if (chord < PLAYER_HIT + MINE_HIT) {
           s.burst(this.player.x, this.player.y, NEON.cyan, 18);
           s.burst(m.node.x, m.node.y, NEON.orange, 8);
-          this.player.visible = false;
           for (const n of this.trail) n.visible = false;
+          this.player.mood = 'sad';
+          s.tween(this.player, { rotation: 3, scale: 0.7 }, 0.5, 'quadOut');
           this.lose();
           return;
         }
@@ -354,10 +358,12 @@ export class OrbitSwitchGame extends MiniGame {
         }
       }
     }
+    this.player.mood = danger ? 'scared' : 'idle';
   }
 
   protected override onTimeout(): void {
     this.stage.burst(this.player.x, this.player.y, NEON.green, 12);
+    this.player.mood = 'happy';
     this.win(true);
   }
 }

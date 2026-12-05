@@ -2,22 +2,26 @@ import { defineMiniGame } from '../sdk/define';
 import { MiniGame } from '../sdk/MiniGame';
 import { durationFromLimit, levelParams, logisticSuccess } from '../sdk/params';
 import { mix, NEON } from '../sdk/palette';
-import type { CircleNode, RectNode, StageNode, TextNode } from '../sdk/Stage';
+import type { RectNode, StageNode, TextNode } from '../sdk/Stage';
 import type { Lang } from '../sdk/types';
 
 /**
  * TAPE LES MOTS / TYPING - type 2 to 5 short words on an on-screen keyboard
- * (AZERTY in French, QWERTY in English). Typed letters turn green; a wrong
- * key flashes red and costs a life. Higher levels: more and longer words,
- * less time per letter, fewer lives.
+ * (AZERTY in French, QWERTY in English). Typed letters turn green; a single
+ * wrong key is fatal: it flashes red, the tile shows the wrong letter and
+ * shakes, then the game is lost. Higher levels: more and longer words, less
+ * time per letter.
  */
 const LEVELS = [
-  { words: 2, minLen: 3, maxLen: 4, perLetter: 0.9, lives: 3 },
-  { words: 3, minLen: 3, maxLen: 5, perLetter: 0.8, lives: 3 },
-  { words: 3, minLen: 4, maxLen: 6, perLetter: 0.72, lives: 3 },
-  { words: 4, minLen: 4, maxLen: 6, perLetter: 0.65, lives: 2 },
-  { words: 5, minLen: 5, maxLen: 7, perLetter: 0.58, lives: 2 },
+  { words: 2, minLen: 3, maxLen: 4, perLetter: 0.85 },
+  { words: 3, minLen: 3, maxLen: 5, perLetter: 0.75 },
+  { words: 3, minLen: 4, maxLen: 6, perLetter: 0.66 },
+  { words: 4, minLen: 4, maxLen: 7, perLetter: 0.58 },
+  { words: 5, minLen: 5, maxLen: 7, perLetter: 0.5 },
 ];
+
+/** Delay between the fatal wrong key and the failure (time to see the mistake). */
+const FAIL_DELAY = 0.45;
 
 /** Common words, written without accents (typed as shown). */
 const RAW_WORDS: Record<Lang, string> = {
@@ -71,6 +75,10 @@ const LAYOUTS: Record<Lang, string[]> = {
 };
 
 const NEXT: Record<Lang, string> = { fr: 'Ensuite :', en: 'Next:' };
+const WARNING: Record<Lang, string> = {
+  fr: 'Une seule erreur = perdu !',
+  en: 'One mistake = game over!',
+};
 
 interface Key {
   bg: RectNode;
@@ -82,12 +90,12 @@ export class TypingGame extends MiniGame {
   words: string[] = [];
   wordIndex = 0;
   charIndex = 0;
-  lives = 3;
   mistakes = 0;
+  /** Wrong key typed: the game is about to fail, input is ignored. */
+  wrongKey: string | null = null;
   keys: Key[] = [];
   private tiles: Array<{ bg: RectNode; label: TextNode }> = [];
   private chips: RectNode[] = [];
-  private hearts: CircleNode[] = [];
   private nextLabel!: TextNode;
   private tileY = 0;
   private lang: Lang = 'fr';
@@ -110,7 +118,6 @@ export class TypingGame extends MiniGame {
       .map((w) => w.toUpperCase());
     const letters = this.words.reduce((a, w) => a + w.length, 0);
     this.timeLimit = 1.5 + letters * p.perLetter + count * 0.3;
-    this.lives = Math.round(p.lives);
 
     const st = this.stage;
     const H = st.height;
@@ -132,16 +139,8 @@ export class TypingGame extends MiniGame {
       this.chips.push(chip);
     });
 
-    // Lives.
-    for (let i = 0; i < this.lives; i++) {
-      const h = st.circle(st.cx + (i - (this.lives - 1) / 2) * 44, this.tileY + 100, 14, {
-        fill: NEON.red,
-        shine: true,
-        shadow: 3,
-      });
-      h.setDepth(2);
-      this.hearts.push(h);
-    }
+    // Warning: a mistake is fatal.
+    st.text(st.cx, this.tileY + 100, WARNING[this.lang], { size: 26, color: NEON.red }).setDepth(2);
     this.nextLabel = st.text(st.cx, this.tileY + 170, '', { size: 30, color: NEON.dim });
     this.nextLabel.setDepth(2);
 
@@ -245,31 +244,39 @@ export class TypingGame extends MiniGame {
     this.stage.tween(node, { scale: 1 }, 0.22, 'backOut');
   }
 
+  /** Wrong key: red key, the wrong letter shakes on the tile, then game over. */
+  private fatal(key: Key): void {
+    this.mistakes++;
+    this.wrongKey = key.letter;
+    key.bg.setStyle({ fill: NEON.red, stroke: NEON.white, strokeWidth: 3, strokeAlpha: 0.9 });
+    this.ctx.sfx('tick');
+    this.ctx.haptic('medium');
+    this.stage.shake(9);
+    const tile = this.tiles[this.charIndex];
+    if (tile) {
+      tile.bg.setStyle({ fill: NEON.red, stroke: NEON.white, strokeWidth: 4, strokeAlpha: 0.9 });
+      tile.label.setText(key.letter).setColor(NEON.white);
+      const x0 = tile.bg.x;
+      const nodes: StageNode[] = [tile.bg, tile.label];
+      for (let i = 0; i < 6; i++) {
+        this.stage.delay(i * 0.06, () => {
+          for (const n of nodes)
+            if (!n.destroyed) n.x = x0 + (i % 2 === 0 ? 14 : -14) * (1 - i / 6);
+        });
+      }
+      this.stage.delay(0.36, () => {
+        for (const n of nodes) if (!n.destroyed) n.x = x0;
+      });
+    }
+    this.stage.delay(FAIL_DELAY, () => this.lose());
+  }
+
   private press(key: Key): void {
-    if (this.finished) return;
+    if (this.finished || this.wrongKey) return;
     this.bump(key.bg, 0.86);
     this.bump(key.label, 0.86);
     if (key.letter !== this.expected) {
-      this.mistakes++;
-      key.bg.setStyle({ fill: NEON.red });
-      this.stage.delay(0.18, () => {
-        if (!key.bg.destroyed) key.bg.setStyle({ fill: mix(NEON.blue, NEON.panelLight, 0.65) });
-      });
-      this.ctx.sfx('tick');
-      this.ctx.haptic('medium');
-      this.stage.shake(7);
-      const tile = this.tiles[this.charIndex];
-      tile.bg.setStyle({ fill: mix(NEON.red, NEON.panel, 0.35) });
-      this.stage.delay(0.18, () => {
-        if (!tile.bg.destroyed) tile.bg.setStyle({ fill: mix(NEON.cyan, NEON.panel, 0.8) });
-      });
-      this.lives--;
-      const heart = this.hearts[this.lives];
-      if (heart) {
-        heart.setStyle({ fill: NEON.panelLight, shine: false });
-        this.bump(heart, 1.5);
-      }
-      if (this.lives <= 0) this.lose();
+      this.fatal(key);
       return;
     }
     key.bg.setStyle({ fill: NEON.green });
@@ -314,11 +321,11 @@ export default defineMiniGame({
   category: 'reflex',
   instruction: { fr: 'Tape les mots !', en: 'Type the words!' },
   help: {
-    fr: 'Tape chaque mot sur le clavier, lettre par lettre ; trop d’erreurs et c’est perdu.',
-    en: 'Type each word on the keyboard, letter by letter; too many mistakes and you lose.',
+    fr: 'Tape chaque mot lettre par lettre. Attention : une seule faute et c’est perdu !',
+    en: 'Type each word letter by letter. Careful: a single wrong key and you lose!',
   },
   create: () => new TypingGame(),
-  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.15),
+  simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.4),
   simulateDuration: (skill, d) => {
     const p = levelParams(LEVELS, d);
     const limit = 1.5 + avgLetters(d) * p.perLetter + Math.round(p.words) * 0.3;
@@ -335,7 +342,7 @@ export default defineMiniGame({
     },
     fail(game, stage, step) {
       const g = game as TypingGame;
-      for (let i = 0; i < 10 && !g.finished; i++) {
+      for (let i = 0; i < 30 && !g.finished; i++) {
         const key = g.keys.find((k) => k.letter !== g.expected);
         if (key) stage.tap(key.bg);
         step(0.05);

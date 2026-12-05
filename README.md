@@ -80,10 +80,18 @@ particules). En jeu, `StageRenderer` reproduit ce `Stage` avec Phaser ; en test
 et en simulation le même `Stage` tourne sans écran. C'est ce qui permet de
 tester chaque mini-jeu en vrai (taps simulés) sous Node.
 
-## Catalogue (40 mini-jeux)
+## Catalogue (42 mini-jeux)
 
 Tous les jeux sont durs dès le niveau 0 (la difficulté d'une partie démarre à
-0,30) et deviennent très durs au niveau max.
+0,38) et deviennent très durs au niveau max. La difficulté va jusqu'à **1,25** :
+les lignes `levelParams` couvrent 0 → 1, au-delà `levelParams` prolonge le
+dernier écart (`MAX_DIFFICULTY` dans `sdk/params.ts`) ; les tests de contrat
+jouent chaque jeu à 0 / 0,25 / 0,5 / 0,75 / 1 / 1,25.
+
+Le **personnage choisi** joue dans les jeux d'action : `stage.avatar(x, y, r)`
+crée un nœud dessiné par le renderer avec le héros du joueur (humeur via
+`node.mood`), sans que le mini-jeu sache lequel (fusée des météores, runner,
+dino, bagarre, archer, golf, attrape, serpent, labyrinthe...).
 
 | id              | Nom               | Catégorie   | Mécanique                                         |
 | --------------- | ----------------- | ----------- | ------------------------------------------------- |
@@ -119,14 +127,16 @@ Tous les jeux sont durs dès le niveau 0 (la difficulté d'une partie démarre �
 | `untangle`      | Démêle les fils   | logique     | déplacer les points jusqu'à zéro croisement       |
 | `flow`          | Flux              | logique     | relier les paires de couleurs sans se croiser     |
 | `flags`         | Drapeaux & pays   | quiz        | drapeau ↔ pays, forme du pays (83 drapeaux)       |
-| `typing`        | Tape les mots     | réflexe     | taper vite plusieurs mots au clavier (AZERTY)     |
-| `moles`         | Taupes            | réflexe     | taper les taupes, pas les pièges                  |
+| `typing`        | Tape les mots     | réflexe     | taper vite des mots, une faute = perdu (AZERTY)   |
+| `moles`         | Taupes            | réflexe     | taper les taupes, un piège touché = perdu         |
 | `balloons`      | Ballons           | réflexe     | éclater les ballons dans l'ordre croissant        |
 | `car-escape`    | Sortie de parking | réflexion   | faire glisser les voitures pour sortir la rouge   |
 | `archery`       | Tir à l'arc       | précision   | tirer à l'arc avec gravité et vent                |
 | `maze`          | Labyrinthe        | précision   | guider la bille sans toucher les murs             |
 | `bridge`        | Pont              | précision   | faire pousser le pont à la bonne longueur         |
 | `mini-golf`     | Mini-golf         | précision   | viser et doser le tir jusqu'au trou               |
+| `connect-dots`  | Relie-tout        | logique     | relier 1 → X (8 min.) en passant par chaque case  |
+| `dino-run`      | Dino Run          | arcade      | ton perso court : sauter les cactus, se baisser   |
 
 **Variété** : le sélecteur est un « sac mélangé » — un jeu ne revient pas avant
 que 60 % du catalogue soit passé (`selector.noRepeatWindow`), et les 40 derniers
@@ -189,16 +199,16 @@ simulateur et les tests le prennent en compte automatiquement.
 
 Tous les nombres sont dans `src/config/balance.json` (valeurs calibrées) :
 
-| Réglage                 | Valeur                                                               | Effet                               |
-| ----------------------- | -------------------------------------------------------------------- | ----------------------------------- |
-| `startTime` / `maxTime` | 68 s / 99 s                                                          | chrono de départ, plafond du chrono |
-| `gain`                  | max(5,5, 13 × 0,995^palier) + 1,5 s si parfait                       | 13 s au début, lent à décroître     |
-| `penalty`               | min(9, 1 + 0,01 × palier)                                            | l'échec coûte surtout le rejeu      |
-| `difficulty`            | 0,30 au départ, sigmoïde centrée palier 30, pente 0,03               | dur dès le début, très dur ensuite  |
-| `boss`                  | tous les 10 paliers : difficulté +0,2, gain ×2, pénalité ×1,5        | pics réguliers                      |
-| `drain`                 | après 12 min, le chrono s'écoule +25 %/min plus vite (max ×6)        | le mur de fin de partie             |
-| `skip`                  | max(8 + 0,3 × palier, gain + 1) + 4 × passes utilisées, 3 par partie | toujours plus cher qu'une réussite  |
-| `continue`              | pub +10 s, achat +20 s, 2 par partie                                 |                                     |
+| Réglage                 | Valeur                                                               | Effet                                 |
+| ----------------------- | -------------------------------------------------------------------- | ------------------------------------- |
+| `startTime` / `maxTime` | 90 s / 99 s                                                          | chrono de départ, plafond du chrono   |
+| `gain`                  | max(5,5, 11 × 0,995^palier) + 1,5 s si parfait                       | 11 s au début, lent à décroître       |
+| `penalty`               | min(9, 1,5 + 0,03 × palier)                                          | l'échec coûte plus cher               |
+| `difficulty`            | une seule courbe pour tous les jeux : 0,38 → 1,25, centre palier 70  | 10 niveaux affichés (« ça se corse ») |
+| `boss`                  | tous les 10 paliers : 3 jeux d'affilée, difficulté +0,15, gain ×2,5  | pics réguliers, annoncés en grand     |
+| `drain`                 | après 11:20, le chrono s'écoule +10 %/min plus vite (max ×6)         | le mur de fin de partie               |
+| `skip`                  | max(8 + 0,3 × palier, gain + 1) + 4 × passes utilisées, 3 par partie | toujours plus cher qu'une réussite    |
+| `continue`              | pub +10 s, achat +45 s (0,99 €), 2 par partie                        |                                       |
 
 ### Simulateur (`npm run simulate`)
 
@@ -210,18 +220,19 @@ maîtrise mal quand il peut se le permettre. Options : `--runs 5000`, `--no-skip
 
 Le rapport complet (distribution, courbe de survie minute par minute, réussite
 par palier et par mini-jeu, vérification des cibles) est écrit dans
-`reports/balance-report.md`. Résultat actuel (2000 parties par bot, 40 mini-jeux) :
+`reports/balance-report.md`. Résultat actuel (2000 parties par bot, 42 mini-jeux) :
 
-| Bot           | Moyenne           | Cible     | > 17 min |
-| ------------- | ----------------- | --------- | -------- |
-| Débutant      | 2:03              | 2–4 min   | 0 %      |
-| Moyen         | 7:51              | 6–8 min   | 0 %      |
-| Bon           | 11:17             | 9–12 min  | 0 %      |
-| Expert        | 13:25             | 13–16 min | 0 %      |
-| Quasi parfait | 15:03 (max 16:05) | ~15 min   | 0 %      |
+| Bot           | Moyenne           | Cible       | > 16 min |
+| ------------- | ----------------- | ----------- | -------- |
+| Débutant      | 1:47              | 1:30–3:30   | 0 %      |
+| Moyen         | 3:19              | 3:00–5:30   | 0 %      |
+| Bon           | 7:45              | 6:00–9:00   | 0 %      |
+| Expert        | 11:30             | 10:00–13:00 | 0 %      |
+| Quasi parfait | 13:23 (max 15:08) | 12:00–15:00 | 0 %      |
 
-Interprétation du plafond : la moyenne du bot quasi parfait doit rester entre
-14:00 et 15:30 et moins de 5 % des parties (tous bots) peuvent dépasser 17 min.
+Interprétation du plafond : moins de 5 % des parties (tous bots) peuvent
+dépasser 16 min. La courbe de difficulté et la pénalité sont des choix de design
+réglés à la main ; le calibreur ne touche qu'au chrono de départ, au gain et au mur.
 La survie infinie est impossible : au-delà du mur le drain dépasse ce qu'un joueur
 parfait peut gagner (vérifié par un test unitaire), et un test Vitest rejoue une
 simulation réduite à chaque `npm test` pour éviter les régressions.
@@ -241,16 +252,18 @@ visible pendant la partie, en haut à gauche : le chrono est sa vie (barre de
 vie), il se réjouit quand tu réussis, grimace quand tu rates et transpire
 quand il reste moins de 10 s.
 
-- 21 personnages vectoriels (`src/ui/CharacterView.ts`), 4 raretés, dont des
-  animaux tout mignons (chat calico, chiot, pingouin, hamster, panda, koala,
-  axolotl, lionceau, licorne légendaire). Les pouvoirs sont des `Perks`
+- 28 personnages vectoriels (`src/ui/CharacterView.ts`), 6 raretés (commun,
+  rare, épique, légendaire, **mythique**, **ultime**), dont des animaux tout
+  mignons et Paul (caca, commun), Ruben (tractopelle, rare), Kimy (cornichon),
+  Nicolas (loup blanc), Sonia (tortue), Charline (pieuvre bleue) en mythiques
+  et Joran (roi lion) en ultime. Écran de sélection triable par rareté. Les pouvoirs sont des `Perks`
   appliqués par `GameSession` (le score reste dans la logique pure) : secondes
   au départ, +x % de gain, −x % de pénalité, passes gratuites, échecs pardonnés
   (bouclier) et, pour les légendaires, **résurrection gratuite**.
 - **Amélioration (niveaux 1 → 5)** : un doublon tiré d'un coffre donne une
   **carte** du personnage (+ quelques pièces). Cartes + pièces font monter de
-  niveau (`upgrade` dans `characters.json` : cartes 1/2/3/5, pièces
-  120/300/650/1300 × facteur de rareté). Chaque niveau renforce les pouvoirs
+  niveau (`upgrade` dans `characters.json` : cartes 2/4/8/14, pièces
+  150/350/800/1500 × facteur de rareté). Chaque niveau renforce les pouvoirs
   (+25 % sur les multiplicateurs et la résurrection, +1 s au départ).
 - **Pièces** : gagnées en jouant (3 par réussite + 4 par minute), plafonnées à
   600 par jour (les achats ne sont pas plafonnés) ; 250 au départ.

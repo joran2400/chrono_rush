@@ -115,15 +115,30 @@ describe('fairness', () => {
     }
   });
 
-  it('runner: obstacles are always spaced more than one jump apart', () => {
-    for (let seed = 0; seed < 30; seed++) {
-      const g = new HeadlessRun(get('runner'), 1, seed).game as RunnerGame;
-      const span = g.speed * ((2 * 1250) / 3400);
-      for (let i = 1; i < g.obstacles.length; i++) {
-        const gap = g.obstacles[i].x - (g.obstacles[i - 1].x + g.obstacles[i - 1].width);
-        expect(gap).toBeGreaterThan(span);
+  it('runner: the planned run survives taps anywhere in the timing window', () => {
+    const kinds = new Set<string>();
+    for (let seed = 0; seed < 20; seed++) {
+      for (const shift of [-0.9, 0.9]) {
+        const run = new HeadlessRun(get('runner'), 1, seed);
+        const g = run.game as RunnerGame;
+        g.segments.forEach((k) => kinds.add(k));
+        const taps = g.plan.map((t) => t + shift * g.tol);
+        let k = 0;
+        for (let i = 0; i < 20000 && !g.finished; i++) {
+          while (k < taps.length && g.elapsed >= taps[k]) {
+            run.stage.pointerDown(0, 0);
+            run.stage.pointerUp(0, 0);
+            k++;
+          }
+          run.step(1 / 240);
+        }
+        expect(run.successes, `seed ${seed} shift ${shift}`).toHaveLength(1);
+        run.destroy();
       }
     }
+    // The hard course mixes every kind of obstacle.
+    for (const k of ['wall', 'pit', 'bigpit', 'ceil', 'tunnel', 'roller', 'saw', 'double'])
+      expect(kinds.has(k), k).toBe(true);
   });
 
   it('every game can be won from many seeds at max difficulty', () => {

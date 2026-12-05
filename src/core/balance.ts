@@ -29,15 +29,36 @@ export function penaltyFor(cfg: BalanceConfig, tier: number): number {
   return round2(p);
 }
 
-/** Smooth (logistic) difficulty curve in [start, max], plus a boss bonus. */
-export function difficultyFor(cfg: BalanceConfig, tier: number): number {
+/** Hard cap of the difficulty (mini-game rows span 0..1, extrapolated above). */
+export const DIFFICULTY_CAP = 1.25;
+
+/**
+ * Global difficulty of the run, shared by every mini-game: one smooth
+ * (logistic) curve in [start, max] driven by the tier, without the boss bonus.
+ */
+export function baseDifficulty(cfg: BalanceConfig, tier: number): number {
   const { start, max, midTier, steepness } = cfg.difficulty;
   const s = (t: number) => 1 / (1 + Math.exp(-steepness * (t - midTier)));
   const s0 = s(0);
   const n = (s(tier) - s0) / (1 - s0);
-  let d = start + (max - start) * n;
+  return clamp(start + (max - start) * n, 0, DIFFICULTY_CAP);
+}
+
+/** Difficulty of the mini-game played at this tier (bosses are harder). */
+export function difficultyFor(cfg: BalanceConfig, tier: number): number {
+  let d = baseDifficulty(cfg, tier);
   if (isBossTier(cfg, tier)) d += cfg.boss.difficultyBonus;
-  return clamp(d, 0, 1);
+  return clamp(d, 0, DIFFICULTY_CAP);
+}
+
+/**
+ * Visible difficulty level (1..levels) for the HUD. It only goes up during a
+ * run; the UI announces each step.
+ */
+export function difficultyLevel(cfg: BalanceConfig, tier: number): number {
+  const { start, max, levels } = cfg.difficulty;
+  const k = (baseDifficulty(cfg, tier) - start) / Math.max(1e-6, max - start);
+  return Math.min(levels, 1 + Math.floor(k * levels + 1e-9));
 }
 
 /**

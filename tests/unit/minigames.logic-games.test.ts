@@ -278,4 +278,31 @@ describe('mini-nonogram', () => {
     expect((new HeadlessRun(get('mini-nonogram'), 0, 1).game as MiniNonogramGame).n).toBe(4);
     expect((new HeadlessRun(get('mini-nonogram'), 1, 1).game as MiniNonogramGame).n).toBe(5);
   });
+
+  it('drag-paints several cells: the first cell decides fill or erase', () => {
+    const run = new HeadlessRun(get('mini-nonogram'), 1, 3);
+    const g = run.game as MiniNonogramGame;
+    run.step(0.4);
+    const at = (r: number, c: number) => {
+      const n = g.cells[r][c];
+      return [n.x, n.y] as const;
+    };
+    // Avoid solving by accident: paint a full row then erase it.
+    run.stage.pointerDown(...at(0, 0));
+    for (let c = 1; c < g.n; c++) run.stage.pointerMove(...at(0, c));
+    run.stage.pointerUp(...at(0, g.n - 1));
+    if (!g.finished) {
+      expect(g.grid[0].every(Boolean)).toBe(true);
+      // Starting on a filled cell erases along the drag (one fast swipe).
+      run.stage.pointerDown(...at(0, g.n - 1));
+      run.stage.pointerMove(...at(0, 0));
+      run.stage.pointerUp(...at(0, 0));
+      expect(g.grid[0].some(Boolean)).toBe(false);
+      // A plain tap still toggles a single cell.
+      run.stage.tap(g.cells[1][1]);
+      expect(g.grid[1][1]).toBe(true);
+      expect(g.grid.flat().filter(Boolean)).toHaveLength(1);
+    }
+    run.destroy();
+  });
 });

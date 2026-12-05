@@ -2,7 +2,7 @@ import { defineMiniGame } from '../sdk/define';
 import { MiniGame } from '../sdk/MiniGame';
 import { levelParams, logisticSuccess } from '../sdk/params';
 import { mix, NEON } from '../sdk/palette';
-import type { CircleNode, RectNode } from '../sdk/Stage';
+import type { AvatarNode, CircleNode, RectNode } from '../sdk/Stage';
 
 /**
  * GRILLE LASER / LASER GRID - the player token sits on a grid; tap a cell to
@@ -50,7 +50,8 @@ export class LaserGridGame extends MiniGame {
   private cell = 150;
   private left = 0;
   private top = 0;
-  private player!: CircleNode;
+  /** The player's hero standing on its cell. */
+  private player!: AvatarNode;
   private halo!: CircleNode;
 
   protected setup(): void {
@@ -102,17 +103,13 @@ export class LaserGridGame extends MiniGame {
 
     this.row = Math.floor(this.n / 2);
     this.col = Math.floor(this.n / 2);
-    const pr = this.cell * 0.26;
-    this.halo = s.circle(this.cx(this.col), this.cy(this.row), pr * 1.55, {
+    const pr = this.cell * 0.3;
+    this.halo = s.circle(this.cx(this.col), this.cy(this.row), pr * 1.4, {
       fill: NEON.cyan,
       fillAlpha: 0.18,
     });
     this.halo.setDepth(40);
-    this.player = s.circle(this.cx(this.col), this.cy(this.row), pr, {
-      fill: NEON.cyan,
-      shadow: 7,
-      shine: true,
-    });
+    this.player = s.avatar(this.cx(this.col), this.cy(this.row), pr);
     this.player.setDepth(41).setTag('player');
     this.player.scale = 0;
     s.tween(this.player, { scale: 1 }, 0.3, 'backOut');
@@ -270,6 +267,12 @@ export class LaserGridGame extends MiniGame {
   protected override step(_dt: number): void {
     const t = this.elapsed;
     this.halo.scale = 1 + 0.12 * Math.sin(t * 9);
+    // Scared while standing in a line that is about to fire.
+    this.player.mood = this.volleys.some(
+      (v) => v.state === 'warning' && (v.rows.includes(this.row) || v.cols.includes(this.col)),
+    )
+      ? 'scared'
+      : 'idle';
     for (const v of this.volleys) {
       if (v.state === 'pending' && t >= v.warnAt) this.startWarning(v);
       if (v.state === 'warning') {
@@ -283,8 +286,10 @@ export class LaserGridGame extends MiniGame {
         if (v.rows.includes(this.row) || v.cols.includes(this.col)) {
           this.stage.burst(this.player.x, this.player.y, NEON.cyan, 18);
           this.stage.burst(this.player.x, this.player.y, NEON.red, 8);
-          this.player.visible = false;
           this.halo.visible = false;
+          this.player.mood = 'sad';
+          this.player.setDepth(40);
+          this.stage.tween(this.player, { scale: 0.75, rotation: 0.5 }, 0.4, 'quadOut');
           this.lose();
           return;
         }
@@ -295,6 +300,7 @@ export class LaserGridGame extends MiniGame {
 
   protected override onTimeout(): void {
     this.stage.burst(this.player.x, this.player.y, NEON.green, 12);
+    this.player.mood = 'happy';
     this.win(true);
   }
 }

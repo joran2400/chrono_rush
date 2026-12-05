@@ -1,3 +1,4 @@
+import type { CharacterDef } from '../core/characters';
 import Phaser from 'phaser';
 import { getLang } from '../core/i18n';
 import { Rng } from '../core/rng';
@@ -39,11 +40,12 @@ export class MiniGameHost {
     height: number,
     textResolution: number,
     private readonly fx: Fx = NO_FX,
+    hero: CharacterDef | null = null,
   ) {
     this.stage = new Stage(width, height);
     const layer = scene.add.container(0, 0);
     parent.add(layer);
-    this.view = new StageRenderer(scene, this.stage, layer, textResolution);
+    this.view = new StageRenderer(scene, this.stage, layer, textResolution, hero);
     this.view.setBase(0, top);
     // Clip the mini-game to its area (things entering from below must not
     // cover the skip button). Masks work in world space: map the area corners.

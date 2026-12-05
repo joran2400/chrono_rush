@@ -9,6 +9,10 @@ import type { RectNode, TextNode } from '../sdk/Stage';
  * PICROSS - fill the cells so that each row / column matches its clue (the
  * lengths of its runs of filled cells, in order). Pictures are random but
  * always have exactly one solution (checked by an exhaustive solver).
+ *
+ * Input: tap a cell to toggle it, or slide the finger to paint several cells:
+ * the first touched cell decides (fill or erase), every cell entered while
+ * dragging gets that same state.
  */
 const LEVELS = [
   { size: 4, density: 0.62, time: 13 },
@@ -101,6 +105,14 @@ export class MiniNonogramGame extends MiniGame {
   private colLabels: TextNode[] = [];
   private emptyFill = 0;
   private fillColor: number = NEON.cyan;
+  /** Board geometry (cell pitch and top-left corner) for drag hit-testing. */
+  private pitch = 100;
+  private boardLeft = 0;
+  private boardTop = 0;
+  /** State painted by the current drag (null when not dragging). */
+  private paint: boolean | null = null;
+  private lastX = 0;
+  private lastY = 0;
 
   protected setup(): void {
     const p = levelParams(LEVELS, this.difficulty);
@@ -111,6 +123,54 @@ export class MiniNonogramGame extends MiniGame {
     this.grid = this.picture.map((row) => row.map(() => false));
     this.fillColor = this.rng.pick([NEON.cyan, NEON.magenta, NEON.green, NEON.orange]);
     this.build();
+
+    // A cell's tap handler (run first) starts the paint; this records where.
+    this.stage.onPointerDown((x, y) => {
+      this.lastX = x;
+      this.lastY = y;
+    });
+    this.stage.onPointerMove((x, y) => {
+      if (this.paint === null || !this.stage.pointerIsDown || this.finished) return;
+      // Sample the finger path so a fast swipe does not skip cells.
+      const d = Math.hypot(x - this.lastX, y - this.lastY);
+      const steps = Math.max(1, Math.ceil(d / (this.pitch * 0.25)));
+      for (let i = 1; i <= steps && !this.finished; i++) {
+        const hit = this.cellAt(
+          this.lastX + ((x - this.lastX) * i) / steps,
+          this.lastY + ((y - this.lastY) * i) / steps,
+        );
+        if (hit && this.grid[hit[0]][hit[1]] !== this.paint) {
+          this.setCell(hit[0], hit[1], this.paint);
+        }
+      }
+      this.lastX = x;
+      this.lastY = y;
+    });
+    this.stage.onPointerUp(() => {
+      this.paint = null;
+    });
+  }
+
+  /** First touched cell: decides whether this press fills or erases. */
+  private startPaint(r: number, c: number): void {
+    if (this.finished) return;
+    this.paint = !this.grid[r][c];
+    this.setCell(r, c, this.paint);
+  }
+
+  /** Cell [row, col] under a point (inside the drawn square, gaps excluded), or null. */
+  cellAt(x: number, y: number): [number, number] | null {
+    const fc = (x - this.boardLeft) / this.pitch;
+    const fr = (y - this.boardTop) / this.pitch;
+    const c = Math.floor(fc);
+    const r = Math.floor(fr);
+    if (r < 0 || c < 0 || r >= this.n || c >= this.n) return null;
+    // A small dead band in the gaps keeps diagonal drags from catching corners.
+    const margin = 0.04;
+    if (fc - c < margin || fc - c > 1 - margin || fr - r < margin || fr - r > 1 - margin) {
+      return null;
+    }
+    return [r, c];
   }
 
   private build(): void {
@@ -125,6 +185,9 @@ export class MiniNonogramGame extends MiniGame {
     const left = stage.cx - totalW / 2 + clueW;
     const top = Math.max(40 + clueH, (stage.height - boardW - clueH) / 2 + clueH);
     const lineH = 40;
+    this.pitch = S;
+    this.boardLeft = left;
+    this.boardTop = top;
 
     stage.rect(
       left + boardW / 2 - clueW / 2,
@@ -176,7 +239,7 @@ export class MiniNonogramGame extends MiniGame {
         });
         cell.hitPadding = gap / 2;
         cell.setTag('cell', { r, c });
-        cell.onTap(() => this.toggle(r, c));
+        cell.onTap(() => this.startPaint(r, c));
         this.cells[r].push(cell);
         cell.scale = 0.4;
         cell.alpha = 0;
@@ -186,9 +249,8 @@ export class MiniNonogramGame extends MiniGame {
     this.refreshClues();
   }
 
-  private toggle(r: number, c: number): void {
-    if (this.finished) return;
-    const on = !this.grid[r][c];
+  private setCell(r: number, c: number, on: boolean): void {
+    if (this.finished || this.grid[r][c] === on) return;
     this.grid[r][c] = on;
     if (on && !this.picture[r][c]) this.wrongTaps++;
     const cell = this.cells[r][c];

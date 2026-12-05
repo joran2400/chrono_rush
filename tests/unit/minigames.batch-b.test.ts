@@ -136,27 +136,32 @@ describe('typing game', () => {
     }
   });
 
-  it('scales words, length and lives with difficulty', () => {
+  it('scales words, length and time per letter with difficulty', () => {
     const easy = new HeadlessRun(get('typing'), 0, 2).game as TypingGame;
     const hard = new HeadlessRun(get('typing'), 1, 2).game as TypingGame;
     expect(easy.words).toHaveLength(2);
     expect(hard.words).toHaveLength(5);
     for (const w of easy.words) expect(w.length).toBeLessThanOrEqual(4);
     for (const w of hard.words) expect(w.length).toBeGreaterThanOrEqual(5);
-    expect(hard.lives).toBeLessThan(easy.lives);
+    const perLetter = (g: TypingGame) => g.timeLimit / g.words.join('').length;
+    expect(perLetter(hard)).toBeLessThan(perLetter(easy));
   });
 
-  it('a wrong key costs a life, running out of lives fails', () => {
+  it('a single wrong key is fatal (shown first, then the game fails)', () => {
     const run = new HeadlessRun(get('typing'), 0, 5);
     const g = run.game as TypingGame;
-    const wrong = g.keys.find((k) => k.letter !== g.expected)!;
-    run.stage.tap(wrong.bg as RectNode);
-    expect(g.lives).toBe(2);
-    expect(g.charIndex).toBe(0);
     const right = g.keys.find((k) => k.letter === g.expected)!;
     run.stage.tap(right.bg);
     expect(g.charIndex).toBe(1);
-    run.failIt();
+    const wrong = g.keys.find((k) => k.letter !== g.expected)!;
+    run.stage.tap(wrong.bg as RectNode);
+    expect(g.wrongKey).toBe(wrong.letter);
+    expect(run.fails).toBe(0);
+    // Further keys are ignored while the mistake is shown.
+    const next = g.keys.find((k) => k.letter === g.expected)!;
+    run.stage.tap(next.bg);
+    expect(g.charIndex).toBe(1);
+    run.run(1);
     expect(run.fails).toBe(1);
     expect(run.successes).toHaveLength(0);
   });

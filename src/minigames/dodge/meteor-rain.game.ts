@@ -2,7 +2,7 @@ import { defineMiniGame } from '../sdk/define';
 import { MiniGame } from '../sdk/MiniGame';
 import { levelParams, logisticSuccess } from '../sdk/params';
 import { mix, NEON } from '../sdk/palette';
-import type { CircleNode, PolyNode, RectNode } from '../sdk/Stage';
+import type { AvatarNode, CircleNode, PolyNode, RectNode } from '../sdk/Stage';
 
 /**
  * PLUIE DE METEORES / METEOR RAIN - drag the ship along the bottom zone while
@@ -75,6 +75,8 @@ export class MeteorRainGame extends MiniGame {
   private p = LEVELS[0];
   private spawnIn = 0.25;
   private cockpit!: CircleNode;
+  /** The player's hero, seated in the cockpit window. */
+  pilot!: AvatarNode;
   private flame!: PolyNode;
   private shipTrail: CircleNode[] = [];
   private hist: Array<{ x: number; y: number }> = [];
@@ -119,22 +121,31 @@ export class MeteorRainGame extends MiniGame {
       t.setDepth(40);
       this.shipTrail.push(t);
     }
-    this.flame = s.poly(s.cx, this.shipY + 34, [-12, 0, 12, 0, 0, 30], {
+    this.flame = s.poly(s.cx, this.shipY + 38, [-13, 0, 13, 0, 0, 32], {
       fill: NEON.orange,
     });
     this.flame.setDepth(49);
-    this.ship = s.poly(s.cx, this.shipY, [0, -42, 34, 26, 12, 18, 0, 26, -12, 18, -34, 26], {
-      fill: NEON.cyan,
-      shadow: 7,
-    });
+    // Rocket (drawing only: the hitbox stays the forgiving SHIP_R circle).
+    this.ship = s.poly(
+      s.cx,
+      this.shipY,
+      [0, -56, 26, -24, 42, 30, 14, 22, 0, 30, -14, 22, -42, 30, -26, -24],
+      { fill: NEON.cyan, shadow: 7, stroke: mix(NEON.cyan, NEON.white, 0.5), strokeWidth: 3 },
+    );
     this.ship.setDepth(50).setTag('ship');
-    this.cockpit = s.circle(s.cx, this.shipY - 4, 10, {
-      fill: mix(NEON.white, NEON.cyan, 0.3),
-      shine: true,
+    // Cockpit window with the hero inside.
+    this.cockpit = s.circle(s.cx, this.shipY - 6, 25, {
+      fill: mix(NEON.bg, NEON.cyan, 0.25),
+      stroke: NEON.white,
+      strokeWidth: 4,
     });
     this.cockpit.setDepth(51);
-    this.ship.scale = 0.2;
-    s.tween(this.ship, { scale: 1 }, 0.35, 'backOut');
+    this.pilot = s.avatar(s.cx, this.shipY - 4, 20);
+    this.pilot.setDepth(52);
+    for (const n of [this.ship, this.cockpit, this.pilot]) {
+      n.scale = 0.2;
+      s.tween(n, { scale: 1 }, 0.35, 'backOut');
+    }
 
     this.targetX = this.ship.x;
     const follow = (px: number) => {
@@ -258,7 +269,9 @@ export class MeteorRainGame extends MiniGame {
     const max = SHIP_SPEED * dt;
     this.ship.x += Math.abs(dx) <= max ? dx : Math.sign(dx) * max;
     this.ship.rotation = Math.max(-0.4, Math.min(0.4, dx / 260));
-    this.cockpit.x = this.ship.x + Math.sin(this.ship.rotation) * 4;
+    this.cockpit.x = this.ship.x + Math.sin(this.ship.rotation) * 6;
+    this.pilot.x = this.cockpit.x;
+    this.pilot.rotation = this.ship.rotation * 0.5;
     this.flame.x = this.ship.x;
     this.flame.rotation = this.ship.rotation;
     this.flame.scaleY = 0.75 + 0.35 * Math.abs(Math.sin(t * 31));
@@ -276,6 +289,15 @@ export class MeteorRainGame extends MiniGame {
       this.spawnIn = this.p.spawn / this.speedFactor(t);
     }
     this.grazeCooldown -= dt;
+
+    // The hero gets scared when a meteor falls close above the rocket.
+    const close = this.meteors.some(
+      (m) =>
+        m.body !== null &&
+        m.y < this.shipY &&
+        Math.hypot(m.x - this.ship.x, m.y - this.shipY) < m.r + SHIP_R + 150,
+    );
+    this.pilot.mood = close ? 'scared' : 'idle';
 
     for (const m of this.meteors.slice()) {
       if (!m.body) {
@@ -300,6 +322,10 @@ export class MeteorRainGame extends MiniGame {
         this.cockpit.visible = false;
         this.flame.visible = false;
         for (const n of this.shipTrail) n.visible = false;
+        // The hero is ejected, sad, tumbling down.
+        this.pilot.mood = 'sad';
+        this.pilot.setDepth(70);
+        s.tween(this.pilot, { y: this.shipY + 50, rotation: 2.4, scale: 1.4 }, 0.6, 'quadOut');
         this.lose();
         return;
       }
@@ -324,6 +350,7 @@ export class MeteorRainGame extends MiniGame {
 
   protected override onTimeout(): void {
     this.stage.burst(this.ship.x, this.shipY, NEON.green, 12);
+    this.pilot.mood = 'happy';
     this.win(true);
   }
 }

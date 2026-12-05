@@ -132,6 +132,52 @@ describe('GameSession', () => {
   });
 });
 
+describe('boss gauntlet', () => {
+  function toBoss() {
+    const { s, events } = newSession();
+    for (let i = 0; i < cfg.boss.every; i++) s.reportSuccess(false);
+    return { s, events };
+  }
+
+  it('a boss needs several wins in a row; only the last one pays and clears the tier', () => {
+    const { s } = toBoss();
+    const tier = cfg.boss.every;
+    expect(s.round.isBoss).toBe(true);
+    expect(s.round.bossStep).toBe(1);
+    expect(s.round.bossSteps).toBe(cfg.boss.rounds);
+    for (let k = 1; k < cfg.boss.rounds; k++) {
+      const before = s.chrono.remaining;
+      const prevGame = s.round.gameId;
+      const r = s.reportSuccess(false)!;
+      expect(s.chrono.remaining).toBeCloseTo(before);
+      expect(r.tier).toBe(tier);
+      expect(r.bossStep).toBe(k + 1);
+      expect(r.gameId).not.toBe(prevGame);
+    }
+    const before = s.chrono.remaining;
+    const r = s.reportSuccess(false)!;
+    expect(s.chrono.remaining).toBeCloseTo(
+      Math.min(cfg.maxTime, before + gainFor(cfg, tier, false)),
+    );
+    expect(r.tier).toBe(tier + 1);
+    expect(r.isBoss).toBe(false);
+    expect(r.bossStep).toBe(1);
+  });
+
+  it('a failure inside the boss retries the same step', () => {
+    const { s } = toBoss();
+    s.reportSuccess(false);
+    const r = s.reportFail()!;
+    expect(r.bossStep).toBe(2);
+    expect(r.attempt).toBe(2);
+  });
+
+  it('rounds carry a visible difficulty level', () => {
+    const { s } = newSession();
+    expect(s.round.level).toBe(1);
+  });
+});
+
 describe('skips', () => {
   it('cost time, change the game, keep the tier, grant nothing', () => {
     const { s, events } = newSession();

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   baseGain,
   difficultyFor,
+  difficultyLevel,
   drainMultiplier,
   gainFor,
   isBossTier,
@@ -33,21 +34,34 @@ describe('balance formulas', () => {
     expect(penaltyFor(cfg, 1001)).toBeLessThanOrEqual(cfg.penalty.max);
   });
 
-  it('difficulty is a smooth increasing curve within [0, 1]', () => {
+  it('difficulty is a smooth increasing curve within [0, 1.25]', () => {
     let prev = -1;
     for (let t = 0; t < 120; t++) {
       if (isBossTier(cfg, t) || isBossTier(cfg, t - 1)) continue;
       const d = difficultyFor(cfg, t);
       expect(d).toBeGreaterThanOrEqual(0);
-      expect(d).toBeLessThanOrEqual(1);
+      expect(d).toBeLessThanOrEqual(1.25);
       expect(d).toBeGreaterThanOrEqual(prev);
       prev = d;
     }
     expect(difficultyFor(cfg, 0)).toBeCloseTo(cfg.difficulty.start, 2);
-    expect(difficultyFor(cfg, 200)).toBeGreaterThan(0.97);
+    expect(difficultyFor(cfg, 200)).toBeGreaterThan(1.2);
+    expect(difficultyFor(cfg, cfg.boss.every * 30)).toBeLessThanOrEqual(1.25);
     expect(difficultyFor(cfg, cfg.boss.every)).toBeGreaterThan(
       difficultyFor(cfg, cfg.boss.every - 1),
     );
+  });
+
+  it('the visible difficulty level starts at 1, only goes up and reaches the max', () => {
+    let prev = 1;
+    expect(difficultyLevel(cfg, 0)).toBe(1);
+    for (let t = 0; t < 400; t++) {
+      const l = difficultyLevel(cfg, t);
+      expect(l).toBeGreaterThanOrEqual(prev);
+      expect(l).toBeLessThanOrEqual(cfg.difficulty.levels);
+      prev = l;
+    }
+    expect(prev).toBe(cfg.difficulty.levels);
   });
 
   it('skipping always costs more than a success would give at the same tier', () => {

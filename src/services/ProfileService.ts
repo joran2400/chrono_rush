@@ -6,6 +6,7 @@ import {
   sanitizeProfile,
   upgradeCharacter,
   type ChestResult,
+  type HeroSort,
   type Profile,
 } from '../core/characters';
 import { randomSeed, Rng } from '../core/rng';
@@ -73,6 +74,12 @@ export class ProfileService {
     if (!p) return false;
     await this.commit(p);
     return true;
+  }
+
+  /** Remembers the hero grid sort order. */
+  async setHeroSort(mode: HeroSort): Promise<void> {
+    await this.load();
+    if (mode !== this.profile.heroSort) await this.commit({ ...this.profile, heroSort: mode });
   }
 
   /** Remembers the mini-games of a run (variety across runs, first-time intros). */

@@ -152,7 +152,7 @@ export interface BotReport {
   p10: number;
   p90: number;
   max: number;
-  /** Share of runs above 15 min and above the ceiling (17 min). */
+  /** Share of runs above 15 min and above the ceiling (16 min). */
   over15: number;
   over18: number;
   meanSuccesses: number;
@@ -233,18 +233,18 @@ export function simulateBot(
 
 /** Design targets (seconds). */
 export const TARGETS: Record<string, { min: number; max: number }> = {
-  beginner: { min: 120, max: 240 },
-  average: { min: 360, max: 480 },
-  good: { min: 540, max: 720 },
-  expert: { min: 780, max: 960 },
-  perfect: { min: 840, max: 930 },
+  beginner: { min: 90, max: 210 },
+  average: { min: 180, max: 330 },
+  good: { min: 360, max: 540 },
+  expert: { min: 600, max: 780 },
+  perfect: { min: 720, max: 900 },
 };
 
 /**
- * Reference ceiling (~15 min): going beyond 17 min must stay exceptional
+ * Reference ceiling: going beyond 16 min must stay exceptional
  * (< 5 % of the runs), even for the near-perfect bot.
  */
-export const CEILING = { seconds: 1020, maxShare: 0.05 };
+export const CEILING = { seconds: 960, maxShare: 0.05 };
 
 export interface Check {
   name: string;
