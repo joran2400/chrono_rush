@@ -94,6 +94,14 @@ export class ProfileService {
     await this.commit({ ...this.profile, coins: this.profile.coins + n });
   }
 
+  /** Spends coins (e.g. a coin revive); false, and nothing spent, if too poor. */
+  async spendCoins(n: number): Promise<boolean> {
+    await this.load();
+    if (!(n >= 0) || this.profile.coins < n) return false;
+    await this.commit({ ...this.profile, coins: this.profile.coins - n });
+    return true;
+  }
+
   private async commit(p: Profile): Promise<void> {
     this.profile = p;
     await this.storage.set(KEY, p);

@@ -13,11 +13,11 @@ import type { AvatarNode, RectNode, TextNode } from '../sdk/Stage';
  */
 const LEVELS = [
   // ramp: total speed-up from the first to the last floor; wobble: pace change while sliding.
-  { floors: 6, speed: 470, width: 240, perfect: 12, ramp: 0.1, wobble: 0, narrow: 0 },
-  { floors: 8, speed: 550, width: 220, perfect: 10, ramp: 0.18, wobble: 0.1, narrow: 0.08 },
-  { floors: 10, speed: 630, width: 205, perfect: 9, ramp: 0.25, wobble: 0.18, narrow: 0.15 },
-  { floors: 12, speed: 710, width: 190, perfect: 8, ramp: 0.32, wobble: 0.26, narrow: 0.22 },
-  { floors: 14, speed: 790, width: 175, perfect: 7, ramp: 0.4, wobble: 0.34, narrow: 0.3 },
+  { floors: 4, speed: 470, width: 240, perfect: 12, ramp: 0.1, wobble: 0, narrow: 0 },
+  { floors: 6, speed: 550, width: 220, perfect: 10, ramp: 0.18, wobble: 0.1, narrow: 0.08 },
+  { floors: 8, speed: 630, width: 205, perfect: 9, ramp: 0.25, wobble: 0.18, narrow: 0.15 },
+  { floors: 10, speed: 710, width: 190, perfect: 8, ramp: 0.32, wobble: 0.26, narrow: 0.22 },
+  { floors: 12, speed: 790, width: 175, perfect: 7, ramp: 0.4, wobble: 0.34, narrow: 0.3 },
 ];
 
 const BLOCK_H = 56;

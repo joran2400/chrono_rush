@@ -14,11 +14,12 @@ export function baseGain(cfg: BalanceConfig, tier: number): number {
   return Math.max(cfg.gain.min, cfg.gain.base * Math.pow(cfg.gain.decay, tier));
 }
 
-/** Time gained for a success. */
-export function gainFor(cfg: BalanceConfig, tier: number, perfect: boolean): number {
+/** Time gained for a success (`long`: the mini-game is a long one). */
+export function gainFor(cfg: BalanceConfig, tier: number, perfect: boolean, long = false): number {
   let g = baseGain(cfg, tier);
   if (isBossTier(cfg, tier)) g *= cfg.boss.gainMultiplier;
   if (perfect) g += cfg.gain.perfectBonus;
+  if (long) g += cfg.gain.longBonus;
   return round2(g);
 }
 
@@ -33,32 +34,37 @@ export function penaltyFor(cfg: BalanceConfig, tier: number): number {
 export const DIFFICULTY_CAP = 1.25;
 
 /**
- * Global difficulty of the run, shared by every mini-game: one smooth
- * (logistic) curve in [start, max] driven by the tier, without the boss bonus.
+ * Global difficulty of the run, shared by every mini-game: a linear ramp from
+ * `start` to `max`, reached at the last visible level. Bosses excluded.
  */
 export function baseDifficulty(cfg: BalanceConfig, tier: number): number {
-  const { start, max, midTier, steepness } = cfg.difficulty;
-  const s = (t: number) => 1 / (1 + Math.exp(-steepness * (t - midTier)));
-  const s0 = s(0);
-  const n = (s(tier) - s0) / (1 - s0);
-  return clamp(start + (max - start) * n, 0, DIFFICULTY_CAP);
+  const { start, max, tiersPerLevel, levels } = cfg.difficulty;
+  const k = Math.min(1, Math.max(0, tier) / (tiersPerLevel * Math.max(1, levels - 1)));
+  return clamp(start + (max - start) * k, 0, DIFFICULTY_CAP);
 }
 
-/** Difficulty of the mini-game played at this tier (bosses are harder). */
+/** Difficulty gap between two visible levels. */
+export function levelStep(cfg: BalanceConfig): number {
+  const { start, max, levels } = cfg.difficulty;
+  return (max - start) / Math.max(1, levels - 1);
+}
+
+/** Difficulty of the mini-game played at this tier (a boss is several levels above). */
 export function difficultyFor(cfg: BalanceConfig, tier: number): number {
   let d = baseDifficulty(cfg, tier);
-  if (isBossTier(cfg, tier)) d += cfg.boss.difficultyBonus;
+  if (isBossTier(cfg, tier)) d += cfg.boss.levelBonus * levelStep(cfg);
   return clamp(d, 0, DIFFICULTY_CAP);
 }
 
-/**
- * Visible difficulty level (1..levels) for the HUD. It only goes up during a
- * run; the UI announces each step.
- */
+/** Visible difficulty level (1..levels): +1 every `tiersPerLevel` tiers. */
 export function difficultyLevel(cfg: BalanceConfig, tier: number): number {
-  const { start, max, levels } = cfg.difficulty;
-  const k = (baseDifficulty(cfg, tier) - start) / Math.max(1e-6, max - start);
-  return Math.min(levels, 1 + Math.floor(k * levels + 1e-9));
+  const { tiersPerLevel, levels } = cfg.difficulty;
+  return Math.min(levels, 1 + Math.floor(Math.max(0, tier) / tiersPerLevel));
+}
+
+/** Level a boss at this tier is played at (for the HUD). */
+export function bossLevel(cfg: BalanceConfig, tier: number): number {
+  return Math.min(cfg.difficulty.levels, difficultyLevel(cfg, tier) + cfg.boss.levelBonus);
 }
 
 /**
@@ -67,7 +73,7 @@ export function difficultyLevel(cfg: BalanceConfig, tier: number): number {
  */
 export function skipCost(cfg: BalanceConfig, tier: number, skipsUsed: number): number {
   const raw = cfg.skip.base + tier * cfg.skip.perTier;
-  const floor = gainFor(cfg, tier, true) + cfg.skip.minMarginOverGain;
+  const floor = gainFor(cfg, tier, true, true) + cfg.skip.minMarginOverGain;
   // Each skip already used makes the next one more expensive.
   return Math.ceil(Math.max(raw, floor) + skipsUsed * cfg.skip.perUse);
 }
@@ -77,6 +83,11 @@ export function skipCost(cfg: BalanceConfig, tier: number, skipsUsed: number): n
  * `drain.startAt` seconds survived, then grows linearly. Together with the
  * gain floor this guarantees that no run can last forever.
  */
+/** Coins asked for a coin revival, `used` = coin revivals already used this run. */
+export function coinContinueCost(cfg: BalanceConfig, used: number): number {
+  return cfg.continue.coinCost + used * cfg.continue.coinCostPerUse;
+}
+
 export function drainMultiplier(cfg: BalanceConfig, survived: number): number {
   const over = survived - cfg.drain.startAt;
   if (over <= 0) return 1;

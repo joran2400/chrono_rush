@@ -17,21 +17,28 @@ export interface BalanceConfig {
   retryIntroDuration: number;
   /** Transition between two mini-games (s). The chrono keeps running. */
   transitionDuration: number;
-  gain: { base: number; decay: number; min: number; perfectBonus: number };
+  gain: {
+    base: number;
+    decay: number;
+    min: number;
+    perfectBonus: number;
+    /** Extra seconds for winning a long mini-game (typical duration >= longThreshold s). */
+    longBonus: number;
+    longThreshold: number;
+  };
   penalty: { base: number; perTier: number; max: number };
   difficulty: {
     start: number;
     max: number;
-    midTier: number;
-    steepness: number;
+    /** The visible level goes up every `tiersPerLevel` tiers; difficulty ramps linearly. */
+    tiersPerLevel: number;
     /** Number of visible difficulty levels shown to the player (1..levels). */
     levels: number;
   };
   boss: {
     every: number;
-    /** A boss is a gauntlet: this many mini-games in a row to clear the tier. */
-    rounds: number;
-    difficultyBonus: number;
+    /** A boss is played this many visible levels above the current one. */
+    levelBonus: number;
     gainMultiplier: number;
     penaltyMultiplier: number;
   };
@@ -44,7 +51,15 @@ export interface BalanceConfig {
     maxPerRun: number;
     minMarginOverGain: number;
   };
-  continue: { adSeconds: number; purchaseSeconds: number; maxPerRun: number };
+  continue: {
+    adSeconds: number;
+    purchaseSeconds: number;
+    /** Revival paid with coins: seconds, cost of the first one, extra cost per use. */
+    coinSeconds: number;
+    coinCost: number;
+    coinCostPerUse: number;
+    maxPerRun: number;
+  };
   selector: {
     seenDecay: number;
     categoryCooldown: number;

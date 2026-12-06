@@ -1,4 +1,6 @@
 import {
+  bossLevel,
+  coinContinueCost,
   difficultyFor,
   difficultyLevel,
   drainMultiplier,
@@ -19,12 +21,16 @@ export interface RoundInfo {
   tier: number;
   difficulty: number;
   isBoss: boolean;
-  /** Boss gauntlet: 1-based index of this game in the boss (1 outside bosses). */
+  /** Boss: 1-based index of this game in the boss (always 1: a boss is one game). */
   bossStep: number;
-  /** Games to win in a row to clear the boss (1 outside bosses). */
+  /** Games to win to clear the boss (1). */
   bossSteps: number;
   /** Visible difficulty level (1..cfg.difficulty.levels). */
   level: number;
+  /** Level the game is actually played at (level + boss bonus for bosses). */
+  playLevel: number;
+  /** Long mini-game: its win grants `gain.longBonus` extra seconds. */
+  long: boolean;
   /** Seed for the mini-game Rng (a retry gets a new layout). */
   seed: number;
   /** 1 for the first try, 2+ for retries after a failure. */
@@ -34,7 +40,7 @@ export interface RoundInfo {
 }
 
 export type SessionPhase = 'playing' | 'timeUp' | 'over';
-export type ContinueKind = 'ad' | 'purchase';
+export type ContinueKind = 'ad' | 'purchase' | 'coins';
 
 /**
  * Character powers, applied by the session (the UI never touches the chrono).
@@ -126,6 +132,7 @@ export class GameSession {
   private fails = 0;
   private skipsUsed = 0;
   private continuesUsed = 0;
+  private coinContinues = 0;
   private freeSkips = 0;
   private started = false;
   private shieldsLeft = 0;
@@ -225,20 +232,11 @@ export class GameSession {
     return this.chrono.paused;
   }
 
-  /**
-   * The current mini-game was won: add time, next tier, next game. Inside a
-   * boss gauntlet, only the last game pays and clears the tier.
-   */
+  /** The current mini-game was won: add time, next tier, next game. */
   reportSuccess(perfect = false): RoundInfo | null {
     if (this.phase !== 'playing') return null;
-    const cur = this.current;
-    if (cur.isBoss && cur.bossStep < cur.bossSteps) {
-      this.record('success', perfect);
-      this.successes++;
-      this.emit({ type: 'time', delta: 0, reason: 'success' });
-      return this.newRound(this.selector.next([cur.gameId]), cur.bossStep + 1);
-    }
-    const gain = gainFor(this.cfg, this.tierValue, perfect) * this.perks.gainMultiplier;
+    const gain =
+      gainFor(this.cfg, this.tierValue, perfect, this.current.long) * this.perks.gainMultiplier;
     this.record('success', perfect);
     this.successes++;
     const added = this.chrono.add(gain);
@@ -306,7 +304,7 @@ export class GameSession {
     else this.skipsUsed++;
     this.chrono.subtract(status.cost);
     this.emit({ type: 'time', delta: -status.cost, reason: 'skip' });
-    return this.newRound(this.selector.next([this.current.gameId]), this.current.bossStep);
+    return this.newRound(this.selector.next([this.current.gameId]));
   }
 
   canContinue(): boolean {
@@ -317,11 +315,22 @@ export class GameSession {
     return Math.max(0, this.cfg.continue.maxPerRun - this.continuesUsed);
   }
 
-  /** Called once the ad was watched / the purchase validated. Replays the current game. */
+  /** Coins asked for the next coin revival of this run. */
+  get coinContinueCost(): number {
+    return coinContinueCost(this.cfg, this.coinContinues);
+  }
+
+  /**
+   * Called once the ad was watched / the purchase validated / the coins spent
+   * (the caller pays `coinContinueCost` first). Replays the current game.
+   */
   continueWith(kind: ContinueKind): RoundInfo | null {
     if (!this.canContinue()) return null;
     this.continuesUsed++;
-    const seconds = kind === 'ad' ? this.cfg.continue.adSeconds : this.cfg.continue.purchaseSeconds;
+    if (kind === 'coins') this.coinContinues++;
+    const c = this.cfg.continue;
+    const seconds =
+      kind === 'ad' ? c.adSeconds : kind === 'coins' ? c.coinSeconds : c.purchaseSeconds;
     this.phase = 'playing';
     this.record('continue');
     this.chrono.add(seconds);
@@ -370,7 +379,7 @@ export class GameSession {
     return r;
   }
 
-  private newRound(entry: SelectorEntry, bossStep = 1): RoundInfo {
+  private newRound(entry: SelectorEntry): RoundInfo {
     const tier = this.tierValue;
     const isBoss = isBossTier(this.cfg, tier);
     const r: RoundInfo = {
@@ -379,9 +388,11 @@ export class GameSession {
       tier,
       difficulty: difficultyFor(this.cfg, tier),
       isBoss,
-      bossStep: isBoss ? bossStep : 1,
-      bossSteps: isBoss ? Math.max(1, this.cfg.boss.rounds) : 1,
+      bossStep: 1,
+      bossSteps: 1,
       level: difficultyLevel(this.cfg, tier),
+      playLevel: isBoss ? bossLevel(this.cfg, tier) : difficultyLevel(this.cfg, tier),
+      long: (entry.duration ?? 0) >= this.cfg.gain.longThreshold,
       seed: this.rng.fork().seed,
       attempt: 1,
       index: this.started && this.current ? ++this.roundIndex : this.roundIndex,

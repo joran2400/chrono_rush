@@ -47,10 +47,14 @@ export type Species =
   | 'poop'
   | 'excavator'
   | 'pickle'
-  | 'wolf'
+  | 'coyote'
   | 'turtle'
-  | 'octopus'
-  | 'kinglion';
+  | 'jellyfish'
+  | 'kinglion'
+  | 'hedgehog'
+  | 'owl'
+  | 'redpanda'
+  | 'phoenix';
 
 export type PaletteName =
   | 'cyan'

@@ -6,6 +6,8 @@ export interface SelectorEntry {
   category: string;
   /** Relative frequency (default 1). */
   weight?: number;
+  /** Typical duration of an attempt (s), for the long-game gain bonus. */
+  duration?: number;
 }
 
 export interface SelectorOptions {

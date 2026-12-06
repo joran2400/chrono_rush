@@ -13,6 +13,7 @@ import { MenuScene } from './scenes/MenuScene';
 import { SandboxScene } from './scenes/SandboxScene';
 import { SettingsScene } from './scenes/SettingsScene';
 import { ShopScene } from './scenes/ShopScene';
+import { StatsScene } from './scenes/StatsScene';
 import { lifecycle } from './services/lifecycle';
 import { COLORS } from './ui/theme';
 import './style.css';
@@ -53,6 +54,7 @@ const game = new Phaser.Game({
     LeaderboardScene,
     SettingsScene,
     ShopScene,
+    StatsScene,
     SandboxScene,
   ],
 });

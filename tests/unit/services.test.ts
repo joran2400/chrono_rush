@@ -18,6 +18,19 @@ const run = (survived: number, pure = true, tier = 10): RunStats => ({
 });
 
 describe('LocalLeaderboard', () => {
+  it('stores the hero played; old entries have none', async () => {
+    const storage = new MemoryStorage();
+    await storage.set('leaderboard.v1', [
+      { id: 'old', name: 'A', tier: 3, score: 10, date: '2026-01-01' },
+    ]);
+    const lb = new LocalLeaderboard(storage);
+    const res = await lb.submit(run(100), 'Bob', 'fox');
+    expect(res.entry.hero).toBe('fox');
+    const list = await lb.top('global', false);
+    expect(list.find((e) => e.id === res.entry.id)?.hero).toBe('fox');
+    expect(list.find((e) => e.id === 'old')?.hero).toBeUndefined();
+  });
+
   it('ranks runs, detects records and persists', async () => {
     const storage = new MemoryStorage();
     const lb = new LocalLeaderboard(storage);

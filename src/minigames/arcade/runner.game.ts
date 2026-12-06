@@ -7,7 +7,7 @@ import type { AvatarNode, RectNode, StageNode } from '../sdk/Stage';
 
 /**
  * SAUT / RUNNER - the hero runs on its own and speeds up: tap to jump, tap
- * again in the air for a double jump. Spikes, tall walls (double jump), pits,
+ * again in the air for a double jump. Spikes, pits, wide pits (double jump),
  * low ceilings (do NOT double jump), tunnels (do not jump at all), rolling
  * spike balls and bobbing saws, chained tighter and faster with difficulty.
  *
@@ -25,7 +25,7 @@ const LEVELS = [
     react: 0.42,
     gap: 0.3,
     multi: 0.15,
-    wall: 0,
+    bigpit: 0,
     pit: 0.2,
     ceil: 0,
     moving: 0,
@@ -38,7 +38,7 @@ const LEVELS = [
     react: 0.34,
     gap: 0.25,
     multi: 0.3,
-    wall: 0.2,
+    bigpit: 0.2,
     pit: 0.35,
     ceil: 0.2,
     moving: 0.15,
@@ -51,7 +51,7 @@ const LEVELS = [
     react: 0.27,
     gap: 0.2,
     multi: 0.45,
-    wall: 0.35,
+    bigpit: 0.35,
     pit: 0.5,
     ceil: 0.35,
     moving: 0.3,
@@ -64,7 +64,7 @@ const LEVELS = [
     react: 0.21,
     gap: 0.15,
     multi: 0.6,
-    wall: 0.5,
+    bigpit: 0.5,
     pit: 0.6,
     ceil: 0.5,
     moving: 0.45,
@@ -77,7 +77,7 @@ const LEVELS = [
     react: 0.16,
     gap: 0.11,
     multi: 0.75,
-    wall: 0.65,
+    bigpit: 0.65,
     pit: 0.7,
     ceil: 0.65,
     moving: 0.6,
@@ -100,14 +100,14 @@ const SPIKE_W = 46;
 const SPIKE_H = 60;
 const SUB = 1 / 240;
 
-export type HazardKind = 'spike' | 'wall' | 'pit' | 'ceil' | 'roller' | 'saw';
+export type HazardKind = 'spike' | 'pit' | 'ceil' | 'roller' | 'saw';
 
 export interface Hazard {
   kind: HazardKind;
   /** World x of the left edge (fixed hazards) or of the centre (saw). */
   x: number;
   w: number;
-  /** spike / wall: height; ceil: height of its lowest point. */
+  /** spike: height; ceil: height of its lowest point. */
   h: number;
   /** roller: centre x at t = 0 and leftward speed. */
   x0: number;
@@ -130,8 +130,7 @@ interface Body {
   dead: boolean;
 }
 
-type SegKind =
-  'spike' | 'double' | 'wall' | 'pit' | 'bigpit' | 'ceil' | 'tunnel' | 'roller' | 'saw';
+type SegKind = 'spike' | 'double' | 'pit' | 'bigpit' | 'ceil' | 'tunnel' | 'roller' | 'saw';
 
 function hazard(kind: HazardKind, fields: Partial<Hazard>): Hazard {
   return {
@@ -176,8 +175,6 @@ function hitbox(h: Hazard, t: number): [number, number, number, number] | null {
   switch (h.kind) {
     case 'spike':
       return [h.x + 6, h.x + h.w - 6, 0, h.h - 14];
-    case 'wall':
-      return [h.x + 4, h.x + h.w - 4, 0, h.h - 4];
     case 'ceil':
       return [h.x + 6, h.x + h.w - 6, h.h + 10, 1e9];
     case 'roller': {
@@ -334,8 +331,7 @@ export class RunnerGame extends MiniGame {
     const table: Array<[SegKind, number]> = [
       ['spike', 1],
       ['double', p.multi],
-      ['wall', p.wall],
-      ['bigpit', p.wall * 0.7],
+      ['bigpit', p.bigpit],
       ['pit', p.pit],
       ['ceil', p.ceil],
       ['tunnel', p.ceil * 0.8],
@@ -407,15 +403,6 @@ export class RunnerGame extends MiniGame {
           tp += AIRTIME + 2 * tol + rng.range(0.03, 0.06 + this.p.react * 0.5);
         }
         return { hz, presses };
-      }
-      case 'wall': {
-        const presses = [td, td + rng.range(0.18, 0.3)];
-        const f = this.flight(presses, td);
-        const w = rng.int(44, 64);
-        const hMax = f.apexH - 50;
-        if (hMax < APEX_H + 22) return null;
-        const h = rng.range(APEX_H + 20, hMax);
-        return { hz: [hazard('wall', { x: X(f.apexT) - w / 2, w, h })], presses };
       }
       case 'pit': {
         const tp = td;
@@ -618,26 +605,6 @@ export class RunnerGame extends MiniGame {
             spikeStyle,
           );
           add(sp, k * SPIKE_W + SPIKE_W / 2);
-        }
-        break;
-      }
-      case 'wall': {
-        add(
-          s.rect(0, gy - h.h / 2 + 8, h.w, h.h - 16, {
-            fill: mix(NEON.orange, NEON.panel, 0.35),
-            radius: 8,
-            shadow: 5,
-            stroke: NEON.orange,
-            strokeWidth: 3,
-          }),
-          h.w / 2,
-        );
-        for (let k = 0; k < 2; k++) {
-          const sw = h.w / 2;
-          add(
-            s.poly(0, gy - h.h + 10, [-sw / 2, 10, 0, -12, sw / 2, 10], spikeStyle),
-            sw / 2 + k * sw,
-          );
         }
         break;
       }

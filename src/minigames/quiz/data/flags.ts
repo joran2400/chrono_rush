@@ -1250,6 +1250,136 @@ export const FLAGS: FlagDef[] = [
       { r: [0.555, 0.43, 0.09, 0.12], c: WHITE },
     ],
   },
+  // --- Simple flags added for variety ---
+  {
+    id: 'myanmar',
+    fr: 'Birmanie',
+    en: 'Myanmar',
+    ratio: 1.5,
+    tier: 3,
+    groups: ['htri', 'gyr', 'star'],
+    prims: [...hBands(1.5, [0xfecb00, 0x34b233, 0xea2839]), { s: [0.75, 0.56, 0.42], c: WHITE }],
+  },
+  {
+    id: 'sudan',
+    fr: 'Soudan',
+    en: 'Sudan',
+    ratio: 2,
+    tier: 3,
+    groups: ['htri', 'arab', 'triangle'],
+    prims: [...hBands(2, [0xd21034, WHITE, BLACK]), { p: [0, 0, 0.7, 0.5, 0, 1], c: 0x007229 }],
+  },
+  {
+    id: 'togo',
+    fr: 'Togo',
+    en: 'Togo',
+    ratio: 1.618,
+    tier: 3,
+    groups: ['canton', 'gyr', 'africa', 'star'],
+    prims: [
+      ...hBands(1.618, [0x006a4e, 0xffce00, 0x006a4e, 0xffce00, 0x006a4e]),
+      { r: [0, 0, 0.6, 0.6], c: 0xd21034 },
+      { s: [0.3, 0.31, 0.19], c: WHITE },
+    ],
+  },
+  {
+    id: 'liberia',
+    fr: 'Liberia',
+    en: 'Liberia',
+    ratio: 1.9,
+    tier: 3,
+    groups: ['canton', 'rwb', 'star'],
+    prims: [
+      ...hBands(
+        1.9,
+        Array.from({ length: 11 }, (_, i) => (i % 2 === 0 ? 0xbf0a30 : WHITE)),
+      ),
+      { r: [0, 0, 5 / 11, 5 / 11], c: 0x002868 },
+      { s: [2.5 / 11, 2.6 / 11, 0.15], c: WHITE },
+    ],
+  },
+  {
+    id: 'botswana',
+    fr: 'Botswana',
+    en: 'Botswana',
+    ratio: 1.5,
+    tier: 3,
+    groups: ['htri', 'africa'],
+    prims: [
+      { r: [0, 0, 1.5, 1], c: 0x75aadb },
+      { r: [0, 0.354, 1.5, 0.292], c: WHITE },
+      { r: [0, 0.396, 1.5, 0.208], c: BLACK },
+    ],
+  },
+  {
+    id: 'georgia',
+    fr: 'Géorgie',
+    en: 'Georgia',
+    ratio: 1.5,
+    tier: 3,
+    groups: ['redwhite'],
+    prims: [
+      { r: [0, 0, 1.5, 1], c: WHITE },
+      { r: [0.65, 0, 0.2, 1], c: 0xff0000 },
+      { r: [0, 0.4, 1.5, 0.2], c: 0xff0000 },
+      ...[
+        [0.325, 0.2],
+        [1.175, 0.2],
+        [0.325, 0.8],
+        [1.175, 0.8],
+      ].flatMap(([x, y]): FlagPrim[] => [
+        { r: [x - 0.1, y - 0.03, 0.2, 0.06], c: 0xff0000 },
+        { r: [x - 0.03, y - 0.1, 0.06, 0.2], c: 0xff0000 },
+      ]),
+    ],
+  },
+  {
+    id: 'honduras',
+    fr: 'Honduras',
+    en: 'Honduras',
+    ratio: 2,
+    tier: 3,
+    groups: ['htri', 'five', 'star'],
+    prims: [
+      ...hBands(2, [0x00bce4, WHITE, 0x00bce4]),
+      ...[
+        [1, 0.5],
+        [0.8, 0.42],
+        [0.8, 0.58],
+        [1.2, 0.42],
+        [1.2, 0.58],
+      ].map(([x, y]): FlagPrim => ({ s: [x, y, 0.055], c: 0x00bce4 })),
+    ],
+  },
+  {
+    id: 'libya',
+    fr: 'Libye',
+    en: 'Libya',
+    ratio: 2,
+    tier: 3,
+    groups: ['htri', 'crescent'],
+    prims: [
+      ...hBands(2, [0xe70013, BLACK, 0x239e46], [1, 2, 1]),
+      ...crescent(0.97, 0.5, 0.18, WHITE, BLACK, 0.05, 0, 0.145),
+      { s: [1.12, 0.5, 0.07], c: WHITE, rot: -Math.PI / 2 },
+    ],
+  },
+  {
+    id: 'singapore',
+    fr: 'Singapour',
+    en: 'Singapore',
+    ratio: 1.5,
+    tier: 2,
+    groups: ['bicolor', 'redwhite', 'crescent'],
+    prims: [
+      ...hBands(1.5, [0xef3340, WHITE]),
+      ...crescent(0.3, 0.25, 0.16, WHITE, 0xef3340, 0.06, 0, 0.15),
+      ...[0, 1, 2, 3, 4].map((i): FlagPrim => {
+        const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+        return { s: [0.42 + Math.cos(a) * 0.075, 0.25 + Math.sin(a) * 0.075, 0.03], c: WHITE };
+      }),
+    ],
+  },
 ];
 
 export const FLAG_BY_ID: Record<string, FlagDef> = Object.fromEntries(FLAGS.map((f) => [f.id, f]));

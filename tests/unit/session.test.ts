@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gainFor, penaltyFor, skipCost } from '../../src/core/balance';
+import { difficultyFor, gainFor, penaltyFor, skipCost } from '../../src/core/balance';
 import { defaultBalance as cfg, withBalance } from '../../src/core/config';
 import { GameSession, type SessionEvent } from '../../src/core/GameSession';
 
@@ -132,28 +132,20 @@ describe('GameSession', () => {
   });
 });
 
-describe('boss gauntlet', () => {
+describe('bosses', () => {
   function toBoss() {
     const { s, events } = newSession();
     for (let i = 0; i < cfg.boss.every; i++) s.reportSuccess(false);
     return { s, events };
   }
 
-  it('a boss needs several wins in a row; only the last one pays and clears the tier', () => {
+  it('a boss is a single game played several levels above the current one', () => {
     const { s } = toBoss();
     const tier = cfg.boss.every;
     expect(s.round.isBoss).toBe(true);
-    expect(s.round.bossStep).toBe(1);
-    expect(s.round.bossSteps).toBe(cfg.boss.rounds);
-    for (let k = 1; k < cfg.boss.rounds; k++) {
-      const before = s.chrono.remaining;
-      const prevGame = s.round.gameId;
-      const r = s.reportSuccess(false)!;
-      expect(s.chrono.remaining).toBeCloseTo(before);
-      expect(r.tier).toBe(tier);
-      expect(r.bossStep).toBe(k + 1);
-      expect(r.gameId).not.toBe(prevGame);
-    }
+    expect(s.round.bossSteps).toBe(1);
+    expect(s.round.playLevel).toBe(s.round.level + cfg.boss.levelBonus);
+    expect(s.round.difficulty).toBeGreaterThan(difficultyFor(cfg, tier - 1) + 0.2);
     const before = s.chrono.remaining;
     const r = s.reportSuccess(false)!;
     expect(s.chrono.remaining).toBeCloseTo(
@@ -161,20 +153,41 @@ describe('boss gauntlet', () => {
     );
     expect(r.tier).toBe(tier + 1);
     expect(r.isBoss).toBe(false);
-    expect(r.bossStep).toBe(1);
   });
 
-  it('a failure inside the boss retries the same step', () => {
-    const { s } = toBoss();
-    s.reportSuccess(false);
-    const r = s.reportFail()!;
-    expect(r.bossStep).toBe(2);
-    expect(r.attempt).toBe(2);
-  });
-
-  it('rounds carry a visible difficulty level', () => {
+  it('rounds carry a visible difficulty level that goes up every tiersPerLevel tiers', () => {
     const { s } = newSession();
     expect(s.round.level).toBe(1);
+    for (let i = 0; i < cfg.difficulty.tiersPerLevel; i++) s.reportSuccess(false);
+    expect(s.round.level).toBe(2);
+  });
+});
+
+describe('long games and coin revivals', () => {
+  it('long mini-games grant a small extra gain', () => {
+    const long = [
+      { id: 'a', category: 'x', duration: 30 },
+      { id: 'b', category: 'y', duration: 30 },
+    ];
+    const s = new GameSession(cfg, long, 5);
+    s.start();
+    expect(s.round.long).toBe(true);
+    s.tick(30);
+    const before = s.chrono.remaining;
+    s.reportSuccess(false);
+    expect(s.chrono.remaining).toBeCloseTo(before + gainFor(cfg, 0, false) + cfg.gain.longBonus);
+  });
+
+  it('a coin revival adds coinSeconds and gets more expensive', () => {
+    const { s } = newSession();
+    s.tick(cfg.startTime + 1);
+    expect(s.phase).toBe('timeUp');
+    const first = s.coinContinueCost;
+    expect(first).toBe(cfg.continue.coinCost);
+    s.continueWith('coins');
+    expect(s.chrono.remaining).toBeCloseTo(cfg.continue.coinSeconds);
+    expect(s.coinContinueCost).toBe(first + cfg.continue.coinCostPerUse);
+    expect(s.stats.pure).toBe(false);
   });
 });
 

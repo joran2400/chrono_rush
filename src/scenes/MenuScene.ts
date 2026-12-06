@@ -11,7 +11,7 @@ import { rankBadge } from '../ui/rankBadge';
 import { COLORS } from '../ui/theme';
 import { ambientShapes, backdrop, Button, glow, label } from '../ui/widgets';
 
-type IconKind = 'heroes' | 'shop' | 'trophy' | 'sandbox' | 'gear';
+type IconKind = 'heroes' | 'shop' | 'trophy' | 'stats' | 'sandbox' | 'gear';
 
 /** Home screen: logo, the selected hero on its podium, PLAY, and a bottom nav. */
 export class MenuScene extends Phaser.Scene {
@@ -128,7 +128,8 @@ export class MenuScene extends Phaser.Scene {
       520,
       140,
       t('menu.play'),
-      () => this.scene.start('Heroes'),
+      // The hero is picked in the "Personnages" tab: PLAY starts the run right away.
+      () => this.scene.start('Game'),
       { fontSize: 64, stroke: COLORS.green },
     );
     root.add(play);
@@ -154,17 +155,22 @@ export class MenuScene extends Phaser.Scene {
       ['heroes', 'menu.heroes', 'Heroes', COLORS.magenta],
       ['shop', 'menu.shop', 'Shop', COLORS.yellow],
       ['trophy', 'menu.leaderboard', 'Leaderboard', COLORS.purple],
+      ['stats', 'menu.stats', 'Stats', COLORS.green],
       ['sandbox', 'menu.sandbox', 'Sandbox', COLORS.cyan],
     ];
     const w = (vw - 40) / items.length;
+    const size = Math.min(96, w - 46);
     items.forEach(([icon, key, scene, color], i) => {
-      root.add(this.iconButton(20 + w / 2 + i * w, navY - 16, icon, t(key), color, scene, 96));
+      root.add(
+        this.iconButton(20 + w / 2 + i * w, navY - 16, icon, t(key), color, scene, size, w - 10),
+      );
     });
     if (import.meta.env.DEV) {
       // Tap targets for Playwright (virtual coordinates).
       (window as unknown as Record<string, unknown>).__menu = {
         playY,
         leaderboard: { x: 20 + w / 2 + 2 * w, y: navY - 16 },
+        stats: { x: 20 + w / 2 + 3 * w, y: navY - 16 },
       };
     }
   }
@@ -178,6 +184,8 @@ export class MenuScene extends Phaser.Scene {
     color: number,
     scene: string,
     size: number,
+    /** Widest the caption may be (defaults to the button + 70). */
+    captionW = size + 70,
   ): Phaser.GameObjects.Container {
     const c = this.add.container(x, y);
     const g = this.add.graphics();
@@ -194,10 +202,10 @@ export class MenuScene extends Phaser.Scene {
     c.add(ig);
     if (caption) {
       const cap = label(this, 0, h + 26, caption, 22, COLORS.white);
-      if (cap.width > size + 70) cap.setScale((size + 70) / cap.width);
+      if (cap.width > captionW) cap.setScale(captionW / cap.width);
       c.add(cap);
     }
-    const zone = this.add.zone(0, 10, size + 40, size + 50).setInteractive();
+    const zone = this.add.zone(0, 10, Math.max(size + 20, captionW), size + 50).setInteractive();
     // Navigate only for a press that started here: the release of the tap that
     // brought us back to the menu (e.g. a "back" button at the same spot) must
     // not open another screen.
@@ -292,6 +300,13 @@ function drawIcon(g: Phaser.GameObjects.Graphics, kind: IconKind, s: number): vo
       g.strokeCircle(s * 0.75, -s * 0.5, s * 0.32);
       g.fillRect(-s * 0.12, 0, s * 0.24, s * 0.55);
       g.fillRoundedRect(-s * 0.6, s * 0.55, s * 1.2, s * 0.35, 5);
+      break;
+    case 'stats':
+      g.fillRoundedRect(-s * 1.05, s * 0.05, s * 0.55, s * 0.9, 4);
+      g.fillRoundedRect(-s * 0.27, -s * 0.55, s * 0.55, s * 1.5, 4);
+      g.fillRoundedRect(s * 0.5, -s * 1.05, s * 0.55, s * 2, 4);
+      g.fillStyle(ink, 1);
+      g.fillRect(-s * 1.15, s * 0.95, s * 2.3, s * 0.12);
       break;
     case 'sandbox':
       g.fillRoundedRect(-s * 1.1, -s * 0.55, s * 2.2, s * 1.2, s * 0.55);

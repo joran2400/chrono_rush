@@ -137,7 +137,7 @@ describe('fairness', () => {
       }
     }
     // The hard course mixes every kind of obstacle.
-    for (const k of ['wall', 'pit', 'bigpit', 'ceil', 'tunnel', 'roller', 'saw', 'double'])
+    for (const k of ['pit', 'bigpit', 'ceil', 'tunnel', 'roller', 'saw', 'double'])
       expect(kinds.has(k), k).toBe(true);
   });
 

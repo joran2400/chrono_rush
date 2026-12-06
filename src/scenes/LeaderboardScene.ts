@@ -4,6 +4,8 @@ import { rankFor } from '../core/ranks';
 import { mix } from '../minigames/sdk/palette';
 import { services } from '../services';
 import type { LeaderboardEntry, LeaderboardScope } from '../services/LeaderboardService';
+import { characterById } from '../core/characters';
+import { CharacterView, RARITY_COLORS } from '../ui/CharacterView';
 import { rankBadge } from '../ui/rankBadge';
 import { makeScreen } from '../ui/screen';
 import { COLORS, css } from '../ui/theme';
@@ -155,15 +157,35 @@ export class LeaderboardScene extends Phaser.Scene {
 
     c.add(rankBadge(this, 150, 0, 96 * k, rank));
 
-    const name = label(this, 206, -15 * k, e.name || t('lb.you'), Math.round(30 * k), COLORS.white);
+    // Hero played (entries saved before heroes were stored have none).
+    const nameX = 274;
+    if (e.hero) {
+      const def = characterById(e.hero);
+      const disc = this.add.graphics();
+      disc.fillStyle(0x000000, 0.25);
+      disc.fillCircle(232, 2 * k, 30 * k);
+      disc.lineStyle(2, RARITY_COLORS[def.rarity], 0.7);
+      disc.strokeCircle(232, 2 * k, 30 * k);
+      c.add(disc);
+      c.add(new CharacterView(this, 232, 4 * k, def, 22 * k, { animate: false }));
+    }
+    const name = label(
+      this,
+      nameX,
+      -15 * k,
+      e.name || t('lb.you'),
+      Math.round(30 * k),
+      COLORS.white,
+    );
     name.setOrigin(0, 0.5);
-    if (name.width > vw - 470) name.setScale((vw - 470) / name.width);
+    const maxName = vw - 264 - nameX - (e.pure ? 40 : 12);
+    if (name.width > maxName) name.setScale(maxName / name.width);
     c.add(name);
     if (e.pure) {
       c.add(
         label(
           this,
-          206 + name.displayWidth + 10,
+          nameX + name.displayWidth + 10,
           -15 * k,
           '★',
           Math.round(24 * k),
@@ -174,7 +196,7 @@ export class LeaderboardScene extends Phaser.Scene {
     c.add(
       label(
         this,
-        206,
+        nameX,
         19 * k,
         t(`rank.${rank.id}`),
         Math.round(22 * k),

@@ -37,7 +37,13 @@ export const MiniGameRegistry = {
 
   /** Lightweight entries for the core Selector (no rendering code). */
   selectorEntries(): SelectorEntry[] {
-    return this.all.map((d) => ({ id: d.id, category: d.category, weight: d.weight }));
+    return this.all.map((d) => ({
+      id: d.id,
+      category: d.category,
+      weight: d.weight,
+      // Typical attempt of a medium player at a medium difficulty.
+      duration: d.simulateDuration(0.5, 0.6),
+    }));
   },
 };
 

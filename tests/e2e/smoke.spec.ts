@@ -38,13 +38,9 @@ test('the game boots, a run is played and ends', async ({ page }) => {
   await shot(page, '01-menu');
   const H = await vh(page);
 
-  // Tap PLAY -> character selection -> PLAY.
+  // Tap PLAY -> the run starts right away with the selected hero.
   const playY = await page.evaluate(() => (window as any).__menu.playY);
   await tapVirtual(page, 'center', playY);
-  await activeScene(page, 'Heroes');
-  await page.waitForTimeout(400);
-  await shot(page, '02-heroes');
-  await tapVirtual(page, 'center', H - 90);
   await page.waitForFunction(() => (window as any).__chrono?.phase?.() === 'intro');
   await shot(page, '02b-intro');
 
@@ -102,10 +98,20 @@ test('the game boots, a run is played and ends', async ({ page }) => {
   await page.waitForTimeout(400);
   await shot(page, '09-leaderboard');
 
-  // Settings: switch language to English.
+  // Menu -> statistics: the run was recorded.
   await page.evaluate(() =>
-    (window as any).__game.scene.getScene('Leaderboard').scene.start('Settings'),
+    (window as any).__game.scene.getScene('Leaderboard').scene.start('Menu'),
   );
+  await activeScene(page, 'Menu');
+  await page.waitForTimeout(300);
+  const statsNav = await page.evaluate(() => (window as any).__menu.stats);
+  await tapVirtual(page, statsNav.x, statsNav.y);
+  await activeScene(page, 'Stats');
+  await page.waitForTimeout(1200);
+  await shot(page, '09b-stats');
+
+  // Settings: switch language to English.
+  await page.evaluate(() => (window as any).__game.scene.getScene('Stats').scene.start('Settings'));
   await activeScene(page, 'Settings');
   await page.waitForTimeout(300);
   await shot(page, '10-settings');

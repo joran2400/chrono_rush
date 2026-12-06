@@ -38,6 +38,8 @@ interface Card {
   badgeTxt: Phaser.GameObjects.Text;
   up: Phaser.GameObjects.Graphics;
   bar: Phaser.GameObjects.Graphics;
+  /** "Selected hero" frame + check tab. */
+  chosen: Phaser.GameObjects.Graphics;
   shimmer?: Phaser.GameObjects.Graphics;
 }
 
@@ -93,8 +95,9 @@ function pill(
 }
 
 /**
- * Character selection, shown before every run: a hero panel (podium, powers,
- * level and upgrade) above a scrollable, sortable grid of rarity cards.
+ * Character collection and selection (the menu's PLAY button runs with the
+ * selected hero): a hero panel (podium, powers, level and upgrade) above a
+ * scrollable, sortable grid of rarity cards, and a CHOOSE button.
  */
 export class HeroesScene extends Phaser.Scene {
   constructor() {
@@ -341,6 +344,20 @@ export class HeroesScene extends Phaser.Scene {
       );
       up.fillRect(cw / 2 - 25, -chH / 2 + 24, 6, 8);
       c.add(up);
+      // selected hero: green frame + check badge (bottom-right corner)
+      const chosen = this.add.graphics();
+      chosen.lineStyle(5, COLORS.green, 1);
+      chosen.strokeRoundedRect(-cw / 2 + 2, -chH / 2 + 2, cw - 4, chH - 4, 22);
+      const tx = cw / 2 - 17;
+      const ty = chH / 2 - 19;
+      chosen.fillStyle(0x000000, 0.35);
+      chosen.fillCircle(tx, ty + 2, 16);
+      chosen.fillStyle(COLORS.green, 1);
+      chosen.fillCircle(tx, ty, 16);
+      chosen.lineStyle(2.5, 0xffffff, 0.9);
+      chosen.strokeCircle(tx, ty, 16);
+      checkMark(chosen, tx, ty, 8, INK);
+      c.add(chosen);
       this.tweens.add({
         targets: up,
         y: -3,
@@ -350,7 +367,7 @@ export class HeroesScene extends Phaser.Scene {
         ease: 'Sine.easeInOut',
       });
       grid.add(c);
-      cards.set(def.id, { def, c, bg, badge, badgeTxt, up, bar, shimmer });
+      cards.set(def.id, { def, c, bg, badge, badgeTxt, up, bar, chosen, shimmer });
     }
     grid.add(selector);
     const place = (animated: boolean) => {
@@ -380,6 +397,7 @@ export class HeroesScene extends Phaser.Scene {
         card.badge.setVisible(owned);
         card.badgeTxt.setText(String(level));
         card.up.setVisible(owned && canUpgrade(p, def));
+        card.chosen.setVisible(def.id === p.selected);
         const cost = upgradeCost(def, level);
         card.bar.clear();
         if (owned) {
@@ -465,12 +483,29 @@ export class HeroesScene extends Phaser.Scene {
         scrollY = Math.min(maxScroll, p.y + cellH / 2 - viewH + 8);
     };
 
-    // ==== play ===============================================================
-    const play = new Button(this, vw / 2, playY, 520, 118, t('heroes.play'), () => start(), {
+    // ==== choose / chosen =====================================================
+    const choose = new Button(this, vw / 2, playY, 520, 118, t('heroes.select'), () => pickHero(), {
       fontSize: 52,
       stroke: COLORS.green,
     });
-    root.add(play);
+    const chosen = new Button(
+      this,
+      vw / 2,
+      playY,
+      520,
+      118,
+      t('heroes.selected'),
+      () => {
+        preview?.cheer();
+        services.audio.play('pop');
+      },
+      { fontSize: 52, fill: COLORS.yellow },
+    );
+    const tick = this.add.graphics();
+    chosen.add(tick);
+    chosen.label.setX(24);
+    checkMark(tick, -chosen.label.width / 2 - 14 + 24 - 18, -4, 16, 0x1a1c35);
+    root.add([choose, chosen]);
 
     // ==== refresh ============================================================
     const drawPodium = (rc: number) => {
@@ -603,7 +638,9 @@ export class HeroesScene extends Phaser.Scene {
         upgrade.label.setColor(css(can ? 0x1a1c35 : COLORS.white));
       }
 
-      play.setEnabled(owned);
+      const isSel = p.selected === focused.id;
+      choose.setVisible(!isSel).setEnabled(owned);
+      chosen.setVisible(isSel);
       ownedTxt.setText(`${p.owned.length}/${CHARACTERS.length}`);
       drawCards();
       drawSelector();
@@ -697,9 +734,22 @@ export class HeroesScene extends Phaser.Scene {
       this.celebrate(root, vw, vh, safeBottom, def, before, before + 1, () => refresh());
     };
 
-    const start = () => {
-      if (!owns(focused.id)) return;
-      void services.profile.select(focused.id).then(() => this.scene.start('Game'));
+    const pickHero = () => {
+      const def = focused;
+      if (!owns(def.id) || services.profile.current.selected === def.id) return;
+      void services.profile.select(def.id).then(() => {
+        if (!this.sys.isActive()) return;
+        services.audio.play('continue');
+        services.haptics.impact('light');
+        refresh(false);
+        preview?.cheer();
+        chosen.setScale(0.8);
+        this.tweens.add({ targets: chosen, scale: 1, duration: 260, ease: 'Back.easeOut' });
+        const card = cards.get(def.id)!;
+        card.chosen.setAlpha(0);
+        this.tweens.add({ targets: card.chosen, alpha: 1, duration: 150, repeat: 2 });
+        this.tweens.add({ targets: card.c, scale: 1.12, duration: 120, yoyo: true });
+      });
     };
 
     drawSeg();
@@ -714,6 +764,7 @@ export class HeroesScene extends Phaser.Scene {
         sort: setSort,
         upgrade: () => void doUpgrade(),
         scroll: (y: number) => (scrollY = y),
+        select: () => pickHero(),
       };
     }
   }
@@ -1005,4 +1056,14 @@ function star(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number): 
     pts.push({ x: x + Math.cos(a) * rr, y: y + Math.sin(a) * rr });
   }
   g.fillPoints(pts, true);
+}
+
+/** Bold check mark centered on (x, y), `r` = half width. */
+function checkMark(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, color: number) {
+  g.lineStyle(r * 0.42, color, 1);
+  g.beginPath();
+  g.moveTo(x - r * 0.85, y);
+  g.lineTo(x - r * 0.25, y + r * 0.6);
+  g.lineTo(x + r * 0.9, y - r * 0.6);
+  g.strokePath();
 }

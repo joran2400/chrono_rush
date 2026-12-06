@@ -49,6 +49,47 @@ describe('characters config', () => {
       expect(c.perks.revives).toBeGreaterThan(0);
   });
 
+  it('every revive lasts at least 16 s at level 1 and grows with the level', () => {
+    const revivers = CHARACTERS.filter((c) => c.perks.revives);
+    expect(revivers.length).toBeGreaterThan(0);
+    for (const c of revivers) {
+      expect(c.perks.reviveSeconds!).toBeGreaterThanOrEqual(16);
+      expect(perksFor(c, 1).reviveSeconds).toBe(c.perks.reviveSeconds);
+      expect(perksFor(c, CHARACTERS_CONFIG.upgrade.maxLevel).reviveSeconds!).toBeGreaterThan(
+        c.perks.reviveSeconds!,
+      );
+    }
+  });
+
+  it('every hero has its own species, and the new heroes drop from chests by rarity', () => {
+    const species = CHARACTERS.map((c) => c.species);
+    expect(new Set(species).size).toBe(species.length);
+    const want: Record<string, [string, string]> = {
+      pikou: ['common', 'hedgehog'],
+      plume: ['rare', 'owl'],
+      momo: ['epic', 'redpanda'],
+      pyro: ['legendary', 'phoenix'],
+      charline: ['mythic', 'jellyfish'],
+      nicolas: ['mythic', 'coyote'],
+    };
+    for (const [id, [rarity, sp]] of Object.entries(want)) {
+      const c = CHARACTERS.find((x) => x.id === id)!;
+      expect(c.rarity).toBe(rarity);
+      expect(c.species).toBe(sp);
+      expect(c.name.fr).toBe(c.name.en);
+    }
+    // a chest that only drops commons eventually gives the new common hero
+    const only = {
+      ...CHARACTERS_CONFIG,
+      chests: [{ ...CHESTS[0], odds: { ...CHESTS[0].odds, common: 1, rare: 0, epic: 0 } }],
+    };
+    let p = { ...newProfile(), coins: 1e6 };
+    const rng = new Rng(21);
+    for (let i = 0; i < 200 && !p.owned.includes('pikou'); i++)
+      p = openChest(p, CHESTS[0].id, rng, only)!.profile;
+    expect(p.owned).toContain('pikou');
+  });
+
   it('rolls rarities with the configured odds', () => {
     const rng = new Rng(7);
     const chest = CHESTS.find((c) => c.id === 'super')!;
@@ -92,7 +133,7 @@ describe('profile economy', () => {
 
   it('caps the coins earned by playing per day, not purchases', async () => {
     const cap = CHARACTERS_CONFIG.economy.dailyCap;
-    const big = { successes: 500, survived: 3600 };
+    const big = { successes: 900, survived: 3600 };
     expect(coinsForRun(big)).toBeGreaterThan(cap);
     const day1 = creditRun(newProfile(), big, '2026-01-01');
     expect(day1.earned).toBe(cap);

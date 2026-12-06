@@ -137,7 +137,11 @@ export class GameOverScene extends Phaser.Scene {
     const coinImg = coinIcon(this, 0, 0, 20);
     coins.add([coinImg, coinTxt, capTxt]).setVisible(false);
     root.add(coins);
-    data.credited ??= services.profile.creditRun(stats);
+    if (!data.credited) {
+      data.credited = services.profile.creditRun(stats);
+      // Lifetime statistics: coins earned by playing.
+      void data.credited.then((r) => services.stats.addCoins(r.earned));
+    }
     void data.credited.then((r) => {
       if (!this.sys.isActive()) return;
       coinTxt.setText(t('over.coins', { n: r.earned }));
@@ -162,7 +166,13 @@ export class GameOverScene extends Phaser.Scene {
     }
     data.submitted ??= services.leaderboard
       .lastName()
-      .then((name) => services.leaderboard.submit(stats, name || t('lb.you')));
+      .then((name) =>
+        services.leaderboard.submit(
+          stats,
+          name || t('lb.you'),
+          data.hero ?? services.profile.current.selected,
+        ),
+      );
     void data.submitted.then((res) => {
       if (!this.sys.isActive()) return;
       rankText.setText(
@@ -191,7 +201,7 @@ export class GameOverScene extends Phaser.Scene {
 
     const btnY = Math.max(coinsY + 150, vh - layout.safeBottom - 260);
     root.add(
-      new Button(this, vw / 2, btnY, 520, 120, t('over.replay'), () => this.scene.start('Heroes'), {
+      new Button(this, vw / 2, btnY, 520, 120, t('over.replay'), () => this.scene.start('Game'), {
         fontSize: 52,
         stroke: COLORS.green,
       }),

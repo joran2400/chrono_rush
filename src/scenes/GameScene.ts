@@ -1,6 +1,12 @@
 import Phaser from 'phaser';
 import { defaultBalance } from '../core/config';
-import { GameSession, type RoundInfo, type RunStats, type SessionEvent } from '../core/GameSession';
+import {
+  GameSession,
+  type ContinueKind,
+  type RoundInfo,
+  type RunStats,
+  type SessionEvent,
+} from '../core/GameSession';
 import { formatTime, getLang, t } from '../core/i18n';
 import { randomSeed } from '../core/rng';
 import { MiniGameRegistry } from '../minigames/registry';
@@ -15,6 +21,8 @@ import { mix } from '../minigames/sdk/palette';
 import { backdrop, Button, confetti, drawSkipIcon, glow, label, PillButton } from '../ui/widgets';
 import { characterById, levelOf, perksFor, type CharacterDef } from '../core/characters';
 import { CharacterView } from '../ui/CharacterView';
+import type { GameResult } from '../core/stats';
+import { coinIcon } from '../ui/economy';
 
 type Phase = 'intro' | 'play' | 'transition' | 'timeUp' | 'over';
 
@@ -31,7 +39,7 @@ const INK = 0x1a1c35;
  */
 type Announcement =
   | { kind: 'levelUp'; duration: number; level: number }
-  | { kind: 'boss'; duration: number; steps: number; tier: number }
+  | { kind: 'boss'; duration: number; level: number; tier: number }
   | { kind: 'victory'; duration: number; gain: number };
 
 const LEVEL_UP_DURATION = 1.6;
@@ -104,6 +112,9 @@ export class GameScene extends Phaser.Scene {
   private bossAnnounced = -1;
   /** Gain of a boss just cleared, celebrated before the next round. */
   private victoryGain: number | null = null;
+  /** Mini-game results of this run, for the lifetime statistics. */
+  private runGames: GameResult[] = [];
+  private skipsTaken = 0;
 
   constructor() {
     super('Game');
@@ -120,6 +131,8 @@ export class GameScene extends Phaser.Scene {
     this.announceLayer = null;
     this.bossAnnounced = -1;
     this.victoryGain = null;
+    this.runGames = [];
+    this.skipsTaken = 0;
     this.hudLevel = 0;
     this.skipShown = -1;
     this.tierKey = '';
@@ -503,7 +516,7 @@ export class GameScene extends Phaser.Scene {
     if (k > 0.02) g.fillRoundedRect(100, y, w * k, 10, 5);
   }
 
-  /** Instruction banner at the top of the play area (boss: "BOSS 2/3" + pips). */
+  /** Instruction banner at the top of the play area (boss: "BOSS · NIV. 7" tag). */
   private drawBanner(text: string, round: RoundInfo): void {
     const { vw, safeTop } = this.layout;
     const boss = round.isBoss;
@@ -518,37 +531,18 @@ export class GameScene extends Phaser.Scene {
     g.fillRoundedRect(20, y, vw - 40, bh, 26);
     g.lineStyle(3, color, 0.9);
     g.strokeRoundedRect(20, y, vw - 40, bh, 26);
-    this.bannerTag.setText(
-      boss ? t('game.bossStep', { i: round.bossStep, n: round.bossSteps }) : '',
-    );
+    this.bannerTag.setText(boss ? t('game.bossTag', { n: round.playLevel }) : '');
     let textX = vw / 2;
     let tagW = 0;
     if (boss) {
-      const steps = round.bossSteps;
-      const pip = 17;
-      const pipsW = steps > 1 ? steps * pip : 0;
-      tagW = this.bannerTag.width + 30 + pipsW;
+      tagW = this.bannerTag.width + 30;
       const tx = 30;
       const th = bh - 18;
-      const cy = y + bh / 2;
       g.fillStyle(COLORS.magenta, 1);
       g.fillRoundedRect(tx, y + 9, tagW, th, th / 2);
-      this.bannerTag.setPosition(tx + 15 + this.bannerTag.width / 2, cy);
-      for (let i = 1; i <= steps && steps > 1; i++) {
-        const px = tx + 15 + this.bannerTag.width + 6 + (i - 1) * pip + pip / 2 - 2;
-        if (i < round.bossStep) {
-          g.fillStyle(COLORS.bg, 1);
-          g.fillCircle(px, cy, 6);
-        } else if (i === round.bossStep) {
-          g.fillStyle(COLORS.white, 1);
-          g.fillCircle(px, cy, 6.5);
-          g.lineStyle(2, COLORS.bg, 1);
-          g.strokeCircle(px, cy, 6.5);
-        } else {
-          g.lineStyle(2, COLORS.bg, 0.6);
-          g.strokeCircle(px, cy, 5.5);
-        }
-      }
+      g.fillStyle(0xffffff, 0.25);
+      g.fillRoundedRect(tx + 8, y + 12, tagW - 16, th * 0.36, th * 0.18);
+      this.bannerTag.setPosition(tx + tagW / 2, y + bh / 2);
       textX = (tx + tagW + vw - 30) / 2;
     }
     this.bannerText.setText(text).setScale(1).setX(textX);
@@ -614,10 +608,10 @@ export class GameScene extends Phaser.Scene {
     this.updateSkip();
   }
 
-  /** Floating text next to the chrono ("+4s", "−6s", "BOSS 1/3 ✓"). */
-  private floatText(text: string, color: number, size: number): void {
+  /** Floating text next to the chrono ("+4s", "−6s"); `dy` shifts it down. */
+  private floatText(text: string, color: number, size: number, dy = 0): void {
     const { vw, safeTop } = this.layout;
-    const f = label(this, Math.min(vw - 120, vw / 2 + 170), safeTop + 86, text, size, color);
+    const f = label(this, Math.min(vw - 120, vw / 2 + 170), safeTop + 86 + dy, text, size, color);
     f.setShadow(0, 3, 'rgba(0,0,0,0.5)', 4, false, true);
     this.root.add(f);
     this.tweens.add({
@@ -661,22 +655,23 @@ export class GameScene extends Phaser.Scene {
         this.floatDelta(e.delta);
         const cur = this.session.round;
         if (e.reason === 'success') {
-          if (cur?.isBoss && cur.bossStep < cur.bossSteps) {
-            // Intermediate boss win: no time yet, show the progress instead.
-            this.floatText(
-              t('game.bossStepDone', { i: cur.bossStep, n: cur.bossSteps }),
-              COLORS.magenta,
-              40,
+          if (cur?.isBoss) this.victoryGain = e.delta;
+          if (cur?.long && e.delta > 0) {
+            // Long mini-games pay a little extra: say it, subtly.
+            const bonus = this.session.cfg.gain.longBonus * this.session.perks.gainMultiplier;
+            this.time.delayedCall(160, () =>
+              this.floatText(
+                t('game.longBonus', { s: Math.round(bonus * 10) / 10 }),
+                COLORS.cyan,
+                24,
+                44,
+              ),
             );
-            this.flashArea(COLORS.magenta, 0.2);
-            services.audio.play('good');
-            services.haptics.impact('medium');
-          } else {
-            if (cur?.isBoss) this.victoryGain = e.delta;
-            this.flashArea(COLORS.green, 0.18);
           }
+          this.flashArea(COLORS.green, 0.18);
           this.hero.cheer();
         }
+        if (e.reason === 'skip') this.skipsTaken++;
         if (e.reason === 'fail') {
           this.flashArea(COLORS.red, 0.25);
           this.hero.hurt();
@@ -709,8 +704,14 @@ export class GameScene extends Phaser.Scene {
     this.pending = null;
     const def = MiniGameRegistry.get(round.gameId);
     this.host.start(def, round.difficulty, round.seed, {
-      success: (perfect) => this.session.reportSuccess(perfect),
-      fail: () => this.session.reportFail(),
+      success: (perfect) => {
+        this.track(round, true, perfect);
+        this.session.reportSuccess(perfect);
+      },
+      fail: () => {
+        this.track(round, false, false);
+        this.session.reportFail();
+      },
     });
 
     const lang = getLang();
@@ -726,7 +727,7 @@ export class GameScene extends Phaser.Scene {
       retry
         ? t('game.again')
         : round.isBoss
-          ? `★ ${t('game.bossStep', { i: round.bossStep, n: round.bossSteps })} ★`
+          ? `★ ${t('game.bossTag', { n: round.playLevel })} ★`
           : '',
     );
     this.drawIntroCard(this.bannerColor, first);
@@ -746,7 +747,7 @@ export class GameScene extends Phaser.Scene {
       queue.push({
         kind: 'boss',
         duration: BOSS_DURATION,
-        steps: round.bossSteps,
+        level: round.playLevel,
         tier: round.tier,
       });
     } else if (round.isBoss && !retry) {
@@ -798,7 +799,7 @@ export class GameScene extends Phaser.Scene {
     this.root.add(layer);
     this.announceLayer = layer;
     if (a.kind === 'levelUp') this.buildLevelUp(layer, a.level);
-    else if (a.kind === 'boss') this.buildBoss(layer, a.steps, a.tier);
+    else if (a.kind === 'boss') this.buildBoss(layer, a.level, a.tier);
     else this.buildVictory(layer, a.gain);
     // Fade out at the end.
     this.tweens.add({
@@ -921,8 +922,8 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.flash(180, rgb.r, rgb.g, rgb.b);
   }
 
-  /** Big dramatic BOSS banner: hazard stripes, slam, shake. */
-  private buildBoss(layer: Phaser.GameObjects.Container, steps: number, tier: number): void {
+  /** Big dramatic BOSS banner: hazard stripes, slam, shake, then the boss level. */
+  private buildBoss(layer: Phaser.GameObjects.Container, level: number, tier: number): void {
     const { vw } = this.layout;
     this.veil(layer, 0x14040e, 0.85);
     layer.add(glow(this, vw / 2, 0, 420, COLORS.magenta, 0.55));
@@ -966,39 +967,37 @@ export class GameScene extends Phaser.Scene {
       });
     }
 
-    const tierTxt = label(this, vw / 2, -130, t('game.stage', { n: tier + 1 }), 28, COLORS.yellow);
+    const tierTxt = label(this, vw / 2, -142, t('game.stage', { n: tier + 1 }), 28, COLORS.yellow);
     tierTxt.setAlpha(0);
-    const big = label(this, vw / 2, -22, t('game.boss'), 176, COLORS.white);
+    const big = label(this, vw / 2, -50, t('game.boss'), 176, COLORS.white);
     big.setStroke(css(COLORS.magenta), 14).setShadow(0, 8, 'rgba(0,0,0,0.6)', 8, true, true);
-    const sub = label(this, vw / 2, 84, t('game.bossSub', { n: steps }), 42, COLORS.yellow);
-    sub.setShadow(0, 3, 'rgba(0,0,0,0.5)', 4, false, true);
-    sub.setScale(Math.min(1, (vw - 80) / Math.max(1, sub.width)));
-    const subScale = sub.scale;
+    // "NIVEAU 7 !" pill colored by the boss level, then "3 niveaux au-dessus !".
+    const levels = this.session.cfg.difficulty.levels;
+    const lc = levelColor(Math.min(level, levels), levels);
+    const sub = this.add.container(vw / 2, 64);
+    const subTxt = label(this, 0, -2, t('game.bossSub', { n: level }), 50, INK);
+    const pw = subTxt.width + 64;
+    const pill = this.add.graphics();
+    pill.fillStyle(0x000000, 0.4);
+    pill.fillRoundedRect(-pw / 2, -32 + 6, pw, 64, 32);
+    pill.fillStyle(lc, 1);
+    pill.fillRoundedRect(-pw / 2, -32, pw, 64, 32);
+    pill.fillStyle(0xffffff, 0.3);
+    pill.fillRoundedRect(-pw / 2 + 12, -27, pw - 24, 20, 10);
+    sub.add([pill, subTxt]);
+    const subScale = Math.min(1, (vw - 80) / pw);
     sub.setAlpha(0);
-    layer.add([tierTxt, big, sub]);
-
-    // Pips: one per game of the gauntlet.
-    const pr = 12;
-    const pg = 46;
-    const px0 = vw / 2 - ((steps - 1) * pg) / 2;
-    for (let i = 0; i < steps; i++) {
-      const p = this.add.graphics();
-      p.fillStyle(0x000000, 0.4);
-      p.fillCircle(0, 3, pr);
-      p.fillStyle(COLORS.magenta, 1);
-      p.fillCircle(0, 0, pr);
-      p.lineStyle(3, COLORS.white, 0.9);
-      p.strokeCircle(0, 0, pr);
-      p.setPosition(px0 + i * pg, 142).setScale(0);
-      layer.add(p);
-      this.tweens.add({
-        targets: p,
-        scale: 1,
-        delay: 700 + i * 140,
-        duration: 260,
-        ease: 'Back.easeOut',
-      });
-    }
+    const above = label(
+      this,
+      vw / 2,
+      124,
+      t('game.bossAbove', { n: this.session.cfg.boss.levelBonus }),
+      30,
+      COLORS.yellow,
+    );
+    above.setShadow(0, 3, 'rgba(0,0,0,0.5)', 4, false, true).setAlpha(0);
+    layer.add([tierTxt, big, sub, above]);
+    this.tweens.add({ targets: above, alpha: 1, delay: 820, duration: 240 });
 
     big.setScale(2.6).setAlpha(0);
     this.tweens.add({
@@ -1077,6 +1076,18 @@ export class GameScene extends Phaser.Scene {
     services.audio.play('continue');
     services.haptics.impact('heavy');
     this.hero.cheer();
+  }
+
+  /** Remembers a mini-game result (only while the run really counts it). */
+  private track(round: RoundInfo, won: boolean, perfect: boolean): void {
+    if (this.session.phase !== 'playing') return;
+    this.runGames.push({
+      id: round.gameId,
+      category: round.category,
+      won,
+      perfect: won && perfect,
+      boss: round.isBoss,
+    });
   }
 
   private destroyGame(): void {
@@ -1268,21 +1279,23 @@ export class GameScene extends Phaser.Scene {
       label(this, vw / 2, titleY + 80, formatTime(this.session.chrono.survived), 56, COLORS.white),
     );
     let busy = false;
-    const status = label(this, vw / 2, can ? adY + 110 : vh * 0.4, '', 26, COLORS.orange, false);
+    const status = label(this, vw / 2, vh * 0.4, '', 26, COLORS.orange, false);
     /** Runs a monetization flow; continues the run only if it succeeded. */
-    const attempt = async (kind: 'ad' | 'purchase') => {
+    const attempt = async (kind: ContinueKind) => {
       if (busy) return;
       busy = true;
-      status.setText(t('timeup.loading'));
+      status.setText(kind === 'coins' ? '' : t('timeup.loading'));
       const m = services.monetization;
       const ok =
-        kind === 'ad'
-          ? (await m.showRewardedAd('continue')) === 'rewarded'
-          : (await m.purchase(PRODUCTS.continue)) === 'purchased';
+        kind === 'coins'
+          ? await services.profile.spendCoins(this.session.coinContinueCost)
+          : kind === 'ad'
+            ? (await m.showRewardedAd('continue')) === 'rewarded'
+            : (await m.purchase(PRODUCTS.continue)) === 'purchased';
       busy = false;
       if (!this.sys.isActive() || this.session.phase !== 'timeUp') return;
       if (!ok) {
-        status.setText(t('timeup.unavailable'));
+        status.setText(t(kind === 'coins' ? 'timeup.coinsLack' : 'timeup.unavailable'));
         return;
       }
       services.analytics.track('continue', {
@@ -1318,18 +1331,28 @@ export class GameScene extends Phaser.Scene {
           { stroke: COLORS.green, fontSize: 32 },
         ),
       );
+      // Coin revival, right under the ad.
+      c.add(
+        this.coinReviveButton(
+          vw / 2,
+          adY + 114,
+          Math.min(540, vw - 100),
+          () => void attempt('coins'),
+        ),
+      );
       c.add(
         label(
           this,
           vw / 2,
-          adY + 76,
+          adY + 216,
           t('timeup.left', { n: this.session.continuesLeft }),
           24,
           COLORS.dim,
           false,
         ),
       );
-      endY = adY + 210;
+      status.setY(adY + 252);
+      endY = adY + 336;
     }
     c.add(status);
     c.add(
@@ -1355,6 +1378,62 @@ export class GameScene extends Phaser.Scene {
       hero.setMood('sad');
       c.add(hero);
     }
+  }
+
+  /**
+   * "Ressusciter +20 s" paid with coins: cost chip on the right, the balance
+   * underneath; disabled (with a hint) when the player cannot pay.
+   */
+  private coinReviveButton(
+    x: number,
+    y: number,
+    w: number,
+    pay: () => void,
+  ): Phaser.GameObjects.Container {
+    const cfg = this.session.cfg;
+    const cost = this.session.coinContinueCost;
+    const coins = services.profile.current.coins;
+    const afford = coins >= cost;
+    const h = 96;
+    const c = this.add.container(x, y);
+    const btn = new Button(
+      this,
+      0,
+      0,
+      w,
+      h,
+      t('timeup.coins', { s: cfg.continue.coinSeconds }),
+      pay,
+      { stroke: COLORS.orange, fontSize: 32 },
+    );
+    btn.setEnabled(afford);
+    // Dark ink on the grey disabled face would vanish: keep the caption readable.
+    if (!afford) btn.label.setColor(css(COLORS.white));
+    // Cost chip (coin + price) on the right of the button.
+    const price = label(this, 0, 0, String(cost), 30, COLORS.yellow);
+    const cw = price.width + 64;
+    const chip = this.add.container(w / 2 - cw / 2 - 14, -4);
+    const cg = this.add.graphics();
+    cg.fillStyle(0x000000, 0.35);
+    cg.fillRoundedRect(-cw / 2, -26, cw, 52, 26);
+    chip.add([cg, coinIcon(this, -cw / 2 + 28, 0, 16), price.setX(-cw / 2 + 50).setOrigin(0, 0.5)]);
+    chip.setAlpha(afford ? 1 : 0.55);
+    btn.add(chip);
+    // Keep the caption clear of the chip.
+    const room = w - cw - 40;
+    btn.label.setX(-cw / 2 - 4);
+    btn.label.setScale(Math.min(1, room / Math.max(1, btn.label.width)));
+    const info = label(
+      this,
+      0,
+      h / 2 + 16,
+      afford ? t('timeup.coinsHave', { n: coins }) : t('timeup.coinsMissing', { n: cost - coins }),
+      22,
+      afford ? COLORS.dim : mix(COLORS.red, COLORS.white, 0.3),
+      false,
+    );
+    c.add([btn, info]);
+    return c;
   }
 
   /** Highlighted "+45 s for 0,99 €" card of the time-up screen. */
@@ -1445,6 +1524,15 @@ export class GameScene extends Phaser.Scene {
   private finish(stats: RunStats): void {
     this.destroyGame();
     void services.profile.rememberGames(this.session.playedGames);
+    void services.stats.recordRun({
+      tier: stats.tier,
+      survived: stats.survived,
+      hero: this.heroDef.id,
+      games: this.runGames,
+      skips: this.skipsTaken,
+      continues: stats.continuesUsed,
+      revives: stats.revivesUsed,
+    });
     this.time.delayedCall(250, () =>
       this.scene.start('GameOver', { stats, hero: this.heroDef.id }),
     );

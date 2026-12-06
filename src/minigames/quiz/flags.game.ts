@@ -5,32 +5,56 @@ import { levelParams, logisticSuccess } from '../sdk/params';
 import { mix, NEON } from '../sdk/palette';
 import type { RectNode, Stage, StageNode, TextNode } from '../sdk/Stage';
 import type { Lang } from '../sdk/types';
+import { CAPITAL_BY_ID, CAPITALS } from './data/capitals';
 import { FLAG_BY_ID, FLAG_TWINS, FLAGS, type FlagDef } from './data/flags';
 import { OUTLINES, type OutlineDef } from './data/outlines';
+import { freshest, RecentPicks } from './data/recent';
 
 /**
- * DRAPEAUX & PAYS / FLAGS - three kinds of questions, mixed:
+ * DRAPEAUX & PAYS / FLAGS - five kinds of questions, mixed:
  *  - a flag is shown: pick the country among 4 names;
  *  - a country is named: pick its flag among 4 drawn flags;
+ *  - a country is named: pick its capital ('capital');
+ *  - a capital is named: pick its country ('city');
  *  - (higher levels) a country outline is shown: pick the country.
  * Higher levels: more questions, less time, rarer countries and look-alike
- * distractors (Nordic crosses, tricolors...). Twins (Romania / Chad,
- * Indonesia / Monaco) are never offered together.
+ * distractors (Nordic crosses, tricolors, same-region capitals...). Twins
+ * (Romania / Chad, Indonesia / Monaco) are never offered together.
+ * Variety: answers are drawn uniformly from the allowed pool, skipping the ~30
+ * countries shown in the last rounds (RECENT_COUNTRIES).
  */
 const LEVELS = [
-  { count: 2, per: 5.5, tier: 1, similar: 0, outline: 0, pick: 0.35 },
-  { count: 2, per: 5, tier: 1.6, similar: 0.35, outline: 0, pick: 0.45 },
-  { count: 3, per: 4.6, tier: 2.2, similar: 0.55, outline: 0.2, pick: 0.5 },
-  { count: 3, per: 4.2, tier: 2.7, similar: 0.75, outline: 0.28, pick: 0.5 },
-  { count: 4, per: 3.8, tier: 3, similar: 0.9, outline: 0.33, pick: 0.5 },
+  { count: 2, per: 5.5, tier: 1, similar: 0, outline: 0, pick: 0.35, capital: 0.3 },
+  { count: 2, per: 5, tier: 1.6, similar: 0.35, outline: 0, pick: 0.45, capital: 0.32 },
+  { count: 3, per: 4.6, tier: 2.2, similar: 0.55, outline: 0.2, pick: 0.5, capital: 0.3 },
+  { count: 3, per: 4.2, tier: 2.7, similar: 0.75, outline: 0.28, pick: 0.5, capital: 0.3 },
+  { count: 4, per: 3.8, tier: 3, similar: 0.9, outline: 0.33, pick: 0.5, capital: 0.3 },
 ];
 
-const TEXT: Record<Lang, { which: string; flagOf: string; shape: string }> = {
-  fr: { which: 'Quel pays ?', flagOf: 'Le drapeau de…', shape: 'Quel pays a cette forme ?' },
-  en: { which: 'Which country?', flagOf: 'The flag of…', shape: 'Which country is this?' },
+const TEXT: Record<
+  Lang,
+  { which: string; flagOf: string; shape: string; capitalOf: string; cityOf: string }
+> = {
+  fr: {
+    which: 'Quel pays ?',
+    flagOf: 'Le drapeau de…',
+    shape: 'Quel pays a cette forme ?',
+    capitalOf: 'Quelle est la capitale de…',
+    cityOf: '… est la capitale de quel pays ?',
+  },
+  en: {
+    which: 'Which country?',
+    flagOf: 'The flag of…',
+    shape: 'Which country is this?',
+    capitalOf: 'What is the capital of…',
+    cityOf: '… is the capital of which country?',
+  },
 };
 
-export type QuestionKind = 'name' | 'pick' | 'outline';
+/** Countries (ids) of the last rounds, shared by every kind of question. */
+export const RECENT_COUNTRIES = new RecentPicks(30);
+
+export type QuestionKind = 'name' | 'pick' | 'outline' | 'capital' | 'city';
 
 export interface FlagQuestion {
   kind: QuestionKind;
@@ -172,7 +196,13 @@ export class FlagsGame extends MiniGame {
     this.timeLimit = count * p.per;
     const maxTier = Math.round(p.tier);
     const used = new Set<string>();
-    for (let i = 0; i < count; i++) this.questions.push(this.makeQuestion(p, maxTier, used));
+    const seed = this.rng.seed;
+    const recent = RECENT_COUNTRIES.begin(seed);
+    for (let i = 0; i < count; i++) {
+      const q = this.makeQuestion(p, maxTier, used, recent);
+      RECENT_COUNTRIES.add(seed, q.answer);
+      this.questions.push(q);
+    }
     this.counter = this.stage.text(this.stage.cx, 50, '', { size: 36, color: NEON.dim });
     this.counter.setDepth(5);
     this.show();
@@ -182,36 +212,50 @@ export class FlagsGame extends MiniGame {
     p: (typeof LEVELS)[number],
     maxTier: number,
     used: Set<string>,
+    recent: string[],
   ): FlagQuestion {
+    const fresh = <T extends { id: string }>(pool: T[]) => freshest(pool, (x) => x.id, recent);
+    /** Uniform pick among the fresh items, leaning a bit toward the hardest tier. */
+    const draw = <T extends { id: string; tier: number }>(pool: T[]): string => {
+      const top = pool.filter((x) => x.tier === maxTier);
+      const from = top.length >= 3 && this.rng.chance(0.4) ? top : pool;
+      return this.rng.pick(fresh(from)).id;
+    };
     const outlines = OUTLINES.filter((o) => o.tier <= maxTier && !used.has(o.id));
     const kind: QuestionKind =
       outlines.length > 0 && this.rng.chance(p.outline)
         ? 'outline'
-        : this.rng.chance(p.pick)
-          ? 'pick'
-          : 'name';
+        : this.rng.chance(p.capital)
+          ? this.rng.chance(0.5)
+            ? 'capital'
+            : 'city'
+          : this.rng.chance(p.pick)
+            ? 'pick'
+            : 'name';
     let answer: string;
     let candidates: string[];
+    let similar: string[] = [];
     if (kind === 'outline') {
-      answer = this.rng.pick(outlines).id;
+      answer = this.rng.pick(fresh(outlines)).id;
       candidates = OUTLINES.map((o) => o.id);
+    } else if (kind === 'capital' || kind === 'city') {
+      answer = draw(CAPITALS.filter((c) => c.tier <= maxTier && !used.has(c.id)));
+      candidates = CAPITALS.filter((c) => c.tier <= Math.ceil(p.tier)).map((c) => c.id);
+      const region = CAPITAL_BY_ID[answer].region;
+      similar = CAPITALS.filter(
+        (c) => c.id !== answer && c.region === region && c.tier <= maxTier + 1,
+      ).map((c) => c.id);
     } else {
-      const pool = FLAGS.filter((f) => f.tier <= maxTier && !used.has(f.id));
-      // Lean toward the hardest allowed tier.
-      const top = pool.filter((f) => f.tier === maxTier);
-      answer = this.rng.pick(top.length && this.rng.chance(0.55) ? top : pool).id;
+      answer = draw(FLAGS.filter((f) => f.tier <= maxTier && !used.has(f.id)));
       candidates = FLAGS.filter((f) => f.tier <= Math.ceil(p.tier)).map((f) => f.id);
+      similar = FLAGS.filter(
+        (f) => f.id !== answer && f.groups.some((g) => FLAG_BY_ID[answer].groups.includes(g)),
+      ).map((f) => f.id);
     }
     used.add(answer);
     const banned = new Set([answer]);
     const twin = twinOf(answer);
     if (twin) banned.add(twin);
-    const similar =
-      kind === 'outline'
-        ? []
-        : FLAGS.filter(
-            (f) => f.id !== answer && f.groups.some((g) => FLAG_BY_ID[answer].groups.includes(g)),
-          ).map((f) => f.id);
     const options = [answer];
     for (let guard = 0; options.length < 4 && guard < 200; guard++) {
       const from = similar.length && this.rng.chance(p.similar) ? similar : candidates;
@@ -222,8 +266,8 @@ export class FlagsGame extends MiniGame {
       const t = twinOf(id);
       if (t) banned.add(t);
     }
-    // Fallback (never expected): any flag.
-    for (const f of FLAGS) {
+    // Fallback (never expected): any flag / capital.
+    for (const f of kind === 'capital' || kind === 'city' ? CAPITALS : FLAGS) {
       if (options.length >= 4) break;
       if (!banned.has(f.id)) {
         options.push(f.id);
@@ -246,7 +290,13 @@ export class FlagsGame extends MiniGame {
   }
 
   private name(id: string): string {
-    return FLAG_BY_ID[id][this.lang];
+    return (FLAG_BY_ID[id] ?? CAPITAL_BY_ID[id])[this.lang];
+  }
+
+  /** Capital of a country, in the player's language. */
+  private capital(id: string): string {
+    const c = CAPITAL_BY_ID[id];
+    return this.lang === 'fr' ? c.capFr : c.capEn;
   }
 
   /** Slides nodes up into place while fading them in (keeps compositions intact). */
@@ -269,6 +319,7 @@ export class FlagsGame extends MiniGame {
       this.questions.length > 1 ? `${this.index + 1} / ${this.questions.length}` : '',
     );
     if (q.kind === 'pick') this.showPick(q);
+    else if (q.kind === 'capital' || q.kind === 'city') this.showCapital(q);
     else this.showPrompt(q);
   }
 
@@ -321,6 +372,71 @@ export class FlagsGame extends MiniGame {
     this.buttons = choiceButtons(
       st,
       q.options.map((id) => this.name(id)),
+      cy + ch / 2 + 36,
+      (i, btn) => this.answerName(i, btn),
+    );
+    for (const b of this.buttons) {
+      b.bg.setDepth(10);
+      b.label.setDepth(11);
+    }
+    this.choices = this.buttons.map((b) => b.bg);
+  }
+
+  /** Country (with its flag when known) -> 4 capitals, or capital -> 4 countries. */
+  private showCapital(q: FlagQuestion): void {
+    const st = this.stage;
+    const H = st.height;
+    const cw = st.width - 80;
+    const ch = Math.min(400, H * 0.33);
+    const cy = Math.max(90, (H - (ch + 36 + 324)) * 0.42) + ch / 2;
+    const toCapital = q.kind === 'capital';
+    const card = st.rect(st.cx, cy, cw, ch, {
+      fill: mix(toCapital ? NEON.cyan : NEON.purple, NEON.panel, toCapital ? 0.82 : 0.7),
+      radius: 34,
+      shadow: 8,
+      shine: true,
+      stroke: toCapital ? NEON.cyan : NEON.magenta,
+      strokeWidth: 3,
+      strokeAlpha: 0.45,
+    });
+    card.setDepth(1);
+    card.scale = 0.9;
+    st.tween(card, { scale: 1 }, 0.3, 'backOut');
+    const tx = TEXT[this.lang];
+    const label = st.text(st.cx, cy - ch / 2 + 40, toCapital ? tx.capitalOf : tx.cityOf, {
+      size: 28,
+      color: NEON.dim,
+    });
+    label.setDepth(2);
+    const art: StageNode[] = [];
+    const big = toCapital ? this.name(q.answer) : this.capital(q.answer);
+    const flag = FLAG_BY_ID[q.answer];
+    if (toCapital && flag) {
+      art.push(...drawFlag(st, flag, st.cx, cy - 22, 170, 100, 2));
+    } else {
+      // Capital marker: a star in a ring.
+      const ring = st.circle(st.cx, cy - 22, 50, {
+        fill: mix(NEON.magenta, NEON.panel, 0.5),
+        stroke: NEON.yellow,
+        strokeWidth: 5,
+      });
+      ring.setDepth(2);
+      const star = st.star(st.cx, cy - 22, 5, 34, 14, { fill: NEON.yellow });
+      star.setDepth(3);
+      art.push(ring, star);
+    }
+    const name = st.text(st.cx, cy + ch / 2 - 74, big, {
+      size: big.length > 16 ? 42 : 56,
+      color: NEON.white,
+      wrapWidth: cw - 60,
+    });
+    name.setDepth(3);
+    art.push(name);
+    this.rise(art);
+    this.nodes = [card, label, ...art];
+    this.buttons = choiceButtons(
+      st,
+      q.options.map((id) => (toCapital ? this.capital(id) : this.name(id))),
       cy + ch / 2 + 36,
       (i, btn) => this.answerName(i, btn),
     );
@@ -442,8 +558,8 @@ export default defineMiniGame({
   category: 'quiz',
   instruction: { fr: 'Reconnais le pays !', en: 'Name that country!' },
   help: {
-    fr: 'Drapeau, nom ou forme : touche la bonne réponse parmi les quatre.',
-    en: 'Flag, name or shape: tap the matching answer among the four.',
+    fr: 'Drapeau, capitale, nom ou forme : touche la bonne réponse parmi les quatre.',
+    en: 'Flag, capital, name or shape: tap the matching answer among the four.',
   },
   create: () => new FlagsGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.25, 6, 0.97),

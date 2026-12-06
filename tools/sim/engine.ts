@@ -65,7 +65,12 @@ export function simulateRun(
   );
   const session = new GameSession(
     cfg,
-    games.map((g) => ({ id: g.id, category: g.category, weight: g.weight })),
+    games.map((g) => ({
+      id: g.id,
+      category: g.category,
+      weight: g.weight,
+      duration: g.simulateDuration(0.5, 0.6),
+    })),
     seed,
   );
   const res: RunResult = {

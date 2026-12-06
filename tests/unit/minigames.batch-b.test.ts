@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import bank from '../../src/config/quiz/questions.json';
+import { CAPITAL_BY_ID } from '../../src/minigames/quiz/data/capitals';
 import { FLAG_BY_ID, FLAG_TWINS, FLAGS } from '../../src/minigames/quiz/data/flags';
 import { OUTLINES } from '../../src/minigames/quiz/data/outlines';
 import { drawFlag, type FlagsGame } from '../../src/minigames/quiz/flags.game';
@@ -88,9 +89,10 @@ describe('flags game', () => {
       outlinesEasy += ge.questions.filter((q) => q.kind === 'outline').length;
       outlinesHard += gh.questions.filter((q) => q.kind === 'outline').length;
       picks += gh.questions.filter((q) => q.kind === 'pick').length;
-      // Easy rounds only ask famous flags.
+      // Easy rounds only ask famous flags / capitals.
       for (const q of ge.questions)
-        if (q.kind !== 'outline') expect(FLAG_BY_ID[q.answer].tier).toBe(1);
+        if (q.kind === 'capital' || q.kind === 'city') expect(CAPITAL_BY_ID[q.answer].tier).toBe(1);
+        else if (q.kind !== 'outline') expect(FLAG_BY_ID[q.answer].tier).toBe(1);
       easy.destroy();
       hard.destroy();
     }

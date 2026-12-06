@@ -80,7 +80,7 @@ particules). En jeu, `StageRenderer` reproduit ce `Stage` avec Phaser ; en test
 et en simulation le même `Stage` tourne sans écran. C'est ce qui permet de
 tester chaque mini-jeu en vrai (taps simulés) sous Node.
 
-## Catalogue (42 mini-jeux)
+## Catalogue (53 mini-jeux)
 
 Tous les jeux sont durs dès le niveau 0 (la difficulté d'une partie démarre à
 0,38) et deviennent très durs au niveau max. La difficulté va jusqu'à **1,25** :
@@ -93,50 +93,60 @@ crée un nœud dessiné par le renderer avec le héros du joueur (humeur via
 `node.mood`), sans que le mini-jeu sache lequel (fusée des météores, runner,
 dino, bagarre, archer, golf, attrape, serpent, labyrinthe...).
 
-| id              | Nom               | Catégorie   | Mécanique                                         |
-| --------------- | ----------------- | ----------- | ------------------------------------------------- |
-| `memory`        | Memory            | mémoire     | paires de cartes (4 → 10 paires)                  |
-| `simon`         | Simon             | mémoire     | répéter une séquence (4 → 8)                      |
-| `odd-one-out`   | Trouve l'intrus   | observation | toucher l'élément différent (4×4 → 7×7)           |
-| `cups`          | Gobelets          | observation | suivre la balle (6 → 13 échanges)                 |
-| `color-mix`     | Mélange           | observation | doser des pots de peinture pour une teinte        |
-| `shadow-match`  | Ombre             | observation | trouver la bonne silhouette (miroir, rotation)    |
-| `needle`        | Aiguille          | réflexe     | arrêter l'aiguille dans la zone (2 → 4 fois)      |
-| `targets`       | Cibles            | réflexe     | toucher les vertes, éviter les rouges             |
-| `dodge`         | Esquive           | réflexe     | glisser pour passer dans l'ouverture              |
-| `traffic`       | Carrefour         | réflexe     | arrêter/relancer des voitures sans accident       |
-| `meteor-rain`   | Pluie de météores | esquive     | piloter le vaisseau entre les météores annoncés   |
-| `laser-grid`    | Grille laser      | esquive     | sauter de case avant le tir des lasers            |
-| `orbit-switch`  | Orbite            | esquive     | changer d'anneau pour éviter les mines            |
-| `spiral-hell`   | Spirale infernale | esquive     | bullet hell : spirales, anneaux, éventails        |
-| `gravity-flip`  | Gravité           | esquive     | inverser la gravité entre pics et scies           |
-| `runner`        | Saut              | arcade      | sauter au-dessus des pics                         |
-| `slice`         | Tranche           | arcade      | trancher les fruits d'un geste, éviter les bombes |
-| `sort`          | Tri               | réflexion   | glisser vers le bon bac (6 → 12 objets)           |
-| `mini-sudoku`   | Mini Sudoku       | logique     | sudoku 4×4, case puis chiffre (ou l'inverse)      |
-| `pipe-connect`  | Tuyaux            | logique     | tourner les tuyaux pour relier source et sortie   |
-| `pattern-next`  | La suite          | logique     | trouver l'élément suivant d'une suite             |
-| `mini-nonogram` | Picross           | logique     | remplir la grille selon les indices (4×4 → 5×5)   |
-| `quiz`          | Quiz              | quiz        | QCM / vrai-faux (JSON FR/EN)                      |
-| `math`          | Calcul mental     | quiz        | choisir le résultat (3 → 5 calculs)               |
-| `stack`         | Tour              | précision   | empiler des blocs coulissants (5 → 9 étages)      |
-| `rhythm-tap`    | Rythme            | rythme      | toucher les notes sur la ligne, accords           |
-| `snake`         | Serpent           | arcade      | manger les fruits en glissant, éviter les rochers |
-| `fight`         | Bagarre           | arcade      | frapper le robot, parer ses coups annoncés        |
-| `catch`         | Attrape-tout      | arcade      | attraper les fruits, éviter bombes et cailloux    |
-| `untangle`      | Démêle les fils   | logique     | déplacer les points jusqu'à zéro croisement       |
-| `flow`          | Flux              | logique     | relier les paires de couleurs sans se croiser     |
-| `flags`         | Drapeaux & pays   | quiz        | drapeau ↔ pays, forme du pays (83 drapeaux)       |
-| `typing`        | Tape les mots     | réflexe     | taper vite des mots, une faute = perdu (AZERTY)   |
-| `moles`         | Taupes            | réflexe     | taper les taupes, un piège touché = perdu         |
-| `balloons`      | Ballons           | réflexe     | éclater les ballons dans l'ordre croissant        |
-| `car-escape`    | Sortie de parking | réflexion   | faire glisser les voitures pour sortir la rouge   |
-| `archery`       | Tir à l'arc       | précision   | tirer à l'arc avec gravité et vent                |
-| `maze`          | Labyrinthe        | précision   | guider la bille sans toucher les murs             |
-| `bridge`        | Pont              | précision   | faire pousser le pont à la bonne longueur         |
-| `mini-golf`     | Mini-golf         | précision   | viser et doser le tir jusqu'au trou               |
-| `connect-dots`  | Relie-tout        | logique     | relier 1 → X (8 min.) en passant par chaque case  |
-| `dino-run`      | Dino Run          | arcade      | ton perso court : sauter les cactus, se baisser   |
+| id              | Nom               | Catégorie   | Mécanique                                          |
+| --------------- | ----------------- | ----------- | -------------------------------------------------- |
+| `memory`        | Memory            | mémoire     | paires de cartes (4 → 10 paires)                   |
+| `simon`         | Simon             | mémoire     | répéter une séquence (4 → 8)                       |
+| `odd-one-out`   | Trouve l'intrus   | observation | toucher l'élément différent (4×4 → 7×7)            |
+| `cups`          | Gobelets          | observation | suivre la balle (6 → 13 échanges)                  |
+| `color-mix`     | Mélange           | observation | doser des pots de peinture pour une teinte         |
+| `shadow-match`  | Ombre             | observation | trouver la bonne silhouette (miroir, rotation)     |
+| `needle`        | Aiguille          | réflexe     | arrêter l'aiguille dans la zone (2 → 4 fois)       |
+| `targets`       | Cibles            | réflexe     | toucher les vertes, éviter les rouges              |
+| `dodge`         | Esquive           | réflexe     | glisser pour passer dans l'ouverture               |
+| `traffic`       | Carrefour         | réflexe     | arrêter/relancer des voitures sans accident        |
+| `meteor-rain`   | Pluie de météores | esquive     | piloter le vaisseau entre les météores annoncés    |
+| `laser-grid`    | Grille laser      | esquive     | sauter de case avant le tir des lasers             |
+| `orbit-switch`  | Orbite            | esquive     | changer d'anneau pour éviter les mines             |
+| `spiral-hell`   | Spirale infernale | esquive     | bullet hell : spirales, anneaux, éventails         |
+| `gravity-flip`  | Gravité           | esquive     | inverser la gravité entre pics et scies            |
+| `runner`        | Saut              | arcade      | sauter au-dessus des pics                          |
+| `slice`         | Tranche           | arcade      | trancher les fruits d'un geste, éviter les bombes  |
+| `sort`          | Tri               | réflexion   | glisser vers le bon bac (6 → 12 objets)            |
+| `mini-sudoku`   | Mini Sudoku       | logique     | sudoku 4×4, case puis chiffre (ou l'inverse)       |
+| `pipe-connect`  | Tuyaux            | logique     | tourner les tuyaux pour relier source et sortie    |
+| `pattern-next`  | La suite          | logique     | trouver l'élément suivant d'une suite              |
+| `mini-nonogram` | Picross           | logique     | remplir la grille selon les indices (4×4 → 5×5)    |
+| `quiz`          | Quiz              | quiz        | QCM / vrai-faux (JSON FR/EN)                       |
+| `math`          | Calcul mental     | quiz        | choisir le résultat (3 → 5 calculs)                |
+| `stack`         | Tour              | précision   | empiler des blocs coulissants (4 → 14 étages)      |
+| `rhythm-tap`    | Rythme            | rythme      | toucher les notes sur la ligne, accords            |
+| `snake`         | Serpent           | arcade      | manger les fruits en glissant, éviter les rochers  |
+| `fight`         | Bagarre           | arcade      | frapper le robot, parer ses coups annoncés         |
+| `catch`         | Attrape-tout      | arcade      | attraper les fruits, éviter bombes et cailloux     |
+| `untangle`      | Démêle les fils   | logique     | déplacer les points jusqu'à zéro croisement        |
+| `flow`          | Flux              | logique     | relier les paires de couleurs sans se croiser      |
+| `flags`         | Drapeaux & pays   | quiz        | drapeau, forme, capitales (92 drapeaux, 119 cap.)  |
+| `typing`        | Tape les mots     | réflexe     | taper vite des mots, une faute = perdu (AZERTY)    |
+| `moles`         | Taupes            | réflexe     | taper les taupes, un piège touché = perdu          |
+| `balloons`      | Ballons           | réflexe     | éclater les ballons dans l'ordre croissant         |
+| `car-escape`    | Sortie de parking | réflexion   | faire glisser les voitures pour sortir la rouge    |
+| `archery`       | Tir à l'arc       | précision   | tirer à l'arc avec gravité et vent                 |
+| `maze`          | Labyrinthe        | précision   | guider la bille sans toucher les murs              |
+| `bridge`        | Pont              | précision   | faire pousser le pont à la bonne longueur          |
+| `mini-golf`     | Mini-golf         | précision   | viser et doser le tir jusqu'au trou                |
+| `connect-dots`  | Relie-tout        | logique     | relier 1 → X (8 min.) en passant par chaque case   |
+| `dino-run`      | Dino Run          | arcade      | ton perso court : sauter les cactus, se baisser    |
+| `dice`          | Dé                | réflexe     | lancer le dé jusqu'au 6 (jeu de chance)            |
+| `blackjack`     | Blackjack         | logique     | gagner une main contre le croupier                 |
+| `translate`     | Traduction        | quiz        | traduire FR ↔ EN (faux amis, expressions)          |
+| `penalty`       | Tirs au but       | arcade      | glisser pour tirer, le gardien plonge              |
+| `basket`        | Panier            | précision   | tirer avec une parabole, panier mobile             |
+| `circuit`       | Circuit logique   | logique     | portes ET/OU/XOR/NON, allumer l'ampoule            |
+| `hole-wall`     | Le mur            | esquive     | passer dans le trou du mur (couloir, saut, baisse) |
+| `paint-flood`   | Inondation        | logique     | tout peindre d'une couleur en N coups              |
+| `spot-change`   | Œil de lynx       | mémoire     | toucher ce qui a changé                            |
+| `road-cross`    | Traversée         | esquive     | traverser la route entre les voitures              |
 
 **Variété** : le sélecteur est un « sac mélangé » — un jeu ne revient pas avant
 que 60 % du catalogue soit passé (`selector.noRepeatWindow`), et les 40 derniers
@@ -199,16 +209,16 @@ simulateur et les tests le prennent en compte automatiquement.
 
 Tous les nombres sont dans `src/config/balance.json` (valeurs calibrées) :
 
-| Réglage                 | Valeur                                                               | Effet                                 |
-| ----------------------- | -------------------------------------------------------------------- | ------------------------------------- |
-| `startTime` / `maxTime` | 90 s / 99 s                                                          | chrono de départ, plafond du chrono   |
-| `gain`                  | max(5,5, 11 × 0,995^palier) + 1,5 s si parfait                       | 11 s au début, lent à décroître       |
-| `penalty`               | min(9, 1,5 + 0,03 × palier)                                          | l'échec coûte plus cher               |
-| `difficulty`            | une seule courbe pour tous les jeux : 0,38 → 1,25, centre palier 70  | 10 niveaux affichés (« ça se corse ») |
-| `boss`                  | tous les 10 paliers : 3 jeux d'affilée, difficulté +0,15, gain ×2,5  | pics réguliers, annoncés en grand     |
-| `drain`                 | après 11:20, le chrono s'écoule +10 %/min plus vite (max ×6)         | le mur de fin de partie               |
-| `skip`                  | max(8 + 0,3 × palier, gain + 1) + 4 × passes utilisées, 3 par partie | toujours plus cher qu'une réussite    |
-| `continue`              | pub +10 s, achat +45 s (0,99 €), 2 par partie                        |                                       |
+| Réglage                 | Valeur                                                                      | Effet                               |
+| ----------------------- | --------------------------------------------------------------------------- | ----------------------------------- |
+| `startTime` / `maxTime` | 90 s / 99 s                                                                 | chrono de départ, plafond du chrono |
+| `gain`                  | max(5,5, 11 × 0,995^palier) + 1,5 s si parfait, +1,5 s si jeu long          | 11 s au début, lent à décroître     |
+| `penalty`               | min(9, 1,5 + 0,03 × palier)                                                 | l'échec coûte plus cher             |
+| `difficulty`            | une seule rampe linéaire pour tous les jeux : 0,38 → 1,25                   | 1 niveau tous les 20 paliers (10)   |
+| `boss`                  | tous les 10 paliers : un seul jeu, joué 3 niveaux au-dessus, gain ×2        | pics réguliers, annoncés en grand   |
+| `drain`                 | après 11:20, le chrono s'écoule +10 %/min plus vite (max ×6)                | le mur de fin de partie             |
+| `skip`                  | max(11 + 0,3 × palier, gain + 3) + 5 × passes utilisées, 3 par partie       | toujours plus cher qu'une réussite  |
+| `continue`              | pub +10 s, achat +45 s (0,99 €), pièces +20 s (150 puis +150), 3 par partie |                                     |
 
 ### Simulateur (`npm run simulate`)
 
@@ -220,15 +230,15 @@ maîtrise mal quand il peut se le permettre. Options : `--runs 5000`, `--no-skip
 
 Le rapport complet (distribution, courbe de survie minute par minute, réussite
 par palier et par mini-jeu, vérification des cibles) est écrit dans
-`reports/balance-report.md`. Résultat actuel (2000 parties par bot, 42 mini-jeux) :
+`reports/balance-report.md`. Résultat actuel (2000 parties par bot, 53 mini-jeux) :
 
 | Bot           | Moyenne           | Cible       | > 16 min |
 | ------------- | ----------------- | ----------- | -------- |
-| Débutant      | 1:47              | 1:30–3:30   | 0 %      |
-| Moyen         | 3:19              | 3:00–5:30   | 0 %      |
-| Bon           | 7:45              | 6:00–9:00   | 0 %      |
-| Expert        | 11:30             | 10:00–13:00 | 0 %      |
-| Quasi parfait | 13:23 (max 15:08) | 12:00–15:00 | 0 %      |
+| Débutant      | 1:43              | 1:30–3:30   | 0 %      |
+| Moyen         | 3:34              | 3:00–5:30   | 0 %      |
+| Bon           | 8:07              | 6:00–9:00   | 0 %      |
+| Expert        | 11:36             | 10:00–13:00 | 0 %      |
+| Quasi parfait | 13:59 (max 16:08) | 12:00–15:00 | 0,2 %    |
 
 Interprétation du plafond : moins de 5 % des parties (tous bots) peuvent
 dépasser 16 min. La courbe de difficulté et la pénalité sont des choix de design
@@ -252,11 +262,13 @@ visible pendant la partie, en haut à gauche : le chrono est sa vie (barre de
 vie), il se réjouit quand tu réussis, grimace quand tu rates et transpire
 quand il reste moins de 10 s.
 
-- 28 personnages vectoriels (`src/ui/CharacterView.ts`), 6 raretés (commun,
+- 32 personnages vectoriels (`src/ui/CharacterView.ts`), 6 raretés (commun,
   rare, épique, légendaire, **mythique**, **ultime**), dont des animaux tout
-  mignons et Paul (caca, commun), Ruben (tractopelle, rare), Kimy (cornichon),
-  Nicolas (loup blanc), Sonia (tortue), Charline (pieuvre bleue) en mythiques
-  et Joran (roi lion) en ultime. Écran de sélection triable par rareté. Les pouvoirs sont des `Perks`
+  mignons, Paul (caca, commun), Ruben (tractopelle, rare), Kimy (cornichon),
+  Nicolas (coyote), Sonia (tortue réaliste), Charline (méduse bleue) en
+  mythiques et Joran (roi lion) en ultime. Le héros se choisit dans l'onglet
+  Personnages (triable par rareté) ; JOUER lance directement avec lui.
+  Les résurrections durent au moins 16 s. Les pouvoirs sont des `Perks`
   appliqués par `GameSession` (le score reste dans la logique pure) : secondes
   au départ, +x % de gain, −x % de pénalité, passes gratuites, échecs pardonnés
   (bouclier) et, pour les légendaires, **résurrection gratuite**.
@@ -266,7 +278,7 @@ quand il reste moins de 10 s.
   150/350/800/1500 × facteur de rareté). Chaque niveau renforce les pouvoirs
   (+25 % sur les multiplicateurs et la résurrection, +1 s au départ).
 - **Pièces** : gagnées en jouant (3 par réussite + 4 par minute), plafonnées à
-  600 par jour (les achats ne sont pas plafonnés) ; 250 au départ.
+  1800 par jour (les achats ne sont pas plafonnés) ; 250 au départ.
 - **Coffres** : 250 / 700 / 1800 pièces, chances affichées dans la boutique ;
   ouverture animée (chute, secousses, lumière de la couleur de la rareté,
   explosion, carte qui se retourne).
@@ -277,6 +289,13 @@ Tous ces nombres sont dans `src/config/characters.json`. Ajouter un
 personnage : une entrée dans `characters` (espèce parmi celles de
 `CharacterView`, couleur de la palette, pouvoirs). Voir aussi la section
 « Coffres » de [PUBLISHING.md](PUBLISHING.md) (règles sur les loot boxes).
+
+## Statistiques
+
+Écran **Stats** (menu) : héros favori, taux de victoire, meilleur palier et
+meilleure survie, parties, temps de jeu, boss, parfaits, série de jours,
+graphique des 10 dernières parties, réussite par catégorie et par mini-jeu.
+Données dans `StatsService` (`stats.v1`), logique pure dans `src/core/stats.ts`.
 
 ## Services, monétisation, audio
 

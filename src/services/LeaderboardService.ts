@@ -17,6 +17,8 @@ export interface LeaderboardEntry {
   date: string;
   /** True for the local player's entries. */
   me?: boolean;
+  /** Hero played (character id); missing on entries saved before heroes were stored. */
+  hero?: string;
 }
 
 export interface SubmitResult {
@@ -39,7 +41,8 @@ export interface SubmitResult {
  */
 export interface LeaderboardService {
   readonly supportsFriends: boolean;
-  submit(stats: RunStats, playerName?: string): Promise<SubmitResult>;
+  /** Saves a run; `hero` is the character id played. */
+  submit(stats: RunStats, playerName?: string, hero?: string): Promise<SubmitResult>;
   /** Renames a saved entry (name typed on the game over screen). */
   rename(id: string, name: string): Promise<void>;
   top(scope: LeaderboardScope, pureOnly: boolean, limit?: number): Promise<LeaderboardEntry[]>;
@@ -87,6 +90,7 @@ function normalize(raw: unknown, i: number): LeaderboardEntry | null {
     pure: e.pure !== false,
     date,
     me: e.me,
+    ...(typeof e.hero === 'string' && e.hero ? { hero: e.hero } : {}),
   };
 }
 
@@ -107,7 +111,7 @@ export class LocalLeaderboard implements LeaderboardService {
       .sort(compareEntries);
   }
 
-  async submit(stats: RunStats, playerName = 'Toi'): Promise<SubmitResult> {
+  async submit(stats: RunStats, playerName = 'Toi', hero?: string): Promise<SubmitResult> {
     const all = await this.entries();
     const date = this.now().toISOString();
     const entry: LeaderboardEntry = {
@@ -119,6 +123,7 @@ export class LocalLeaderboard implements LeaderboardService {
       pure: stats.pure,
       date,
       me: true,
+      ...(hero ? { hero } : {}),
     };
     const board = all.filter((e) => !stats.pure || e.pure);
     const previousBest = board[0];
