@@ -6,7 +6,7 @@ import { MiniGameRegistry } from './minigames/registry';
 import { BootScene } from './scenes/BootScene';
 import { GameOverScene } from './scenes/GameOverScene';
 import { GameScene } from './scenes/GameScene';
-import { CHESTS } from './core/characters';
+import { CHARACTERS, CHESTS } from './core/characters';
 import { HeroesScene } from './scenes/HeroesScene';
 import { LeaderboardScene } from './scenes/LeaderboardScene';
 import { MenuScene } from './scenes/MenuScene';
@@ -15,6 +15,7 @@ import { SettingsScene } from './scenes/SettingsScene';
 import { ShopScene } from './scenes/ShopScene';
 import { StatsScene } from './scenes/StatsScene';
 import { lifecycle } from './services/lifecycle';
+import { CharacterView } from './ui/CharacterView';
 import { COLORS } from './ui/theme';
 import './style.css';
 
@@ -78,4 +79,7 @@ if (import.meta.env.DEV) {
   w.__game = game;
   w.__miniGameIds = MiniGameRegistry.all.map((d) => d.id);
   w.__chests = CHESTS;
+  // Character gallery (tools / visual checks of the vector heroes).
+  w.__characters = CHARACTERS;
+  w.__CharacterView = CharacterView;
 }

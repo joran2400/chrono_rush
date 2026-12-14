@@ -22,11 +22,12 @@ interface Question {
 const QUESTIONS = (bank as { questions: Question[] }).questions;
 
 const LEVELS = [
-  { count: 1, perQuestion: 5, maxDifficulty: 2 },
+  // Easy start: the first levels only draw difficulty-1 questions, with more time.
+  { count: 1, perQuestion: 6, maxDifficulty: 1 },
+  { count: 2, perQuestion: 5.2, maxDifficulty: 1 },
   { count: 2, perQuestion: 4.6, maxDifficulty: 2 },
-  { count: 2, perQuestion: 4.2, maxDifficulty: 3 },
-  { count: 3, perQuestion: 4, maxDifficulty: 3 },
-  { count: 3, perQuestion: 3.6, maxDifficulty: 3 },
+  { count: 3, perQuestion: 4.2, maxDifficulty: 3 },
+  { count: 3, perQuestion: 3.8, maxDifficulty: 3 },
 ];
 
 export class QuizGame extends MiniGame {

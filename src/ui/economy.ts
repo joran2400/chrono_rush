@@ -52,6 +52,25 @@ export function statRows(def: CharacterDef, level = 1): StatRow[] {
   return rows;
 }
 
+/**
+ * What the next upgrade changes: one line per stat, "Temps gagné +4 % → +5 %"
+ * (`changed` = the stat improves at `level + 1`).
+ */
+export function upgradePreview(
+  def: CharacterDef,
+  level: number,
+): Array<{ text: string; changed: boolean }> {
+  const now = new Map(statRows(def, level).map((r) => [r.key, r.value]));
+  return statRows(def, level + 1).map((r) => {
+    const old = now.get(r.key);
+    const changed = old !== r.value;
+    return {
+      text: changed ? `${r.label} ${old ?? '0'} → ${r.value}` : `${r.label} ${r.value}`,
+      changed,
+    };
+  });
+}
+
 /** "12 %", "2,5 %", "0,5 %": chest odds with a decimal only when needed. */
 export function percent(x: number, lang: 'fr' | 'en' = 'fr'): string {
   const v = x * 100;

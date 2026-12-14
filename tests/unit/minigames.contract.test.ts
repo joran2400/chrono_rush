@@ -22,7 +22,8 @@ describe('MiniGameRegistry', () => {
     const ids = MiniGameRegistry.all.map((d) => d.id);
     expect(ids.length).toBeGreaterThanOrEqual(2);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).toContain('memory');
+    expect(ids).toContain('simon');
+    expect(ids).not.toContain('memory');
     expect(ids).toContain('odd-one-out');
     expect(ids).not.toContain(template.id);
   });

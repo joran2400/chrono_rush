@@ -52,6 +52,19 @@
         "mythic": 0.025,
         "ultimate": 0.005
       }
+    },
+    {
+      "id": "cosmic",
+      "price": 5000,
+      "color": "magenta",
+      "odds": {
+        "common": 0,
+        "rare": 0,
+        "epic": 0.3,
+        "legendary": 0.4,
+        "mythic": 0.23,
+        "ultimate": 0.07
+      }
     }
   ],
   "coinPacks": [
@@ -72,11 +85,11 @@
     {
       "id": "pip",
       "rarity": "common",
-      "species": "blob",
-      "color": "cyan",
+      "species": "rock",
+      "color": "gray",
       "name": {
-        "fr": "Pip",
-        "en": "Pip"
+        "fr": "Pierre",
+        "en": "Pierre"
       },
       "perks": {}
     },
@@ -99,8 +112,8 @@
       "species": "chick",
       "color": "yellow",
       "name": {
-        "fr": "Kiko",
-        "en": "Kiko"
+        "fr": "Luis",
+        "en": "Luis"
       },
       "perks": {
         "penaltyMultiplier": 0.9
@@ -109,11 +122,11 @@
     {
       "id": "tako",
       "rarity": "common",
-      "species": "octo",
-      "color": "orange",
+      "species": "sushi",
+      "color": "white",
       "name": {
-        "fr": "Tako",
-        "en": "Tako"
+        "fr": "Kally",
+        "en": "Kally"
       },
       "perks": {
         "gainMultiplier": 1.04
@@ -125,8 +138,8 @@
       "species": "calico",
       "color": "white",
       "name": {
-        "fr": "Miso",
-        "en": "Miso"
+        "fr": "Gigy",
+        "en": "Gigy"
       },
       "perks": {
         "gainMultiplier": 1.03
@@ -136,7 +149,7 @@
       "id": "biscuit",
       "rarity": "common",
       "species": "puppy",
-      "color": "orange",
+      "color": "brown",
       "name": {
         "fr": "Biscuit",
         "en": "Biscuit"
@@ -175,10 +188,10 @@
       "id": "neko",
       "rarity": "rare",
       "species": "cat",
-      "color": "purple",
+      "color": "blue",
       "name": {
-        "fr": "Neko",
-        "en": "Neko"
+        "fr": "Luna",
+        "en": "Luna"
       },
       "perks": {
         "gainMultiplier": 1.08
@@ -190,8 +203,8 @@
       "species": "frog",
       "color": "green",
       "name": {
-        "fr": "Ribbit",
-        "en": "Ribbit"
+        "fr": "Kroa",
+        "en": "Kroa"
       },
       "perks": {
         "penaltyMultiplier": 0.8
@@ -200,11 +213,11 @@
     {
       "id": "bubu",
       "rarity": "rare",
-      "species": "bear",
-      "color": "orange",
+      "species": "hamster",
+      "color": "gray",
       "name": {
-        "fr": "Bubu",
-        "en": "Bubu"
+        "fr": "Grisou",
+        "en": "Grisou"
       },
       "perks": {
         "startBonus": 8
@@ -229,8 +242,8 @@
       "species": "penguin",
       "color": "blue",
       "name": {
-        "fr": "Glaçon",
-        "en": "Icy"
+        "fr": "Kalsson",
+        "en": "Kalsson"
       },
       "perks": {
         "penaltyMultiplier": 0.85
@@ -239,8 +252,8 @@
     {
       "id": "noisette",
       "rarity": "rare",
-      "species": "hamster",
-      "color": "yellow",
+      "species": "squirrel",
+      "color": "brown",
       "name": {
         "fr": "Noisette",
         "en": "Hazel"
@@ -269,8 +282,8 @@
       "species": "koala",
       "color": "gray",
       "name": {
-        "fr": "Kiwi",
-        "en": "Kiwi"
+        "fr": "Kakatoes",
+        "en": "Kakatoes"
       },
       "perks": {
         "gainMultiplier": 1.06
@@ -305,13 +318,27 @@
       }
     },
     {
+      "id": "baptiste",
+      "rarity": "rare",
+      "species": "duck",
+      "color": "white",
+      "name": {
+        "fr": "Baptiste",
+        "en": "Baptiste"
+      },
+      "perks": {
+        "gainMultiplier": 1.04,
+        "startBonus": 3
+      }
+    },
+    {
       "id": "zap",
       "rarity": "epic",
       "species": "robot",
-      "color": "blue",
+      "color": "gray",
       "name": {
-        "fr": "Zap",
-        "en": "Zap"
+        "fr": "Zoop",
+        "en": "Zoop"
       },
       "perks": {
         "freeSkips": 2
@@ -337,8 +364,8 @@
       "species": "axolotl",
       "color": "pink",
       "name": {
-        "fr": "Axo",
-        "en": "Axo"
+        "fr": "Chouchou",
+        "en": "Chouchou"
       },
       "perks": {
         "shields": 1,
@@ -348,11 +375,11 @@
     {
       "id": "leo",
       "rarity": "epic",
-      "species": "lion",
-      "color": "yellow",
+      "species": "bottle",
+      "color": "blue",
       "name": {
-        "fr": "Léo",
-        "en": "Leo"
+        "fr": "Ploof",
+        "en": "Ploof"
       },
       "perks": {
         "gainMultiplier": 1.1
@@ -364,8 +391,8 @@
       "species": "redpanda",
       "color": "orange",
       "name": {
-        "fr": "Momo",
-        "en": "Momo"
+        "fr": "Boubouille",
+        "en": "Boubouille"
       },
       "perks": {
         "startBonus": 5,
@@ -376,7 +403,7 @@
       "id": "drako",
       "rarity": "legendary",
       "species": "dragon",
-      "color": "red",
+      "color": "green",
       "name": {
         "fr": "Drako",
         "en": "Drako"
@@ -389,11 +416,11 @@
     {
       "id": "nova",
       "rarity": "legendary",
-      "species": "alien",
+      "species": "elf",
       "color": "green",
       "name": {
-        "fr": "Nova",
-        "en": "Nova"
+        "fr": "Anitta",
+        "en": "Anitta"
       },
       "perks": {
         "revives": 1,

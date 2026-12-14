@@ -5,9 +5,9 @@
   "retryIntroDuration": 0.6,
   "transitionDuration": 0.35,
   "gain": {
-    "base": 11,
+    "base": 11.3,
     "decay": 0.995,
-    "min": 5.5,
+    "min": 6,
     "perfectBonus": 1.5,
     "longBonus": 1.5,
     "longThreshold": 9
@@ -18,7 +18,7 @@
     "max": 9
   },
   "difficulty": {
-    "start": 0.38,
+    "start": 0.35,
     "max": 1.25,
     "tiersPerLevel": 20,
     "levels": 10

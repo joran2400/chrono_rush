@@ -8402,6 +8402,1966 @@
         "q": "Sudoku is played with letters.",
         "answers": ["False", "True"]
       }
+    },
+    {
+      "id": "q645",
+      "difficulty": 1,
+      "category": "animal",
+      "fr": {
+        "q": "Combien de pattes a un chien ?",
+        "answers": ["4", "2", "6", "8"]
+      },
+      "en": {
+        "q": "How many legs does a dog have?",
+        "answers": ["4", "2", "6", "8"]
+      }
+    },
+    {
+      "id": "q646",
+      "difficulty": 1,
+      "category": "animal",
+      "fr": {
+        "q": "Le petit du mouton ?",
+        "answers": ["Agneau", "Chevreau", "Poulain", "Veau"]
+      },
+      "en": {
+        "q": "A baby sheep is a…",
+        "answers": ["Lamb", "Kid", "Foal", "Calf"]
+      }
+    },
+    {
+      "id": "q647",
+      "difficulty": 1,
+      "category": "animal",
+      "fr": {
+        "q": "Animal qui fait « coin-coin » ?",
+        "answers": ["Canard", "Poule", "Oie", "Dinde"]
+      },
+      "en": {
+        "q": "Animal that goes \"quack\"?",
+        "answers": ["Duck", "Hen", "Goose", "Turkey"]
+      }
+    },
+    {
+      "id": "q648",
+      "difficulty": 1,
+      "category": "animal",
+      "fr": {
+        "q": "Surnommé « le roi des animaux » ?",
+        "answers": ["Lion", "Tigre", "Éléphant", "Ours"]
+      },
+      "en": {
+        "q": "Known as \"king of the beasts\"?",
+        "answers": ["Lion", "Tiger", "Elephant", "Bear"]
+      }
+    },
+    {
+      "id": "q649",
+      "difficulty": 1,
+      "category": "animal",
+      "fr": {
+        "q": "Reptile lent avec une carapace ?",
+        "answers": ["Tortue", "Lézard", "Serpent", "Crocodile"]
+      },
+      "en": {
+        "q": "Slow reptile with a shell?",
+        "answers": ["Tortoise", "Lizard", "Snake", "Crocodile"]
+      }
+    },
+    {
+      "id": "q650",
+      "difficulty": 1,
+      "category": "animal",
+      "fr": {
+        "q": "Animal qui donne la laine ?",
+        "answers": ["Mouton", "Vache", "Cochon", "Poule"]
+      },
+      "en": {
+        "q": "Animal that gives us wool?",
+        "answers": ["Sheep", "Cow", "Pig", "Hen"]
+      }
+    },
+    {
+      "id": "q651",
+      "difficulty": 1,
+      "category": "animal",
+      "fr": {
+        "q": "Le petit du chat ?",
+        "answers": ["Chaton", "Chiot", "Poussin", "Ourson"]
+      },
+      "en": {
+        "q": "A baby cat is a…",
+        "answers": ["Kitten", "Puppy", "Chick", "Cub"]
+      }
+    },
+    {
+      "id": "q652",
+      "difficulty": 1,
+      "category": "animal",
+      "fr": {
+        "q": "Animal qui tisse une toile ?",
+        "answers": ["Araignée", "Fourmi", "Abeille", "Mouche"]
+      },
+      "en": {
+        "q": "Animal that spins a web?",
+        "answers": ["Spider", "Ant", "Bee", "Fly"]
+      }
+    },
+    {
+      "id": "q653",
+      "difficulty": 1,
+      "category": "animal",
+      "fr": {
+        "q": "Les poules ont des dents.",
+        "answers": ["Faux", "Vrai"]
+      },
+      "en": {
+        "q": "Hens have teeth.",
+        "answers": ["False", "True"]
+      }
+    },
+    {
+      "id": "q654",
+      "difficulty": 1,
+      "category": "animal",
+      "fr": {
+        "q": "Animal qui fait « hi-han » ?",
+        "answers": ["Âne", "Cheval", "Mouton", "Cochon"]
+      },
+      "en": {
+        "q": "Animal that goes \"hee-haw\"?",
+        "answers": ["Donkey", "Horse", "Sheep", "Pig"]
+      }
+    },
+    {
+      "id": "q655",
+      "difficulty": 1,
+      "category": "food",
+      "fr": {
+        "q": "Fruit rouge aux graines à l'extérieur ?",
+        "answers": ["Fraise", "Cerise", "Framboise", "Tomate"]
+      },
+      "en": {
+        "q": "Red fruit with seeds on the outside?",
+        "answers": ["Strawberry", "Cherry", "Raspberry", "Tomato"]
+      }
+    },
+    {
+      "id": "q656",
+      "difficulty": 1,
+      "category": "food",
+      "fr": {
+        "q": "Légume orange préféré des lapins ?",
+        "answers": ["Carotte", "Navet", "Poireau", "Radis"]
+      },
+      "en": {
+        "q": "Orange vegetable rabbits love?",
+        "answers": ["Carrot", "Turnip", "Leek", "Radish"]
+      }
+    },
+    {
+      "id": "q657",
+      "difficulty": 1,
+      "category": "food",
+      "fr": {
+        "q": "Le pop-corn est fait avec du…",
+        "answers": ["Maïs", "Blé", "Riz", "Orge"]
+      },
+      "en": {
+        "q": "Popcorn is made from…",
+        "answers": ["Corn", "Wheat", "Rice", "Barley"]
+      }
+    },
+    {
+      "id": "q658",
+      "difficulty": 1,
+      "category": "food",
+      "fr": {
+        "q": "Légume qui fait pleurer quand on le coupe ?",
+        "answers": ["Oignon", "Ail", "Poireau", "Carotte"]
+      },
+      "en": {
+        "q": "Vegetable that makes you cry?",
+        "answers": ["Onion", "Garlic", "Leek", "Carrot"]
+      }
+    },
+    {
+      "id": "q659",
+      "difficulty": 1,
+      "category": "food",
+      "fr": {
+        "q": "Pâtes longues et fines ?",
+        "answers": ["Spaghettis", "Penne", "Farfalle", "Raviolis"]
+      },
+      "en": {
+        "q": "Long, thin pasta?",
+        "answers": ["Spaghetti", "Penne", "Farfalle", "Ravioli"]
+      }
+    },
+    {
+      "id": "q660",
+      "difficulty": 1,
+      "category": "food",
+      "fr": {
+        "q": "Le croque-monsieur contient du…",
+        "answers": ["Jambon", "Poulet", "Thon", "Saumon"]
+      },
+      "en": {
+        "q": "A croque-monsieur contains…",
+        "answers": ["Ham", "Chicken", "Tuna", "Salmon"]
+      }
+    },
+    {
+      "id": "q661",
+      "difficulty": 1,
+      "category": "food",
+      "fr": {
+        "q": "Fruit à coque du Nutella ?",
+        "answers": ["Noisette", "Amande", "Noix", "Cacahuète"]
+      },
+      "en": {
+        "q": "Nut found in Nutella?",
+        "answers": ["Hazelnut", "Almond", "Walnut", "Peanut"]
+      }
+    },
+    {
+      "id": "q662",
+      "difficulty": 1,
+      "category": "food",
+      "fr": {
+        "q": "Fruit tropical à couronne de feuilles ?",
+        "answers": ["Ananas", "Mangue", "Papaye", "Noix de coco"]
+      },
+      "en": {
+        "q": "Tropical fruit with a leafy crown?",
+        "answers": ["Pineapple", "Mango", "Papaya", "Coconut"]
+      }
+    },
+    {
+      "id": "q663",
+      "difficulty": 1,
+      "category": "sport",
+      "fr": {
+        "q": "Sport du Tour de France ?",
+        "answers": ["Cyclisme", "Course à pied", "Automobile", "Moto"]
+      },
+      "en": {
+        "q": "Sport of the Tour de France?",
+        "answers": ["Cycling", "Running", "Car racing", "Motorcycling"]
+      }
+    },
+    {
+      "id": "q664",
+      "difficulty": 1,
+      "category": "sport",
+      "fr": {
+        "q": "Tennis joué sur une table ?",
+        "answers": ["Ping-pong", "Squash", "Badminton", "Padel"]
+      },
+      "en": {
+        "q": "Tennis played on a table?",
+        "answers": ["Ping-pong", "Squash", "Badminton", "Padel"]
+      }
+    },
+    {
+      "id": "q665",
+      "difficulty": 1,
+      "category": "sport",
+      "fr": {
+        "q": "Sport d'Usain Bolt ?",
+        "answers": ["Athlétisme", "Natation", "Football", "Boxe"]
+      },
+      "en": {
+        "q": "Usain Bolt's sport?",
+        "answers": ["Athletics", "Swimming", "Football", "Boxing"]
+      }
+    },
+    {
+      "id": "q666",
+      "difficulty": 1,
+      "category": "sport",
+      "fr": {
+        "q": "Médaille du vainqueur aux JO ?",
+        "answers": ["Or", "Argent", "Bronze", "Platine"]
+      },
+      "en": {
+        "q": "Medal for Olympic winners?",
+        "answers": ["Gold", "Silver", "Bronze", "Platinum"]
+      }
+    },
+    {
+      "id": "q667",
+      "difficulty": 1,
+      "category": "sport",
+      "fr": {
+        "q": "Sport joué avec un ballon ovale ?",
+        "answers": ["Rugby", "Handball", "Basket", "Volley"]
+      },
+      "en": {
+        "q": "Sport played with an oval ball?",
+        "answers": ["Rugby", "Handball", "Basketball", "Volleyball"]
+      }
+    },
+    {
+      "id": "q668",
+      "difficulty": 1,
+      "category": "sport",
+      "fr": {
+        "q": "Carton qui exclut un joueur au foot ?",
+        "answers": ["Rouge", "Jaune", "Vert", "Blanc"]
+      },
+      "en": {
+        "q": "Card that sends a player off?",
+        "answers": ["Red", "Yellow", "Green", "White"]
+      }
+    },
+    {
+      "id": "q669",
+      "difficulty": 1,
+      "category": "sport",
+      "fr": {
+        "q": "Sport pratiqué à cheval ?",
+        "answers": ["Équitation", "Escrime", "Aviron", "Escalade"]
+      },
+      "en": {
+        "q": "Sport practised on horseback?",
+        "answers": ["Horse riding", "Fencing", "Rowing", "Climbing"]
+      }
+    },
+    {
+      "id": "q670",
+      "difficulty": 1,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale des États-Unis ?",
+        "answers": ["Washington", "New York", "Los Angeles", "Chicago"]
+      },
+      "en": {
+        "q": "Capital of the United States?",
+        "answers": ["Washington", "New York", "Los Angeles", "Chicago"]
+      }
+    },
+    {
+      "id": "q671",
+      "difficulty": 1,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale de la Chine ?",
+        "answers": ["Pékin", "Shanghai", "Hong Kong", "Canton"]
+      },
+      "en": {
+        "q": "Capital of China?",
+        "answers": ["Beijing", "Shanghai", "Hong Kong", "Guangzhou"]
+      }
+    },
+    {
+      "id": "q672",
+      "difficulty": 1,
+      "category": "geo",
+      "fr": {
+        "q": "Ville de la statue de la Liberté ?",
+        "answers": ["New York", "Washington", "Boston", "Chicago"]
+      },
+      "en": {
+        "q": "City of the Statue of Liberty?",
+        "answers": ["New York", "Washington", "Boston", "Chicago"]
+      }
+    },
+    {
+      "id": "q673",
+      "difficulty": 1,
+      "category": "geo",
+      "fr": {
+        "q": "Sur quel continent est la Chine ?",
+        "answers": ["Asie", "Europe", "Afrique", "Océanie"]
+      },
+      "en": {
+        "q": "Which continent is China on?",
+        "answers": ["Asia", "Europe", "Africa", "Oceania"]
+      }
+    },
+    {
+      "id": "q674",
+      "difficulty": 1,
+      "category": "geo",
+      "fr": {
+        "q": "Dans quel pays est Big Ben ?",
+        "answers": ["Royaume-Uni", "Irlande", "États-Unis", "Australie"]
+      },
+      "en": {
+        "q": "Which country is Big Ben in?",
+        "answers": ["United Kingdom", "Ireland", "United States", "Australia"]
+      }
+    },
+    {
+      "id": "q675",
+      "difficulty": 1,
+      "category": "geo",
+      "fr": {
+        "q": "Drapeau blanc avec un disque rouge ?",
+        "answers": ["Japon", "Chine", "Corée du Sud", "Suisse"]
+      },
+      "en": {
+        "q": "White flag with a red disc?",
+        "answers": ["Japan", "China", "South Korea", "Switzerland"]
+      }
+    },
+    {
+      "id": "q676",
+      "difficulty": 1,
+      "category": "geo",
+      "fr": {
+        "q": "Continent du pôle Sud ?",
+        "answers": ["Antarctique", "Arctique", "Océanie", "Groenland"]
+      },
+      "en": {
+        "q": "Continent of the South Pole?",
+        "answers": ["Antarctica", "Arctic", "Oceania", "Greenland"]
+      }
+    },
+    {
+      "id": "q677",
+      "difficulty": 1,
+      "category": "geo",
+      "fr": {
+        "q": "Dans quel pays est Sydney ?",
+        "answers": ["Australie", "Nouvelle-Zélande", "Canada", "Afrique du Sud"]
+      },
+      "en": {
+        "q": "Which country is Sydney in?",
+        "answers": ["Australia", "New Zealand", "Canada", "South Africa"]
+      }
+    },
+    {
+      "id": "q678",
+      "difficulty": 1,
+      "category": "sci",
+      "fr": {
+        "q": "Combien de lunes a la Terre ?",
+        "answers": ["1", "0", "2", "3"]
+      },
+      "en": {
+        "q": "How many moons does Earth have?",
+        "answers": ["1", "0", "2", "3"]
+      }
+    },
+    {
+      "id": "q679",
+      "difficulty": 1,
+      "category": "sci",
+      "fr": {
+        "q": "Organe qui sert à penser ?",
+        "answers": ["Cerveau", "Cœur", "Foie", "Estomac"]
+      },
+      "en": {
+        "q": "Organ we think with?",
+        "answers": ["Brain", "Heart", "Liver", "Stomach"]
+      }
+    },
+    {
+      "id": "q680",
+      "difficulty": 1,
+      "category": "sci",
+      "fr": {
+        "q": "Qu'est-ce qui attire le fer ?",
+        "answers": ["Un aimant", "Le bois", "Le verre", "Le plastique"]
+      },
+      "en": {
+        "q": "What attracts iron?",
+        "answers": ["A magnet", "Wood", "Glass", "Plastic"]
+      }
+    },
+    {
+      "id": "q681",
+      "difficulty": 1,
+      "category": "sci",
+      "fr": {
+        "q": "Gaz rejeté par les plantes au soleil ?",
+        "answers": ["Oxygène", "Azote", "Hélium", "Méthane"]
+      },
+      "en": {
+        "q": "Gas plants release in sunlight?",
+        "answers": ["Oxygen", "Nitrogen", "Helium", "Methane"]
+      }
+    },
+    {
+      "id": "q682",
+      "difficulty": 1,
+      "category": "sci",
+      "fr": {
+        "q": "Sens lié au nez ?",
+        "answers": ["Odorat", "Goût", "Ouïe", "Toucher"]
+      },
+      "en": {
+        "q": "Sense linked to the nose?",
+        "answers": ["Smell", "Taste", "Hearing", "Touch"]
+      }
+    },
+    {
+      "id": "q683",
+      "difficulty": 1,
+      "category": "sci",
+      "fr": {
+        "q": "Le Soleil se lève à l'est.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "The Sun rises in the east.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q684",
+      "difficulty": 1,
+      "category": "sci",
+      "fr": {
+        "q": "Astre souvent vu en croissant ?",
+        "answers": ["La Lune", "Le Soleil", "L'étoile Polaire", "Mars"]
+      },
+      "en": {
+        "q": "Sky object often seen as a crescent?",
+        "answers": ["The Moon", "The Sun", "The North Star", "Mars"]
+      }
+    },
+    {
+      "id": "q685",
+      "difficulty": 1,
+      "category": "hist",
+      "fr": {
+        "q": "Époque des chevaliers et châteaux forts ?",
+        "answers": ["Moyen Âge", "Antiquité", "Préhistoire", "XXe siècle"]
+      },
+      "en": {
+        "q": "Era of knights and castles?",
+        "answers": ["Middle Ages", "Antiquity", "Prehistory", "20th century"]
+      }
+    },
+    {
+      "id": "q686",
+      "difficulty": 1,
+      "category": "hist",
+      "fr": {
+        "q": "Monnaie de la France avant l'euro ?",
+        "answers": ["Franc", "Livre", "Mark", "Lire"]
+      },
+      "en": {
+        "q": "France's currency before the euro?",
+        "answers": ["Franc", "Pound", "Mark", "Lira"]
+      }
+    },
+    {
+      "id": "q687",
+      "difficulty": 1,
+      "category": "hist",
+      "fr": {
+        "q": "Les pharaons régnaient sur…",
+        "answers": ["L'Égypte", "La Grèce", "Rome", "La Perse"]
+      },
+      "en": {
+        "q": "Pharaohs ruled over…",
+        "answers": ["Egypt", "Greece", "Rome", "Persia"]
+      }
+    },
+    {
+      "id": "q688",
+      "difficulty": 1,
+      "category": "hist",
+      "fr": {
+        "q": "Époque des hommes des cavernes ?",
+        "answers": ["Préhistoire", "Moyen Âge", "Renaissance", "Antiquité"]
+      },
+      "en": {
+        "q": "Era of the cave dwellers?",
+        "answers": ["Prehistory", "Middle Ages", "Renaissance", "Antiquity"]
+      }
+    },
+    {
+      "id": "q689",
+      "difficulty": 1,
+      "category": "cinema",
+      "fr": {
+        "q": "Chien de compagnie de Mickey ?",
+        "answers": ["Pluto", "Dingo", "Snoopy", "Scooby-Doo"]
+      },
+      "en": {
+        "q": "Mickey's pet dog?",
+        "answers": ["Pluto", "Goofy", "Snoopy", "Scooby-Doo"]
+      }
+    },
+    {
+      "id": "q690",
+      "difficulty": 1,
+      "category": "cinema",
+      "fr": {
+        "q": "Canard de Disney en costume de marin ?",
+        "answers": ["Donald", "Picsou", "Daisy", "Riri"]
+      },
+      "en": {
+        "q": "Disney duck in a sailor suit?",
+        "answers": ["Donald", "Scrooge", "Daisy", "Huey"]
+      }
+    },
+    {
+      "id": "q691",
+      "difficulty": 1,
+      "category": "cinema",
+      "fr": {
+        "q": "Ourson jaune qui adore le miel ?",
+        "answers": ["Winnie", "Paddington", "Baloo", "Teddy"]
+      },
+      "en": {
+        "q": "Yellow bear who loves honey?",
+        "answers": ["Winnie", "Paddington", "Baloo", "Teddy"]
+      }
+    },
+    {
+      "id": "q692",
+      "difficulty": 1,
+      "category": "cinema",
+      "fr": {
+        "q": "Reine Disney aux pouvoirs de glace ?",
+        "answers": ["Elsa", "Anna", "Ariel", "Vaiana"]
+      },
+      "en": {
+        "q": "Disney queen with ice powers?",
+        "answers": ["Elsa", "Anna", "Ariel", "Moana"]
+      }
+    },
+    {
+      "id": "q693",
+      "difficulty": 1,
+      "category": "cinema",
+      "fr": {
+        "q": "La Petite Sirène de Disney ?",
+        "answers": ["Ariel", "Belle", "Jasmine", "Aurore"]
+      },
+      "en": {
+        "q": "Disney's Little Mermaid?",
+        "answers": ["Ariel", "Belle", "Jasmine", "Aurora"]
+      }
+    },
+    {
+      "id": "q694",
+      "difficulty": 1,
+      "category": "cinema",
+      "fr": {
+        "q": "Super-héros venu de Krypton ?",
+        "answers": ["Superman", "Batman", "Hulk", "Flash"]
+      },
+      "en": {
+        "q": "Superhero from Krypton?",
+        "answers": ["Superman", "Batman", "Hulk", "Flash"]
+      }
+    },
+    {
+      "id": "q695",
+      "difficulty": 1,
+      "category": "cinema",
+      "fr": {
+        "q": "Géant vert en colère de Marvel ?",
+        "answers": ["Hulk", "Thor", "Iron Man", "Shrek"]
+      },
+      "en": {
+        "q": "Marvel's angry green giant?",
+        "answers": ["Hulk", "Thor", "Iron Man", "Shrek"]
+      }
+    },
+    {
+      "id": "q696",
+      "difficulty": 1,
+      "category": "cinema",
+      "fr": {
+        "q": "Bob l'éponge vit dans…",
+        "answers": ["Un ananas", "Un rocher", "Un coquillage", "Une épave"]
+      },
+      "en": {
+        "q": "SpongeBob lives in a…",
+        "answers": ["Pineapple", "Rock", "Seashell", "Shipwreck"]
+      }
+    },
+    {
+      "id": "q697",
+      "difficulty": 1,
+      "category": "cinema",
+      "fr": {
+        "q": "Famille jaune de Springfield ?",
+        "answers": ["Les Simpson", "Les Griffin", "Les Pierrafeu", "Les Dalton"]
+      },
+      "en": {
+        "q": "Yellow family of Springfield?",
+        "answers": ["The Simpsons", "The Griffins", "The Flintstones", "The Daltons"]
+      }
+    },
+    {
+      "id": "q698",
+      "difficulty": 1,
+      "category": "cinema",
+      "fr": {
+        "q": "Astronaute jouet de « Toy Story » ?",
+        "answers": ["Buzz l'Éclair", "Woody", "Zurg", "Rex"]
+      },
+      "en": {
+        "q": "Toy Story's space ranger?",
+        "answers": ["Buzz Lightyear", "Woody", "Zurg", "Rex"]
+      }
+    },
+    {
+      "id": "q699",
+      "difficulty": 1,
+      "category": "music",
+      "fr": {
+        "q": "Instrument à vent appris à l'école ?",
+        "answers": ["Flûte à bec", "Violon", "Tambour", "Piano"]
+      },
+      "en": {
+        "q": "Wind instrument learned at school?",
+        "answers": ["Recorder", "Violin", "Drum", "Piano"]
+      }
+    },
+    {
+      "id": "q700",
+      "difficulty": 1,
+      "category": "music",
+      "fr": {
+        "q": "Note qui suit « do » ?",
+        "answers": ["Ré", "Mi", "Fa", "Si"]
+      },
+      "en": {
+        "q": "Note that comes after \"do\"?",
+        "answers": ["Re", "Mi", "Fa", "Ti"]
+      }
+    },
+    {
+      "id": "q701",
+      "difficulty": 1,
+      "category": "tech",
+      "fr": {
+        "q": "Appareil qui déplace le curseur ?",
+        "answers": ["La souris", "Le clavier", "L'écran", "L'imprimante"]
+      },
+      "en": {
+        "q": "Device that moves the cursor?",
+        "answers": ["Mouse", "Keyboard", "Screen", "Printer"]
+      }
+    },
+    {
+      "id": "q702",
+      "difficulty": 1,
+      "category": "tech",
+      "fr": {
+        "q": "Raccourci pour coller (Windows) ?",
+        "answers": ["Ctrl+V", "Ctrl+C", "Ctrl+X", "Ctrl+P"]
+      },
+      "en": {
+        "q": "Shortcut to paste (Windows)?",
+        "answers": ["Ctrl+V", "Ctrl+C", "Ctrl+X", "Ctrl+P"]
+      }
+    },
+    {
+      "id": "q703",
+      "difficulty": 1,
+      "category": "lang",
+      "fr": {
+        "q": "Contraire de « grand » ?",
+        "answers": ["Petit", "Gros", "Long", "Haut"]
+      },
+      "en": {
+        "q": "Opposite of \"big\"?",
+        "answers": ["Small", "Fat", "Long", "Tall"]
+      }
+    },
+    {
+      "id": "q704",
+      "difficulty": 1,
+      "category": "lang",
+      "fr": {
+        "q": "Que veut dire « Hello » ?",
+        "answers": ["Bonjour", "Merci", "Au revoir", "Pardon"]
+      },
+      "en": {
+        "q": "What does \"Bonjour\" mean?",
+        "answers": ["Hello", "Thank you", "Goodbye", "Sorry"]
+      }
+    },
+    {
+      "id": "q705",
+      "difficulty": 1,
+      "category": "lang",
+      "fr": {
+        "q": "Contraire de « monter » ?",
+        "answers": ["Descendre", "Grimper", "Sauter", "Courir"]
+      },
+      "en": {
+        "q": "Opposite of \"up\"?",
+        "answers": ["Down", "Over", "In", "Out"]
+      }
+    },
+    {
+      "id": "q706",
+      "difficulty": 1,
+      "category": "life",
+      "fr": {
+        "q": "Saison la plus chaude en France ?",
+        "answers": ["Été", "Printemps", "Automne", "Hiver"]
+      },
+      "en": {
+        "q": "Hottest season in Europe?",
+        "answers": ["Summer", "Spring", "Autumn", "Winter"]
+      }
+    },
+    {
+      "id": "q707",
+      "difficulty": 1,
+      "category": "life",
+      "fr": {
+        "q": "Combien de centimes dans un euro ?",
+        "answers": ["100", "10", "50", "1 000"]
+      },
+      "en": {
+        "q": "How many cents in a euro?",
+        "answers": ["100", "10", "50", "1,000"]
+      }
+    },
+    {
+      "id": "q708",
+      "difficulty": 1,
+      "category": "math",
+      "fr": {
+        "q": "Combien font 10 × 10 ?",
+        "answers": ["100", "1 000", "20", "110"]
+      },
+      "en": {
+        "q": "What is 10 × 10?",
+        "answers": ["100", "1,000", "20", "110"]
+      }
+    },
+    {
+      "id": "q709",
+      "difficulty": 1,
+      "category": "math",
+      "fr": {
+        "q": "Combien de centimètres dans un mètre ?",
+        "answers": ["100", "10", "1 000", "50"]
+      },
+      "en": {
+        "q": "How many centimetres in a metre?",
+        "answers": ["100", "10", "1,000", "50"]
+      }
+    },
+    {
+      "id": "q710",
+      "difficulty": 1,
+      "category": "games",
+      "fr": {
+        "q": "Type du Pokémon Pikachu ?",
+        "answers": ["Électrik", "Feu", "Eau", "Plante"]
+      },
+      "en": {
+        "q": "Pikachu's Pokémon type?",
+        "answers": ["Electric", "Fire", "Water", "Grass"]
+      }
+    },
+    {
+      "id": "q711",
+      "difficulty": 1,
+      "category": "games",
+      "fr": {
+        "q": "Jeu où l'on aligne 4 jetons ?",
+        "answers": ["Puissance 4", "Morpion", "Dames", "Othello"]
+      },
+      "en": {
+        "q": "Game where you line up 4 discs?",
+        "answers": ["Connect Four", "Tic-tac-toe", "Draughts", "Othello"]
+      }
+    },
+    {
+      "id": "q712",
+      "difficulty": 1,
+      "category": "games",
+      "fr": {
+        "q": "Combien de couleurs dans un jeu de cartes ?",
+        "answers": ["4", "2", "3", "5"]
+      },
+      "en": {
+        "q": "How many suits in a deck of cards?",
+        "answers": ["4", "2", "3", "5"]
+      }
+    },
+    {
+      "id": "q713",
+      "difficulty": 1,
+      "category": "cult",
+      "fr": {
+        "q": "Couleurs du drapeau français ?",
+        "answers": [
+          "Bleu, blanc, rouge",
+          "Vert, blanc, rouge",
+          "Noir, rouge, or",
+          "Bleu, blanc, vert"
+        ]
+      },
+      "en": {
+        "q": "Colours of the French flag?",
+        "answers": [
+          "Blue, white, red",
+          "Green, white, red",
+          "Black, red, gold",
+          "Blue, white, green"
+        ]
+      }
+    },
+    {
+      "id": "q714",
+      "difficulty": 1,
+      "category": "cult",
+      "fr": {
+        "q": "Il apporte les cadeaux à Noël ?",
+        "answers": ["Le Père Noël", "Le lapin de Pâques", "La petite souris", "Le Père Fouettard"]
+      },
+      "en": {
+        "q": "Who brings presents at Christmas?",
+        "answers": ["Santa Claus", "Easter Bunny", "Tooth Fairy", "Bogeyman"]
+      }
+    },
+    {
+      "id": "q715",
+      "difficulty": 2,
+      "category": "animal",
+      "fr": {
+        "q": "Le petit de la chèvre ?",
+        "answers": ["Chevreau", "Agneau", "Faon", "Poulain"]
+      },
+      "en": {
+        "q": "A baby goat is a…",
+        "answers": ["Kid", "Lamb", "Fawn", "Foal"]
+      }
+    },
+    {
+      "id": "q716",
+      "difficulty": 2,
+      "category": "animal",
+      "fr": {
+        "q": "Oiseau symbole de la paix ?",
+        "answers": ["Colombe", "Aigle", "Corbeau", "Moineau"]
+      },
+      "en": {
+        "q": "Bird that symbolises peace?",
+        "answers": ["Dove", "Eagle", "Crow", "Sparrow"]
+      }
+    },
+    {
+      "id": "q717",
+      "difficulty": 2,
+      "category": "animal",
+      "fr": {
+        "q": "Insecte qui brille la nuit ?",
+        "answers": ["Luciole", "Moustique", "Coccinelle", "Libellule"]
+      },
+      "en": {
+        "q": "Insect that glows at night?",
+        "answers": ["Firefly", "Mosquito", "Ladybird", "Dragonfly"]
+      }
+    },
+    {
+      "id": "q718",
+      "difficulty": 2,
+      "category": "animal",
+      "fr": {
+        "q": "Le chameau stocke de l'eau dans ses bosses.",
+        "answers": ["Faux", "Vrai"]
+      },
+      "en": {
+        "q": "Camels store water in their humps.",
+        "answers": ["False", "True"]
+      }
+    },
+    {
+      "id": "q719",
+      "difficulty": 2,
+      "category": "food",
+      "fr": {
+        "q": "Pays d'origine des tacos ?",
+        "answers": ["Mexique", "Espagne", "Brésil", "Pérou"]
+      },
+      "en": {
+        "q": "Where do tacos come from?",
+        "answers": ["Mexico", "Spain", "Brazil", "Peru"]
+      }
+    },
+    {
+      "id": "q720",
+      "difficulty": 2,
+      "category": "food",
+      "fr": {
+        "q": "Fromage italien râpé sur les pâtes ?",
+        "answers": ["Parmesan", "Feta", "Brie", "Cheddar"]
+      },
+      "en": {
+        "q": "Italian cheese grated on pasta?",
+        "answers": ["Parmesan", "Feta", "Brie", "Cheddar"]
+      }
+    },
+    {
+      "id": "q721",
+      "difficulty": 2,
+      "category": "food",
+      "fr": {
+        "q": "Fruit de la tarte Tatin ?",
+        "answers": ["Pomme", "Poire", "Abricot", "Prune"]
+      },
+      "en": {
+        "q": "Fruit in a tarte Tatin?",
+        "answers": ["Apple", "Pear", "Apricot", "Plum"]
+      }
+    },
+    {
+      "id": "q722",
+      "difficulty": 2,
+      "category": "food",
+      "fr": {
+        "q": "Fromage de la salade grecque ?",
+        "answers": ["Feta", "Mozzarella", "Comté", "Gouda"]
+      },
+      "en": {
+        "q": "Cheese in a Greek salad?",
+        "answers": ["Feta", "Mozzarella", "Comté", "Gouda"]
+      }
+    },
+    {
+      "id": "q723",
+      "difficulty": 2,
+      "category": "sport",
+      "fr": {
+        "q": "Pays d'origine du football moderne ?",
+        "answers": ["Angleterre", "Brésil", "Italie", "France"]
+      },
+      "en": {
+        "q": "Birthplace of modern football?",
+        "answers": ["England", "Brazil", "Italy", "France"]
+      }
+    },
+    {
+      "id": "q724",
+      "difficulty": 2,
+      "category": "sport",
+      "fr": {
+        "q": "Sport de Tony Parker ?",
+        "answers": ["Basket", "Handball", "Tennis", "Football"]
+      },
+      "en": {
+        "q": "Tony Parker's sport?",
+        "answers": ["Basketball", "Handball", "Tennis", "Football"]
+      }
+    },
+    {
+      "id": "q725",
+      "difficulty": 2,
+      "category": "sport",
+      "fr": {
+        "q": "Arme utilisée en escrime ?",
+        "answers": ["Fleuret", "Arc", "Lance", "Hache"]
+      },
+      "en": {
+        "q": "Weapon used in fencing?",
+        "answers": ["Foil", "Bow", "Spear", "Axe"]
+      }
+    },
+    {
+      "id": "q726",
+      "difficulty": 2,
+      "category": "sport",
+      "fr": {
+        "q": "Au foot, un « coup du chapeau », c'est…",
+        "answers": ["3 buts", "2 buts", "4 buts", "5 buts"]
+      },
+      "en": {
+        "q": "In football, a hat-trick is…",
+        "answers": ["3 goals", "2 goals", "4 goals", "5 goals"]
+      }
+    },
+    {
+      "id": "q727",
+      "difficulty": 2,
+      "category": "sport",
+      "fr": {
+        "q": "Sport de Michael Phelps ?",
+        "answers": ["Natation", "Plongeon", "Aviron", "Water-polo"]
+      },
+      "en": {
+        "q": "Michael Phelps's sport?",
+        "answers": ["Swimming", "Diving", "Rowing", "Water polo"]
+      }
+    },
+    {
+      "id": "q728",
+      "difficulty": 2,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale du Danemark ?",
+        "answers": ["Copenhague", "Oslo", "Stockholm", "Aarhus"]
+      },
+      "en": {
+        "q": "Capital of Denmark?",
+        "answers": ["Copenhagen", "Oslo", "Stockholm", "Aarhus"]
+      }
+    },
+    {
+      "id": "q729",
+      "difficulty": 2,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale de l'Autriche ?",
+        "answers": ["Vienne", "Salzbourg", "Berlin", "Prague"]
+      },
+      "en": {
+        "q": "Capital of Austria?",
+        "answers": ["Vienna", "Salzburg", "Berlin", "Prague"]
+      }
+    },
+    {
+      "id": "q730",
+      "difficulty": 2,
+      "category": "geo",
+      "fr": {
+        "q": "Dans quel pays est le Taj Mahal ?",
+        "answers": ["Inde", "Pakistan", "Iran", "Égypte"]
+      },
+      "en": {
+        "q": "Which country is the Taj Mahal in?",
+        "answers": ["India", "Pakistan", "Iran", "Egypt"]
+      }
+    },
+    {
+      "id": "q731",
+      "difficulty": 2,
+      "category": "geo",
+      "fr": {
+        "q": "Dans quel pays est Marrakech ?",
+        "answers": ["Maroc", "Algérie", "Tunisie", "Égypte"]
+      },
+      "en": {
+        "q": "Which country is Marrakesh in?",
+        "answers": ["Morocco", "Algeria", "Tunisia", "Egypt"]
+      }
+    },
+    {
+      "id": "q732",
+      "difficulty": 2,
+      "category": "sci",
+      "fr": {
+        "q": "Combien de dents de lait chez l'enfant ?",
+        "answers": ["20", "32", "24", "16"]
+      },
+      "en": {
+        "q": "How many baby teeth do children have?",
+        "answers": ["20", "32", "24", "16"]
+      }
+    },
+    {
+      "id": "q733",
+      "difficulty": 2,
+      "category": "sci",
+      "fr": {
+        "q": "Deuxième planète depuis le Soleil ?",
+        "answers": ["Vénus", "Terre", "Mars", "Mercure"]
+      },
+      "en": {
+        "q": "Second planet from the Sun?",
+        "answers": ["Venus", "Earth", "Mars", "Mercury"]
+      }
+    },
+    {
+      "id": "q734",
+      "difficulty": 2,
+      "category": "sci",
+      "fr": {
+        "q": "Que mesure un baromètre ?",
+        "answers": ["Pression de l'air", "Température", "Humidité", "Vent"]
+      },
+      "en": {
+        "q": "What does a barometer measure?",
+        "answers": ["Air pressure", "Temperature", "Humidity", "Wind"]
+      }
+    },
+    {
+      "id": "q735",
+      "difficulty": 2,
+      "category": "sci",
+      "fr": {
+        "q": "Une étoile filante est en fait…",
+        "answers": ["Un météore", "Une étoile", "Une comète", "Un satellite"]
+      },
+      "en": {
+        "q": "A shooting star is really…",
+        "answers": ["A meteor", "A star", "A comet", "A satellite"]
+      }
+    },
+    {
+      "id": "q736",
+      "difficulty": 2,
+      "category": "sci",
+      "fr": {
+        "q": "La foudre ne tombe jamais deux fois au même endroit.",
+        "answers": ["Faux", "Vrai"]
+      },
+      "en": {
+        "q": "Lightning never strikes the same place twice.",
+        "answers": ["False", "True"]
+      }
+    },
+    {
+      "id": "q737",
+      "difficulty": 2,
+      "category": "hist",
+      "fr": {
+        "q": "Qui a bâti le pont du Gard ?",
+        "answers": ["Les Romains", "Les Gaulois", "Les Grecs", "Les Francs"]
+      },
+      "en": {
+        "q": "Who built the Pont du Gard?",
+        "answers": ["The Romans", "The Gauls", "The Greeks", "The Franks"]
+      }
+    },
+    {
+      "id": "q738",
+      "difficulty": 2,
+      "category": "hist",
+      "fr": {
+        "q": "Chef gaulois vaincu à Alésia ?",
+        "answers": ["Vercingétorix", "Astérix", "Clovis", "Brennus"]
+      },
+      "en": {
+        "q": "Gaulish chief defeated at Alesia?",
+        "answers": ["Vercingetorix", "Asterix", "Clovis", "Brennus"]
+      }
+    },
+    {
+      "id": "q739",
+      "difficulty": 2,
+      "category": "hist",
+      "fr": {
+        "q": "Leader non violent de l'Inde ?",
+        "answers": ["Gandhi", "Nehru", "Mandela", "Bouddha"]
+      },
+      "en": {
+        "q": "Non-violent leader of India?",
+        "answers": ["Gandhi", "Nehru", "Mandela", "Buddha"]
+      }
+    },
+    {
+      "id": "q740",
+      "difficulty": 2,
+      "category": "hist",
+      "fr": {
+        "q": "Les Vikings portaient des casques à cornes.",
+        "answers": ["Faux", "Vrai"]
+      },
+      "en": {
+        "q": "Vikings wore horned helmets.",
+        "answers": ["False", "True"]
+      }
+    },
+    {
+      "id": "q741",
+      "difficulty": 2,
+      "category": "hist",
+      "fr": {
+        "q": "Roi des dieux grecs ?",
+        "answers": ["Zeus", "Apollon", "Hadès", "Arès"]
+      },
+      "en": {
+        "q": "King of the Greek gods?",
+        "answers": ["Zeus", "Apollo", "Hades", "Ares"]
+      }
+    },
+    {
+      "id": "q742",
+      "difficulty": 2,
+      "category": "cinema",
+      "fr": {
+        "q": "Ours ami de Mowgli ?",
+        "answers": ["Baloo", "Bagheera", "Shere Khan", "Kaa"]
+      },
+      "en": {
+        "q": "Mowgli's bear friend?",
+        "answers": ["Baloo", "Bagheera", "Shere Khan", "Kaa"]
+      }
+    },
+    {
+      "id": "q743",
+      "difficulty": 2,
+      "category": "cinema",
+      "fr": {
+        "q": "Méchante de « Blanche-Neige » ?",
+        "answers": ["La Reine", "Maléfique", "Ursula", "Cruella"]
+      },
+      "en": {
+        "q": "Villain of \"Snow White\"?",
+        "answers": ["The Queen", "Maleficent", "Ursula", "Cruella"]
+      }
+    },
+    {
+      "id": "q744",
+      "difficulty": 2,
+      "category": "cinema",
+      "fr": {
+        "q": "Archéologue au fouet et au chapeau ?",
+        "answers": ["Indiana Jones", "Han Solo", "Rambo", "Zorro"]
+      },
+      "en": {
+        "q": "Archaeologist with a whip and hat?",
+        "answers": ["Indiana Jones", "Han Solo", "Rambo", "Zorro"]
+      }
+    },
+    {
+      "id": "q745",
+      "difficulty": 2,
+      "category": "cinema",
+      "fr": {
+        "q": "Druide du village d'Astérix ?",
+        "answers": ["Panoramix", "Abraracourcix", "Assurancetourix", "Idéfix"]
+      },
+      "en": {
+        "q": "Druid of Asterix's village?",
+        "answers": ["Getafix", "Vitalstatistix", "Cacofonix", "Dogmatix"]
+      }
+    },
+    {
+      "id": "q746",
+      "difficulty": 2,
+      "category": "cinema",
+      "fr": {
+        "q": "Pirate ennemi de Peter Pan ?",
+        "answers": ["Capitaine Crochet", "Barbe Noire", "Jack Sparrow", "Barbossa"]
+      },
+      "en": {
+        "q": "Pirate enemy of Peter Pan?",
+        "answers": ["Captain Hook", "Blackbeard", "Jack Sparrow", "Barbossa"]
+      }
+    },
+    {
+      "id": "q747",
+      "difficulty": 2,
+      "category": "music",
+      "fr": {
+        "q": "Ville d'origine des Beatles ?",
+        "answers": ["Liverpool", "Londres", "Manchester", "Dublin"]
+      },
+      "en": {
+        "q": "Hometown of the Beatles?",
+        "answers": ["Liverpool", "London", "Manchester", "Dublin"]
+      }
+    },
+    {
+      "id": "q748",
+      "difficulty": 2,
+      "category": "music",
+      "fr": {
+        "q": "Chanteur de « Imagine » (1971) ?",
+        "answers": ["John Lennon", "Elton John", "Bob Dylan", "David Bowie"]
+      },
+      "en": {
+        "q": "Singer of \"Imagine\" (1971)?",
+        "answers": ["John Lennon", "Elton John", "Bob Dylan", "David Bowie"]
+      }
+    },
+    {
+      "id": "q749",
+      "difficulty": 2,
+      "category": "music",
+      "fr": {
+        "q": "Instrument emblème de l'Écosse ?",
+        "answers": ["Cornemuse", "Accordéon", "Harpe", "Banjo"]
+      },
+      "en": {
+        "q": "Iconic instrument of Scotland?",
+        "answers": ["Bagpipes", "Accordion", "Harp", "Banjo"]
+      }
+    },
+    {
+      "id": "q750",
+      "difficulty": 2,
+      "category": "music",
+      "fr": {
+        "q": "Instrument à cordes en triangle ?",
+        "answers": ["Harpe", "Violon", "Banjo", "Ukulélé"]
+      },
+      "en": {
+        "q": "Triangle-shaped string instrument?",
+        "answers": ["Harp", "Violin", "Banjo", "Ukulele"]
+      }
+    },
+    {
+      "id": "q751",
+      "difficulty": 2,
+      "category": "tech",
+      "fr": {
+        "q": "Site de vidéos racheté par Google ?",
+        "answers": ["YouTube", "Netflix", "Twitch", "Dailymotion"]
+      },
+      "en": {
+        "q": "Video site bought by Google?",
+        "answers": ["YouTube", "Netflix", "Twitch", "Dailymotion"]
+      }
+    },
+    {
+      "id": "q752",
+      "difficulty": 2,
+      "category": "tech",
+      "fr": {
+        "q": "Cofondateur d'Apple avec Wozniak ?",
+        "answers": ["Steve Jobs", "Bill Gates", "Elon Musk", "Larry Page"]
+      },
+      "en": {
+        "q": "Apple co-founder with Wozniak?",
+        "answers": ["Steve Jobs", "Bill Gates", "Elon Musk", "Larry Page"]
+      }
+    },
+    {
+      "id": "q753",
+      "difficulty": 2,
+      "category": "lang",
+      "fr": {
+        "q": "Pluriel de « journal » ?",
+        "answers": ["Journaux", "Journals", "Journales", "Journeaux"]
+      },
+      "en": {
+        "q": "Plural of \"child\"?",
+        "answers": ["Children", "Childs", "Childrens", "Childer"]
+      }
+    },
+    {
+      "id": "q754",
+      "difficulty": 2,
+      "category": "lang",
+      "fr": {
+        "q": "Féminin de « acteur » ?",
+        "answers": ["Actrice", "Acteuse", "Acteure", "Actrisse"]
+      },
+      "en": {
+        "q": "Feminine of \"actor\"?",
+        "answers": ["Actress", "Actoress", "Actorine", "Actrix"]
+      }
+    },
+    {
+      "id": "q755",
+      "difficulty": 2,
+      "category": "life",
+      "fr": {
+        "q": "Combien de jours en juillet ?",
+        "answers": ["31", "30", "28", "29"]
+      },
+      "en": {
+        "q": "How many days in July?",
+        "answers": ["31", "30", "28", "29"]
+      }
+    },
+    {
+      "id": "q756",
+      "difficulty": 2,
+      "category": "cult",
+      "fr": {
+        "q": "Musée parisien dans une ancienne gare ?",
+        "answers": ["Musée d'Orsay", "Louvre", "Centre Pompidou", "Grand Palais"]
+      },
+      "en": {
+        "q": "Paris museum in a former station?",
+        "answers": ["Musée d'Orsay", "Louvre", "Pompidou Centre", "Grand Palais"]
+      }
+    },
+    {
+      "id": "q757",
+      "difficulty": 2,
+      "category": "cult",
+      "fr": {
+        "q": "Auteur des « Trois Mousquetaires » ?",
+        "answers": ["Alexandre Dumas", "Victor Hugo", "Jules Verne", "Émile Zola"]
+      },
+      "en": {
+        "q": "Author of \"The Three Musketeers\"?",
+        "answers": ["Alexandre Dumas", "Victor Hugo", "Jules Verne", "Émile Zola"]
+      }
+    },
+    {
+      "id": "q758",
+      "difficulty": 2,
+      "category": "cult",
+      "fr": {
+        "q": "Peintre de « La Nuit étoilée » ?",
+        "answers": ["Van Gogh", "Monet", "Picasso", "Dalí"]
+      },
+      "en": {
+        "q": "Painter of \"The Starry Night\"?",
+        "answers": ["Van Gogh", "Monet", "Picasso", "Dalí"]
+      }
+    },
+    {
+      "id": "q759",
+      "difficulty": 2,
+      "category": "math",
+      "fr": {
+        "q": "Combien de côtés a un décagone ?",
+        "answers": ["10", "12", "8", "9"]
+      },
+      "en": {
+        "q": "How many sides does a decagon have?",
+        "answers": ["10", "12", "8", "9"]
+      }
+    },
+    {
+      "id": "q760",
+      "difficulty": 2,
+      "category": "games",
+      "fr": {
+        "q": "Héros de la saga « Zelda » ?",
+        "answers": ["Link", "Zelda", "Ganon", "Navi"]
+      },
+      "en": {
+        "q": "Hero of the Zelda series?",
+        "answers": ["Link", "Zelda", "Ganon", "Navi"]
+      }
+    },
+    {
+      "id": "q761",
+      "difficulty": 2,
+      "category": "games",
+      "fr": {
+        "q": "Pokémon de départ de type Feu (1re gén.) ?",
+        "answers": ["Salamèche", "Carapuce", "Bulbizarre", "Pikachu"]
+      },
+      "en": {
+        "q": "Fire-type starter (1st gen)?",
+        "answers": ["Charmander", "Squirtle", "Bulbasaur", "Pikachu"]
+      }
+    },
+    {
+      "id": "q762",
+      "difficulty": 2,
+      "category": "games",
+      "fr": {
+        "q": "Case de départ du Monopoly ?",
+        "answers": ["Départ", "Prison", "Parc gratuit", "Gare"]
+      },
+      "en": {
+        "q": "Starting square in Monopoly?",
+        "answers": ["Go", "Jail", "Free Parking", "Station"]
+      }
+    },
+    {
+      "id": "q763",
+      "difficulty": 2,
+      "category": "games",
+      "fr": {
+        "q": "Aux échecs, la dame peut aller en diagonale.",
+        "answers": ["Vrai", "Faux"]
+      },
+      "en": {
+        "q": "In chess, the queen can move diagonally.",
+        "answers": ["True", "False"]
+      }
+    },
+    {
+      "id": "q764",
+      "difficulty": 2,
+      "category": "games",
+      "fr": {
+        "q": "Battle royale avec un bus volant ?",
+        "answers": ["Fortnite", "Minecraft", "Roblox", "Tetris"]
+      },
+      "en": {
+        "q": "Battle royale with a flying bus?",
+        "answers": ["Fortnite", "Minecraft", "Roblox", "Tetris"]
+      }
+    },
+    {
+      "id": "q765",
+      "difficulty": 3,
+      "category": "geo",
+      "fr": {
+        "q": "Plus grand pays d'Afrique ?",
+        "answers": ["Algérie", "RD Congo", "Soudan", "Égypte"]
+      },
+      "en": {
+        "q": "Largest country in Africa?",
+        "answers": ["Algeria", "DR Congo", "Sudan", "Egypt"]
+      }
+    },
+    {
+      "id": "q766",
+      "difficulty": 3,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale de la Roumanie ?",
+        "answers": ["Bucarest", "Budapest", "Sofia", "Belgrade"]
+      },
+      "en": {
+        "q": "Capital of Romania?",
+        "answers": ["Bucharest", "Budapest", "Sofia", "Belgrade"]
+      }
+    },
+    {
+      "id": "q767",
+      "difficulty": 3,
+      "category": "geo",
+      "fr": {
+        "q": "Capitale de l'Éthiopie ?",
+        "answers": ["Addis-Abeba", "Nairobi", "Kampala", "Khartoum"]
+      },
+      "en": {
+        "q": "Capital of Ethiopia?",
+        "answers": ["Addis Ababa", "Nairobi", "Kampala", "Khartoum"]
+      }
+    },
+    {
+      "id": "q768",
+      "difficulty": 3,
+      "category": "geo",
+      "fr": {
+        "q": "Fleuve qui traverse Rome ?",
+        "answers": ["Tibre", "Pô", "Arno", "Tage"]
+      },
+      "en": {
+        "q": "River that flows through Rome?",
+        "answers": ["Tiber", "Po", "Arno", "Tagus"]
+      }
+    },
+    {
+      "id": "q769",
+      "difficulty": 3,
+      "category": "sci",
+      "fr": {
+        "q": "Organe qui fabrique la bile ?",
+        "answers": ["Foie", "Pancréas", "Rate", "Estomac"]
+      },
+      "en": {
+        "q": "Organ that makes bile?",
+        "answers": ["Liver", "Pancreas", "Spleen", "Stomach"]
+      }
+    },
+    {
+      "id": "q770",
+      "difficulty": 3,
+      "category": "sci",
+      "fr": {
+        "q": "Planète du volcan Olympus Mons ?",
+        "answers": ["Mars", "Vénus", "Jupiter", "Mercure"]
+      },
+      "en": {
+        "q": "Planet of the Olympus Mons volcano?",
+        "answers": ["Mars", "Venus", "Jupiter", "Mercury"]
+      }
+    },
+    {
+      "id": "q771",
+      "difficulty": 3,
+      "category": "sci",
+      "fr": {
+        "q": "Symbole chimique du potassium ?",
+        "answers": ["K", "P", "Po", "Pt"]
+      },
+      "en": {
+        "q": "Chemical symbol for potassium?",
+        "answers": ["K", "P", "Po", "Pt"]
+      }
+    },
+    {
+      "id": "q772",
+      "difficulty": 3,
+      "category": "hist",
+      "fr": {
+        "q": "Roi franc baptisé à Reims ?",
+        "answers": ["Clovis", "Charlemagne", "Pépin le Bref", "Dagobert"]
+      },
+      "en": {
+        "q": "Frankish king baptised at Reims?",
+        "answers": ["Clovis", "Charlemagne", "Pepin the Short", "Dagobert"]
+      }
+    },
+    {
+      "id": "q773",
+      "difficulty": 3,
+      "category": "hist",
+      "fr": {
+        "q": "1er tour du monde (départ en 1519) ?",
+        "answers": ["Magellan", "Colomb", "Vasco de Gama", "Cook"]
+      },
+      "en": {
+        "q": "First trip round the world (1519)?",
+        "answers": ["Magellan", "Columbus", "Vasco da Gama", "Cook"]
+      }
+    },
+    {
+      "id": "q774",
+      "difficulty": 3,
+      "category": "hist",
+      "fr": {
+        "q": "Année de la bataille de Marignan ?",
+        "answers": ["1515", "1415", "1610", "1492"]
+      },
+      "en": {
+        "q": "Year of the Battle of Marignano?",
+        "answers": ["1515", "1415", "1610", "1492"]
+      }
+    },
+    {
+      "id": "q775",
+      "difficulty": 3,
+      "category": "hist",
+      "fr": {
+        "q": "Traité fondateur de l'UE (1992) ?",
+        "answers": ["Maastricht", "Rome", "Lisbonne", "Nice"]
+      },
+      "en": {
+        "q": "Treaty that founded the EU (1992)?",
+        "answers": ["Maastricht", "Rome", "Lisbon", "Nice"]
+      }
+    },
+    {
+      "id": "q776",
+      "difficulty": 3,
+      "category": "sport",
+      "fr": {
+        "q": "Durée d'un round de boxe pro ?",
+        "answers": ["3 min", "2 min", "5 min", "4 min"]
+      },
+      "en": {
+        "q": "Length of a pro boxing round?",
+        "answers": ["3 min", "2 min", "5 min", "4 min"]
+      }
+    },
+    {
+      "id": "q777",
+      "difficulty": 3,
+      "category": "sport",
+      "fr": {
+        "q": "Joueurs par équipe au baseball (terrain) ?",
+        "answers": ["9", "11", "7", "10"]
+      },
+      "en": {
+        "q": "Baseball players per team on field?",
+        "answers": ["9", "11", "7", "10"]
+      }
+    },
+    {
+      "id": "q778",
+      "difficulty": 3,
+      "category": "sport",
+      "fr": {
+        "q": "Ville des premiers JO d'hiver (1924) ?",
+        "answers": ["Chamonix", "Grenoble", "Albertville", "Oslo"]
+      },
+      "en": {
+        "q": "Host of the first Winter Games (1924)?",
+        "answers": ["Chamonix", "Grenoble", "Albertville", "Oslo"]
+      }
+    },
+    {
+      "id": "q779",
+      "difficulty": 3,
+      "category": "cult",
+      "fr": {
+        "q": "Peintre de « Guernica » ?",
+        "answers": ["Picasso", "Dalí", "Goya", "Miró"]
+      },
+      "en": {
+        "q": "Painter of \"Guernica\"?",
+        "answers": ["Picasso", "Dalí", "Goya", "Miró"]
+      }
+    },
+    {
+      "id": "q780",
+      "difficulty": 3,
+      "category": "cult",
+      "fr": {
+        "q": "Architecte de la pyramide du Louvre ?",
+        "answers": ["I. M. Pei", "Le Corbusier", "Jean Nouvel", "Gustave Eiffel"]
+      },
+      "en": {
+        "q": "Architect of the Louvre Pyramid?",
+        "answers": ["I. M. Pei", "Le Corbusier", "Jean Nouvel", "Gustave Eiffel"]
+      }
+    },
+    {
+      "id": "q781",
+      "difficulty": 3,
+      "category": "math",
+      "fr": {
+        "q": "Faces d'une pyramide à base carrée ?",
+        "answers": ["5", "4", "6", "8"]
+      },
+      "en": {
+        "q": "Faces of a square-based pyramid?",
+        "answers": ["5", "4", "6", "8"]
+      }
+    },
+    {
+      "id": "q782",
+      "difficulty": 3,
+      "category": "math",
+      "fr": {
+        "q": "Combien de zéros dans un milliard ?",
+        "answers": ["9", "6", "12", "10"]
+      },
+      "en": {
+        "q": "How many zeros in a billion?",
+        "answers": ["9", "6", "12", "10"]
+      }
+    },
+    {
+      "id": "q783",
+      "difficulty": 3,
+      "category": "cinema",
+      "fr": {
+        "q": "Ville où Nemo est retenu ?",
+        "answers": ["Sydney", "Melbourne", "Auckland", "Perth"]
+      },
+      "en": {
+        "q": "City where Nemo is held captive?",
+        "answers": ["Sydney", "Melbourne", "Auckland", "Perth"]
+      }
+    },
+    {
+      "id": "q784",
+      "difficulty": 3,
+      "category": "cinema",
+      "fr": {
+        "q": "Réalisateur du « Seigneur des anneaux » ?",
+        "answers": ["Peter Jackson", "Ridley Scott", "George Lucas", "James Cameron"]
+      },
+      "en": {
+        "q": "Director of \"The Lord of the Rings\"?",
+        "answers": ["Peter Jackson", "Ridley Scott", "George Lucas", "James Cameron"]
+      }
+    },
+    {
+      "id": "q785",
+      "difficulty": 3,
+      "category": "music",
+      "fr": {
+        "q": "Compositeur du « Lac des cygnes » ?",
+        "answers": ["Tchaïkovski", "Stravinsky", "Prokofiev", "Rachmaninov"]
+      },
+      "en": {
+        "q": "Composer of \"Swan Lake\"?",
+        "answers": ["Tchaikovsky", "Stravinsky", "Prokofiev", "Rachmaninoff"]
+      }
+    },
+    {
+      "id": "q786",
+      "difficulty": 3,
+      "category": "food",
+      "fr": {
+        "q": "Le mille-feuille est garni de…",
+        "answers": ["Crème pâtissière", "Chantilly", "Confiture", "Ganache"]
+      },
+      "en": {
+        "q": "A mille-feuille is filled with…",
+        "answers": ["Pastry cream", "Whipped cream", "Jam", "Ganache"]
+      }
+    },
+    {
+      "id": "q787",
+      "difficulty": 3,
+      "category": "animal",
+      "fr": {
+        "q": "Un groupe de lions est une…",
+        "answers": ["Troupe", "Meute", "Harde", "Volée"]
+      },
+      "en": {
+        "q": "A group of lions is a…",
+        "answers": ["Pride", "Pack", "Herd", "Flock"]
+      }
+    },
+    {
+      "id": "q788",
+      "difficulty": 3,
+      "category": "animal",
+      "fr": {
+        "q": "Durée de gestation d'une éléphante ?",
+        "answers": ["22 mois", "9 mois", "12 mois", "36 mois"]
+      },
+      "en": {
+        "q": "How long is an elephant pregnancy?",
+        "answers": ["22 months", "9 months", "12 months", "36 months"]
+      }
+    },
+    {
+      "id": "q789",
+      "difficulty": 3,
+      "category": "lang",
+      "fr": {
+        "q": "Langue la plus parlée (natifs) ?",
+        "answers": ["Mandarin", "Anglais", "Espagnol", "Hindi"]
+      },
+      "en": {
+        "q": "Most spoken native language?",
+        "answers": ["Mandarin", "English", "Spanish", "Hindi"]
+      }
+    },
+    {
+      "id": "q790",
+      "difficulty": 3,
+      "category": "lang",
+      "fr": {
+        "q": "Que veut dire « carpe diem » ?",
+        "answers": ["Cueille le jour", "Bon appétit", "Vive la carpe", "Paix à toi"]
+      },
+      "en": {
+        "q": "What does \"carpe diem\" mean?",
+        "answers": ["Seize the day", "Enjoy your meal", "Long live carp", "Peace be with you"]
+      }
+    },
+    {
+      "id": "q791",
+      "difficulty": 3,
+      "category": "tech",
+      "fr": {
+        "q": "Langage créé par Guido van Rossum ?",
+        "answers": ["Python", "Java", "Ruby", "C++"]
+      },
+      "en": {
+        "q": "Language created by Guido van Rossum?",
+        "answers": ["Python", "Java", "Ruby", "C++"]
+      }
+    },
+    {
+      "id": "q792",
+      "difficulty": 3,
+      "category": "games",
+      "fr": {
+        "q": "Sortie du 1er « Super Mario Bros. » ?",
+        "answers": ["1985", "1981", "1990", "1978"]
+      },
+      "en": {
+        "q": "Release of the first Super Mario Bros.?",
+        "answers": ["1985", "1981", "1990", "1978"]
+      }
+    },
+    {
+      "id": "q793",
+      "difficulty": 3,
+      "category": "games",
+      "fr": {
+        "q": "Évolution finale de Salamèche ?",
+        "answers": ["Dracaufeu", "Reptincel", "Florizarre", "Tortank"]
+      },
+      "en": {
+        "q": "Final evolution of Charmander?",
+        "answers": ["Charizard", "Charmeleon", "Venusaur", "Blastoise"]
+      }
+    },
+    {
+      "id": "q794",
+      "difficulty": 3,
+      "category": "games",
+      "fr": {
+        "q": "Combien de cases au Monopoly ?",
+        "answers": ["40", "36", "44", "48"]
+      },
+      "en": {
+        "q": "How many squares on a Monopoly board?",
+        "answers": ["40", "36", "44", "48"]
+      }
     }
   ]
 }

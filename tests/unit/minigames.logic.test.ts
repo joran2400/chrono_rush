@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import bank from '../../src/config/quiz/questions.json';
 import type { DodgeGame } from '../../src/minigames/reflex/dodge.game';
 import type { MathGame } from '../../src/minigames/quiz/math.game';
-import type { MemoryGame } from '../../src/minigames/memory/memory.game';
 import type { RunnerGame } from '../../src/minigames/arcade/runner.game';
 import { MiniGameRegistry } from '../../src/minigames/registry';
 import { HeadlessRun } from '../../src/minigames/sdk/harness';
@@ -10,14 +9,13 @@ import { HeadlessRun } from '../../src/minigames/sdk/harness';
 const get = (id: string) => MiniGameRegistry.get(id);
 
 describe('v1 catalogue', () => {
-  it('keeps the 12 original mini-games, covering at least 6 categories', () => {
+  it('keeps the original mini-games, covering at least 6 categories', () => {
     const ids = MiniGameRegistry.all.map((d) => d.id);
     expect(ids).toEqual(
       expect.arrayContaining([
         'cups',
         'dodge',
         'math',
-        'memory',
         'needle',
         'odd-one-out',
         'quiz',
@@ -83,16 +81,6 @@ describe('odd one out', () => {
       expect(hard.stage.find('odd')).toHaveLength(1);
       expect(easy.stage.find('item').length).toBeLessThan(hard.stage.find('item').length + 1);
     }
-  });
-});
-
-describe('memory', () => {
-  it('pair count follows the difficulty (4 to 10 pairs)', () => {
-    const pairs = (d: number) =>
-      (new HeadlessRun(get('memory'), d, 1).game as MemoryGame).cards.length / 2;
-    expect(pairs(0)).toBe(4);
-    expect(pairs(1)).toBe(10);
-    expect(pairs(0.5)).toBeGreaterThan(pairs(0));
   });
 });
 

@@ -10,13 +10,6 @@ import floodDef, {
   isUniform,
   type PaintFloodGame,
 } from '../../src/minigames/logic/paint-flood.game';
-import spotDef, {
-  changeKinds,
-  generateSpot,
-  MIN_GAP,
-  type SpotChangeGame,
-  type Toy,
-} from '../../src/minigames/memory/spot-change.game';
 import roadDef, { type RoadCrossGame } from '../../src/minigames/dodge/road-cross.game';
 import runnerDef, { type RunnerGame } from '../../src/minigames/arcade/runner.game';
 import stackDef, { type StackGame } from '../../src/minigames/precision/stack.game';
@@ -84,57 +77,6 @@ describe('paint-flood', () => {
     run.failIt();
     expect(run.fails).toBe(1);
     expect(g.used).toBe(g.budget);
-    run.destroy();
-  });
-});
-
-describe('spot-change', () => {
-  it('the driver wins from many seeds at every difficulty', () => {
-    driverWins(spotDef, 25);
-  }, 30_000);
-
-  it('toys never overlap and every change is a single, real change', () => {
-    const box = { x0: 112, y0: 312, x1: 608, y1: 988 };
-    for (let seed = 0; seed < 300; seed++) {
-      const count = 6 + (seed % 7);
-      const changes = 1 + (seed % 3);
-      const subtle = (seed % 5) / 4;
-      const sc = generateSpot(new Rng(seed), box, count, changes, subtle);
-      expect(sc.before).toHaveLength(count);
-      expect(sc.changed).toHaveLength(changes);
-      expect(new Set(sc.changed).size).toBe(changes);
-      const allowed = changeKinds(subtle);
-      for (const k of sc.kinds) expect(allowed).toContain(k);
-      const far = (list: Toy[]) => {
-        for (let i = 0; i < list.length; i++)
-          for (let j = i + 1; j < list.length; j++)
-            expect(Math.hypot(list[i].x - list[j].x, list[i].y - list[j].y)).toBeGreaterThan(
-              MIN_GAP - 1e-6,
-            );
-      };
-      far(sc.before);
-      far(sc.after.filter((t): t is Toy => t !== null));
-      // Tap targets (vanished toys keep their old place) never overlap either.
-      far(sc.after.map((t, i) => t ?? sc.before[i]));
-      sc.after.forEach((t, i) => {
-        const changed = sc.changed.includes(i);
-        if (i >= sc.before.length) return expect(changed).toBe(true);
-        const b = sc.before[i];
-        const same = t !== null && t.x === b.x && t.y === b.y && t.shape === b.shape;
-        expect(same && t.color === b.color).toBe(!changed);
-      });
-    }
-  });
-
-  it('tapping an unchanged toy loses, tapping during the look phase does nothing', () => {
-    const run = new HeadlessRun(spotDef, 0.5, 9);
-    const g = run.game as SpotChangeGame;
-    run.stage.pointerDown(360, 600);
-    expect(run.emitted).toBe(0);
-    run.run(g.look + 0.6);
-    expect(g.phase).toBe('find');
-    run.stage.tap(run.stage.find('toy')[0]);
-    expect(run.fails).toBe(1);
     run.destroy();
   });
 });

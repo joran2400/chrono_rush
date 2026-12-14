@@ -70,9 +70,19 @@ export class MenuScene extends Phaser.Scene {
     podium.fillEllipse(vw / 2, heroY + 68, 180, 22);
     const hero = new CharacterView(this, vw / 2, heroY, def, 76);
     const zone = this.add.zone(vw / 2, heroY, 220, 220).setInteractive();
+    // Tapping the hero opens the "Personnages" tab (after a little cheer).
+    // Same press-started-here guard as the nav buttons.
+    let heroPressed = false;
+    zone.on('pointerout', () => (heroPressed = false));
     zone.on('pointerdown', () => {
+      heroPressed = true;
       hero.cheer();
       services.audio.play('pop');
+    });
+    zone.on('pointerup', () => {
+      if (!heroPressed) return;
+      heroPressed = false;
+      this.time.delayedCall(140, () => this.sys.isActive() && this.scene.start('Heroes'));
     });
     root.add([halo, podium, hero, zone]);
     const tag = label(

@@ -359,15 +359,20 @@ describe('mythic and ultimate rarities', () => {
     }
   });
 
-  it('are rare drops: ultimate only from the best chest, with a tiny chance', () => {
+  it('are rare drops: ultimate only from the two best chests, with a small chance', () => {
     for (const c of CHESTS) {
       expect(c.odds.mythic).toBeLessThan(c.odds.legendary || 1);
       expect(c.odds.ultimate).toBeLessThan(c.odds.mythic || 1e-9);
-      if (c.id !== 'legend') expect(c.odds.ultimate).toBe(0);
+      if (c.id !== 'legend' && c.id !== 'cosmic') expect(c.odds.ultimate).toBe(0);
     }
     expect(legend.odds.ultimate).toBeGreaterThan(0);
     expect(legend.odds.ultimate).toBeLessThanOrEqual(0.01);
     expect(legend.odds.mythic).toBeLessThanOrEqual(0.05);
+    // the cosmic chest: the priciest, the best odds, still under 10 % ultimate
+    const cosmic = CHESTS.find((c) => c.id === 'cosmic')!;
+    expect(cosmic.price).toBe(Math.max(...CHESTS.map((c) => c.price)));
+    expect(cosmic.odds.ultimate).toBeGreaterThan(legend.odds.ultimate);
+    expect(cosmic.odds.ultimate).toBeLessThanOrEqual(0.1);
   });
 
   it('can be rolled from the legendary chest', () => {

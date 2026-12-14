@@ -22,6 +22,7 @@ import {
   powerLines,
   rarityCardTexture,
   statRows,
+  upgradePreview,
 } from '../ui/economy';
 import { makeScreen } from '../ui/screen';
 import { COLORS, css } from '../ui/theme';
@@ -576,8 +577,13 @@ export class HeroesScene extends Phaser.Scene {
 
       // powers
       powerG.clear();
-      const lines = owned ? powerLines(focused, level) : [];
       const cost = upgradeCost(focused, level);
+      // Upgradable: show what the next level changes ("+4 % → +5 %", in green).
+      const nextUp = owned && cost ? upgradePreview(focused, level) : null;
+      const lines = nextUp ? nextUp.map((l) => l.text) : owned ? powerLines(focused, level) : [];
+      powersHead.setText(nextUp ? t('heroes.powersNext', { n: level + 1 }) : t('heroes.powers'));
+      powersHead.setScale(1);
+      fit(powersHead, colW);
       const top0 = panelTop + 180;
       const avail = rowY - 44 - top0;
       const step = lines.length > 1 ? Math.min(36, avail / (lines.length - 1)) : 0;
@@ -588,7 +594,8 @@ export class HeroesScene extends Phaser.Scene {
         const y = top0 + i * step;
         tx.setText(line)
           .setY(y)
-          .setFontSize(step < 32 ? 21 : 23);
+          .setFontSize(step < 32 ? 21 : 23)
+          .setColor(css(nextUp?.[i]?.changed ? COLORS.green : COLORS.white));
         fit(tx, colW - 28);
         powerG.fillStyle(rc, 1);
         powerG.fillCircle(colX + 9, y, 8);

@@ -80,7 +80,7 @@ particules). En jeu, `StageRenderer` reproduit ce `Stage` avec Phaser ; en test
 et en simulation le même `Stage` tourne sans écran. C'est ce qui permet de
 tester chaque mini-jeu en vrai (taps simulés) sous Node.
 
-## Catalogue (53 mini-jeux)
+## Catalogue (49 mini-jeux)
 
 Tous les jeux sont durs dès le niveau 0 (la difficulté d'une partie démarre à
 0,38) et deviennent très durs au niveau max. La difficulté va jusqu'à **1,25** :
@@ -95,7 +95,6 @@ dino, bagarre, archer, golf, attrape, serpent, labyrinthe...).
 
 | id              | Nom               | Catégorie   | Mécanique                                          |
 | --------------- | ----------------- | ----------- | -------------------------------------------------- |
-| `memory`        | Memory            | mémoire     | paires de cartes (4 → 10 paires)                   |
 | `simon`         | Simon             | mémoire     | répéter une séquence (4 → 8)                       |
 | `odd-one-out`   | Trouve l'intrus   | observation | toucher l'élément différent (4×4 → 7×7)            |
 | `cups`          | Gobelets          | observation | suivre la balle (6 → 13 échanges)                  |
@@ -142,10 +141,8 @@ dino, bagarre, archer, golf, attrape, serpent, labyrinthe...).
 | `translate`     | Traduction        | quiz        | traduire FR ↔ EN (faux amis, expressions)          |
 | `penalty`       | Tirs au but       | arcade      | glisser pour tirer, le gardien plonge              |
 | `basket`        | Panier            | précision   | tirer avec une parabole, panier mobile             |
-| `circuit`       | Circuit logique   | logique     | portes ET/OU/XOR/NON, allumer l'ampoule            |
 | `hole-wall`     | Le mur            | esquive     | passer dans le trou du mur (couloir, saut, baisse) |
 | `paint-flood`   | Inondation        | logique     | tout peindre d'une couleur en N coups              |
-| `spot-change`   | Œil de lynx       | mémoire     | toucher ce qui a changé                            |
 | `road-cross`    | Traversée         | esquive     | traverser la route entre les voitures              |
 
 **Variété** : le sélecteur est un « sac mélangé » — un jeu ne revient pas avant
@@ -230,15 +227,15 @@ maîtrise mal quand il peut se le permettre. Options : `--runs 5000`, `--no-skip
 
 Le rapport complet (distribution, courbe de survie minute par minute, réussite
 par palier et par mini-jeu, vérification des cibles) est écrit dans
-`reports/balance-report.md`. Résultat actuel (2000 parties par bot, 53 mini-jeux) :
+`reports/balance-report.md`. Résultat actuel (2000 parties par bot, 49 mini-jeux) :
 
 | Bot           | Moyenne           | Cible       | > 16 min |
 | ------------- | ----------------- | ----------- | -------- |
-| Débutant      | 1:43              | 1:30–3:30   | 0 %      |
-| Moyen         | 3:34              | 3:00–5:30   | 0 %      |
-| Bon           | 8:07              | 6:00–9:00   | 0 %      |
-| Expert        | 11:36             | 10:00–13:00 | 0 %      |
-| Quasi parfait | 13:59 (max 16:08) | 12:00–15:00 | 0,2 %    |
+| Débutant      | 1:50              | 1:30–3:30   | 0 %      |
+| Moyen         | 4:07              | 3:00–5:30   | 0 %      |
+| Bon           | 8:52              | 6:00–9:00   | 0 %      |
+| Expert        | 11:58             | 10:00–13:00 | 0 %      |
+| Quasi parfait | 14:09 (max 16:24) | 12:00–15:00 | 0,7 %    |
 
 Interprétation du plafond : moins de 5 % des parties (tous bots) peuvent
 dépasser 16 min. La courbe de difficulté et la pénalité sont des choix de design

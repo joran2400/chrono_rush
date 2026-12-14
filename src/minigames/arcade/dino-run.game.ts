@@ -79,6 +79,8 @@ const LEVELS = [
 export const JUMP_V = 1250;
 export const GRAVITY = 3800;
 export const AIRTIME = (2 * JUMP_V) / GRAVITY;
+/** A press on the ground shorter than this (s) is a tap = jump, not a duck. */
+const TAP_MAX = 0.18;
 /** Gravity multiplier while ducking in the air (fast fall). */
 const FAST_FALL = 2.8;
 /** Runner: screen x, avatar radius, hitbox half width and heights. */
@@ -212,6 +214,8 @@ export class DinoRunGame extends MiniGame {
   private puffClock = 0;
   private downY = 0;
   private pointerMode: 'none' | 'jump' | 'duck' = 'none';
+  /** When the current ground press started (a short tap there jumps, a hold ducks). */
+  private downAt = 0;
 
   protected setup(): void {
     const s = this.stage;
@@ -313,6 +317,7 @@ export class DinoRunGame extends MiniGame {
 
     s.onPointerDown((_x, y) => {
       this.downY = y;
+      this.downAt = this.elapsed;
       if (y >= this.groundY) {
         this.pointerMode = 'duck';
         this.setDuck(true);
@@ -333,8 +338,11 @@ export class DinoRunGame extends MiniGame {
       }
     });
     s.onPointerUp(() => {
+      const quickTap = this.pointerMode === 'duck' && this.elapsed - this.downAt < TAP_MAX;
       this.pointerMode = 'none';
       this.setDuck(false);
+      // A quick tap on the ground still jumps: only a real hold ducks.
+      if (quickTap) this.jump();
     });
     this.layout();
   }
@@ -559,8 +567,8 @@ export default defineMiniGame({
   category: 'arcade',
   instruction: { fr: 'Saute et baisse-toi !', en: 'Jump and duck!' },
   help: {
-    fr: 'Touche le ciel pour sauter les cactus, maintiens le sol pour passer sous les oiseaux.',
-    en: 'Tap the sky to jump cacti, hold the ground to duck under birds.',
+    fr: 'Touche pour sauter les cactus, maintiens le sol pour passer sous les oiseaux.',
+    en: 'Tap to jump cacti, hold the ground to duck under birds.',
   },
   create: () => new DinoRunGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.3),

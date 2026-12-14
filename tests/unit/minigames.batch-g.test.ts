@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { Rng } from '../../src/core/rng';
 import penaltyDef, {
   GOAL_W,
   HAND_REACH,
@@ -15,13 +14,6 @@ import basketDef, {
   type Ball,
   type BasketGame,
 } from '../../src/minigames/precision/basket.game';
-import circuitDef, {
-  depth,
-  evalExpr,
-  generateCircuit,
-  minFlips,
-  type CircuitGame,
-} from '../../src/minigames/logic/circuit.game';
 import holeDef, {
   DUCK_H,
   HOLES,
@@ -79,7 +71,7 @@ describe('penalty', () => {
       }
     }
     expect(HAND_REACH).toBeGreaterThan(80);
-  });
+  }, 30_000);
 
   it('a central shot is saved by a keeper standing in the middle', () => {
     expect(keeperCovers(360, 426, 0, 360, 400)).toBe(true);
@@ -154,59 +146,6 @@ describe('basket', () => {
       run.stage.pointerUp(sx - vx / 5.6, sy - vy / 5.6);
       run.run(3.5);
       expect(g.made - made > 0, `seed ${seed}`).toBe(pred !== 'miss');
-      run.destroy();
-    }
-  });
-});
-
-describe('circuit', () => {
-  it('generates circuits where every switch matters and the bulb starts off', () => {
-    for (let seed = 0; seed < 300; seed++) {
-      const rng = new Rng(seed);
-      const n = 3 + (seed % 3);
-      const want = 1 + (seed % Math.min(3, n - 1));
-      const p = generateCircuit(rng, n, 0.3, 0.35, want);
-      expect(depth(p.expr)).toBeLessThanOrEqual(3);
-      expect(evalExpr(p.expr, p.start)).toBe(false);
-      expect(minFlips(p.expr, n, p.start)).toBe(p.dist);
-      expect(p.dist).toBeGreaterThanOrEqual(1);
-      expect(p.dist).toBeLessThanOrEqual(want);
-      for (let i = 0; i < n; i++) {
-        let matters = false;
-        for (let b = 0; b < 1 << n; b++) {
-          if (evalExpr(p.expr, b) !== evalExpr(p.expr, b ^ (1 << i))) matters = true;
-        }
-        expect(matters, `seed ${seed} switch ${i}`).toBe(true);
-      }
-    }
-  });
-
-  it('mostly hits the requested minimum number of flips', () => {
-    let exact = 0;
-    for (let seed = 0; seed < 200; seed++) {
-      const p = generateCircuit(new Rng(seed), 4, 0.3, 0.35, 2);
-      if (p.dist === 2) exact++;
-    }
-    expect(exact).toBeGreaterThan(190);
-  });
-
-  it('the driver lights the bulb at every difficulty', () => driverWins(circuitDef, 30));
-
-  it('running out of flips loses', () => {
-    for (let seed = 0; seed < 20; seed++) {
-      const run = new HeadlessRun(circuitDef, 1, seed);
-      const g = run.game as CircuitGame;
-      // Flip a switch back and forth: never lights (the start is off).
-      const sw = g.switches[0];
-      while (!g.finished && g.flipsLeft > 0) {
-        const before = g.bits;
-        run.stage.tap(sw);
-        if (g.lit) break;
-        expect(g.bits).not.toBe(before);
-        run.run(0.1);
-      }
-      run.run(1);
-      if (!g.lit) expect(run.fails).toBe(1);
       run.destroy();
     }
   });

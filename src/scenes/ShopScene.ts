@@ -54,14 +54,21 @@ export class ShopScene extends Phaser.Scene {
     status.setText(t('shop.daily', { n: cap - dailyRoom(p, localDay()), cap }));
 
     // --- chests --------------------------------------------------------------
-    let y = top + 190;
-    CHESTS.forEach((chest) => {
-      root.add(this.chestCard(chest, vw, y));
-      y += 250;
+    // Cards (212 high) shrink a little when the chests + coin packs do not fit.
+    const packMaxY = vh - safeBottom - 110;
+    const room = packMaxY - 190 - (top + 84);
+    const step = Math.min(250, room / CHESTS.length);
+    const s = Math.min(1, step / 228);
+    let last = top + 84 + 106 * s;
+    CHESTS.forEach((chest, i) => {
+      last = top + 84 + 106 * s + i * step;
+      const card = this.chestCard(chest, vw, last);
+      card.setScale(s).setX((vw / 2) * (1 - s));
+      root.add(card);
     });
 
     // --- coin packs ----------------------------------------------------------
-    const packY = Math.min(y + 40, vh - safeBottom - 110);
+    const packY = Math.min(last + 106 * s + 184, packMaxY);
     root.add(label(this, vw / 2, packY - 80, t('shop.buyCoins'), 30, COLORS.dim));
     const packs = CHARACTERS_CONFIG.coinPacks;
     const pw = (vw - 80) / packs.length;
