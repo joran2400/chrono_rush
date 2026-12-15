@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  adsLeft,
   CHARACTERS,
+  claimAdReward,
   CHARACTERS_CONFIG,
   CHESTS,
   coinsForRun,
@@ -507,5 +509,36 @@ describe('hero sorting', () => {
     await svc.load();
     await svc.setHeroSort('rarityAsc');
     expect((await new ProfileService(storage).load()).heroSort).toBe('rarityAsc');
+  });
+});
+
+describe('rewarded ads for coins', () => {
+  const eco = CHARACTERS_CONFIG.economy;
+
+  it('pay a few coins, a limited number of times per day', () => {
+    let p = newProfile();
+    const start = p.coins;
+    for (let i = 0; i < eco.adsPerDay; i++) {
+      expect(adsLeft(p, '2026-12-15')).toBe(eco.adsPerDay - i);
+      const r = claimAdReward(p, '2026-12-15')!;
+      expect(r.earned).toBe(eco.adReward);
+      p = r.profile;
+    }
+    expect(p.coins).toBe(start + eco.adsPerDay * eco.adReward);
+    expect(claimAdReward(p, '2026-12-15')).toBeNull();
+    // a new day resets the quota; the play cap is untouched
+    expect(adsLeft(p, '2026-12-16')).toBe(eco.adsPerDay);
+    expect(p.dailyEarned).toBe(0);
+  });
+
+  it('stay small next to a chest', () => {
+    expect(eco.adReward * eco.adsPerDay).toBeLessThan(CHESTS[0].price);
+  });
+
+  it('survive a save / load round trip', () => {
+    const p = claimAdReward(newProfile(), '2026-12-15')!.profile;
+    const back = sanitizeProfile(JSON.parse(JSON.stringify(p)));
+    expect(back.adsWatched).toBe(1);
+    expect(back.adDate).toBe('2026-12-15');
   });
 });

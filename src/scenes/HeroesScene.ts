@@ -497,8 +497,10 @@ export class HeroesScene extends Phaser.Scene {
       118,
       t('heroes.selected'),
       () => {
+        // Already the chosen hero: straight back home, ready to play.
         preview?.cheer();
         services.audio.play('pop');
+        this.time.delayedCall(250, () => this.sys.isActive() && this.scene.start('Menu'));
       },
       { fontSize: 52, fill: COLORS.yellow },
     );
@@ -756,6 +758,8 @@ export class HeroesScene extends Phaser.Scene {
         card.chosen.setAlpha(0);
         this.tweens.add({ targets: card.chosen, alpha: 1, duration: 150, repeat: 2 });
         this.tweens.add({ targets: card.c, scale: 1.12, duration: 120, yoyo: true });
+        // Back to the home screen, PLAY ready with the new hero.
+        this.time.delayedCall(650, () => this.sys.isActive() && this.scene.start('Menu'));
       });
     };
 

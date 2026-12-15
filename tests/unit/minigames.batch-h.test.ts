@@ -136,7 +136,7 @@ describe('runner: no more tall walls', () => {
 });
 
 describe('stack: two fewer floors', () => {
-  it('asks for 4 floors at the start and 12 at difficulty 1', () => {
+  it('asks for 4 floors at the start and 9 at difficulty 1', () => {
     const floors = (d: number) => {
       const run = new HeadlessRun(stackDef, d, 1);
       const n = (run.game as StackGame).floors;
@@ -144,7 +144,7 @@ describe('stack: two fewer floors', () => {
       return n;
     };
     expect(floors(0)).toBe(4);
-    expect(floors(1)).toBe(12);
-    expect(floors(1.25)).toBe(14);
+    expect(floors(1)).toBe(9);
+    expect(floors(1.25)).toBe(10);
   });
 });

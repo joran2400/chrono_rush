@@ -83,11 +83,6 @@ export function skipCost(cfg: BalanceConfig, tier: number, skipsUsed: number): n
  * `drain.startAt` seconds survived, then grows linearly. Together with the
  * gain floor this guarantees that no run can last forever.
  */
-/** Coins asked for a coin revival, `used` = coin revivals already used this run. */
-export function coinContinueCost(cfg: BalanceConfig, used: number): number {
-  return cfg.continue.coinCost + used * cfg.continue.coinCostPerUse;
-}
-
 export function drainMultiplier(cfg: BalanceConfig, survived: number): number {
   const over = survived - cfg.drain.startAt;
   if (over <= 0) return 1;

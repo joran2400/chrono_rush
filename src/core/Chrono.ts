@@ -36,9 +36,15 @@ export class Chrono {
     return false;
   }
 
-  add(seconds: number): number {
+  /**
+   * Adds time, capped at `maxTime` (`capped` false: no cap, e.g. a boss
+   * reward). Time already above the cap is never taken back. Returns the
+   * seconds really added.
+   */
+  add(seconds: number, capped = true): number {
     const before = this.remaining;
-    this.remaining = Math.min(this.maxTime, this.remaining + seconds);
+    const target = this.remaining + seconds;
+    this.remaining = capped ? Math.max(before, Math.min(this.maxTime, target)) : target;
     return this.remaining - before;
   }
 

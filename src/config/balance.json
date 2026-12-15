@@ -44,10 +44,7 @@
   "continue": {
     "adSeconds": 10,
     "purchaseSeconds": 45,
-    "maxPerRun": 3,
-    "coinSeconds": 20,
-    "coinCost": 150,
-    "coinCostPerUse": 150
+    "maxPerRun": 3
   },
   "selector": {
     "seenDecay": 0.7,

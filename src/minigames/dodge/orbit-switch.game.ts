@@ -16,40 +16,52 @@ import type { AvatarNode, CircleNode, PolyNode, Stage } from '../sdk/Stage';
  */
 const LEVELS = [
   {
-    duration: 6.5,
+    duration: 6,
     rings: 2,
-    spin: 1.7,
-    gapMin: 0.34,
-    gapMax: 0.55,
-    holdMin: 0.6,
-    holdMax: 1.1,
-    double: 0.2,
-    lead: 1.15,
-    ramp: 0.3,
+    spin: 1.35,
+    gapMin: 0.5,
+    gapMax: 0.75,
+    holdMin: 0.8,
+    holdMax: 1.3,
+    double: 0.05,
+    lead: 1.35,
+    ramp: 0.2,
   },
   {
-    duration: 7,
-    rings: 2.6,
-    spin: 1.85,
-    gapMin: 0.3,
-    gapMax: 0.5,
-    holdMin: 0.55,
-    holdMax: 1.0,
-    double: 0.35,
-    lead: 1.05,
-    ramp: 0.32,
+    duration: 6.5,
+    rings: 2.4,
+    spin: 1.5,
+    gapMin: 0.42,
+    gapMax: 0.65,
+    holdMin: 0.7,
+    holdMax: 1.2,
+    double: 0.2,
+    lead: 1.22,
+    ramp: 0.25,
   },
   {
     duration: 7,
     rings: 3,
-    spin: 2.0,
+    spin: 1.75,
+    gapMin: 0.34,
+    gapMax: 0.55,
+    holdMin: 0.6,
+    holdMax: 1.0,
+    double: 0.35,
+    lead: 1.08,
+    ramp: 0.3,
+  },
+  {
+    duration: 7,
+    rings: 3,
+    spin: 1.95,
     gapMin: 0.27,
     gapMax: 0.45,
     holdMin: 0.5,
-    holdMax: 0.9,
-    double: 0.45,
+    holdMax: 0.88,
+    double: 0.48,
     lead: 0.98,
-    ramp: 0.34,
+    ramp: 0.33,
   },
   {
     duration: 7.5,
@@ -58,22 +70,10 @@ const LEVELS = [
     gapMin: 0.24,
     gapMax: 0.4,
     holdMin: 0.45,
-    holdMax: 0.82,
-    double: 0.55,
+    holdMax: 0.8,
+    double: 0.58,
     lead: 0.9,
-    ramp: 0.36,
-  },
-  {
-    duration: 8,
-    rings: 3,
-    spin: 2.3,
-    gapMin: 0.21,
-    gapMax: 0.36,
-    holdMin: 0.4,
-    holdMax: 0.75,
-    double: 0.65,
-    lead: 0.84,
-    ramp: 0.38,
+    ramp: 0.35,
   },
 ];
 
@@ -221,7 +221,8 @@ export class OrbitSwitchGame extends MiniGame {
   }
 
   private planMines(): void {
-    let t = 1.0;
+    // First mine a little later at low levels: time to read the rings.
+    let t = 1.0 + 0.4 * (1 - Math.min(1, this.difficulty));
     while (t < this.timeLimit) {
       const spin = this.spinAt(t);
       const max = this.ringCount > 1 && this.rng.chance(this.p.double) ? 2 : 1;

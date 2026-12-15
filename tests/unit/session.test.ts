@@ -148,9 +148,8 @@ describe('bosses', () => {
     expect(s.round.difficulty).toBeGreaterThan(difficultyFor(cfg, tier - 1) + 0.2);
     const before = s.chrono.remaining;
     const r = s.reportSuccess(false)!;
-    expect(s.chrono.remaining).toBeCloseTo(
-      Math.min(cfg.maxTime, before + gainFor(cfg, tier, false)),
-    );
+    // A boss pays in full, even above the chrono cap.
+    expect(s.chrono.remaining).toBeCloseTo(before + gainFor(cfg, tier, false));
     expect(r.tier).toBe(tier + 1);
     expect(r.isBoss).toBe(false);
   });
@@ -176,18 +175,6 @@ describe('long games and coin revivals', () => {
     const before = s.chrono.remaining;
     s.reportSuccess(false);
     expect(s.chrono.remaining).toBeCloseTo(before + gainFor(cfg, 0, false) + cfg.gain.longBonus);
-  });
-
-  it('a coin revival adds coinSeconds and gets more expensive', () => {
-    const { s } = newSession();
-    s.tick(cfg.startTime + 1);
-    expect(s.phase).toBe('timeUp');
-    const first = s.coinContinueCost;
-    expect(first).toBe(cfg.continue.coinCost);
-    s.continueWith('coins');
-    expect(s.chrono.remaining).toBeCloseTo(cfg.continue.coinSeconds);
-    expect(s.coinContinueCost).toBe(first + cfg.continue.coinCostPerUse);
-    expect(s.stats.pure).toBe(false);
   });
 });
 

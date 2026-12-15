@@ -6,7 +6,7 @@
  * v1 ships the mock; AdMob / RevenueCat implementations are ready to plug in
  * (see AdMobRevenueCatMonetization.ts and README § Monétisation).
  */
-export type AdPlacement = 'continue' | 'freeSkip';
+export type AdPlacement = 'continue' | 'freeSkip' | 'coins';
 export type AdResult = 'rewarded' | 'dismissed' | 'failed';
 export type PurchaseResult = 'purchased' | 'cancelled' | 'failed';
 

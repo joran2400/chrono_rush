@@ -7,7 +7,7 @@ import {
   type RunStats,
   type SessionEvent,
 } from '../core/GameSession';
-import { formatTime, getLang, t } from '../core/i18n';
+import { formatTime, getLang, t, tVariant } from '../core/i18n';
 import { randomSeed } from '../core/rng';
 import { MiniGameRegistry } from '../minigames/registry';
 import { services } from '../services';
@@ -18,11 +18,19 @@ import { MiniGameHost } from '../ui/MiniGameHost';
 import { fx } from '../services/fx';
 import { CATEGORY_COLORS, COLORS, css, levelColor, textResolution } from '../ui/theme';
 import { mix } from '../minigames/sdk/palette';
-import { backdrop, Button, confetti, drawSkipIcon, glow, label, PillButton } from '../ui/widgets';
+import {
+  ambientShapes,
+  backdrop,
+  Button,
+  confetti,
+  drawSkipIcon,
+  glow,
+  label,
+  PillButton,
+} from '../ui/widgets';
 import { characterById, levelOf, perksFor, type CharacterDef } from '../core/characters';
 import { CharacterView } from '../ui/CharacterView';
 import type { GameResult } from '../core/stats';
-import { coinIcon } from '../ui/economy';
 
 type Phase = 'intro' | 'play' | 'transition' | 'timeUp' | 'over';
 
@@ -838,7 +846,7 @@ export class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: g, alpha: 1, duration: 160 });
   }
 
-  /** "Ça se corse ! NIVEAU 4" band, colored by the new level. */
+  /** "Ça chauffe ! NIVEAU 4" band (the catchphrase varies), colored by the new level. */
   private buildLevelUp(layer: Phaser.GameObjects.Container, level: number): void {
     const { vw } = this.layout;
     const levels = this.session.cfg.difficulty.levels;
@@ -857,7 +865,14 @@ export class GameScene extends Phaser.Scene {
     band.setScale(1, 0);
     this.tweens.add({ targets: band, scaleY: 1, duration: 220, ease: 'Back.easeOut' });
 
-    const title = label(this, vw / 2, -86, t('game.levelUp'), 46, COLORS.white);
+    const title = label(
+      this,
+      vw / 2,
+      -86,
+      tVariant('game.levelUp', Math.random()),
+      46,
+      COLORS.white,
+    );
     title.setShadow(0, 3, 'rgba(0,0,0,0.5)', 4, false, true);
     const big = label(this, vw / 2, 6, t('game.levelUpSub', { n: level }), 104, color);
     big.setStroke(css(INK), 12).setShadow(0, 6, 'rgba(0,0,0,0.5)', 6, true, true);
@@ -991,7 +1006,7 @@ export class GameScene extends Phaser.Scene {
       this,
       vw / 2,
       124,
-      t('game.bossAbove', { n: this.session.cfg.boss.levelBonus }),
+      tVariant('game.bossLine', Math.random()),
       30,
       COLORS.yellow,
     );
@@ -1053,7 +1068,14 @@ export class GameScene extends Phaser.Scene {
     band.setScale(1, 0);
     this.tweens.add({ targets: band, scaleY: 1, duration: 220, ease: 'Back.easeOut' });
 
-    const title = label(this, vw / 2, -44, t('game.bossCleared'), 78, COLORS.yellow);
+    const title = label(
+      this,
+      vw / 2,
+      -44,
+      tVariant('game.bossCleared', Math.random()),
+      78,
+      COLORS.yellow,
+    );
     title.setStroke(css(INK), 10).setShadow(0, 5, 'rgba(0,0,0,0.5)', 6, true, true);
     title.setScale(Math.min(1, (vw - 60) / Math.max(1, title.width)));
     const ts = title.scale;
@@ -1229,26 +1251,145 @@ export class GameScene extends Phaser.Scene {
     services.audio.stopMusic();
     const { vw, vh } = this.layout;
     const c = this.makeOverlay();
-    c.add(label(this, vw / 2, vh * 0.32, t('game.paused'), 90, COLORS.cyan));
+    ambientShapes(this, c, vw, vh);
+
+    // Card: hero peeking over the top, title, a short line, the run so far.
+    const pw = Math.min(600, vw - 60);
+    const ph = 760;
+    const cy = vh * 0.5;
+    const top = cy - ph / 2;
+    const card = this.add.graphics();
+    card.fillStyle(0x000000, 0.35);
+    card.fillRoundedRect(vw / 2 - pw / 2, top + 12, pw, ph, 44);
+    card.fillStyle(COLORS.panel, 1);
+    card.fillRoundedRect(vw / 2 - pw / 2, top, pw, ph, 44);
+    card.fillStyle(0xffffff, 0.04);
+    card.fillRoundedRect(vw / 2 - pw / 2 + 10, top + 10, pw - 20, 150, 36);
+    card.lineStyle(3, this.bannerColor, 0.6);
+    card.strokeRoundedRect(vw / 2 - pw / 2, top, pw, ph, 44);
+    c.add(glow(this, vw / 2, top + 20, 200, this.bannerColor, 0.3));
+    c.add(card);
+    const hero = new CharacterView(this, vw / 2, top - 10, this.heroDef, 62);
+    hero.setMood('idle');
+    c.add(hero);
+    this.tweens.add({
+      targets: hero,
+      y: top - 22,
+      duration: 1100,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+
+    const title = label(this, vw / 2, top + 116, t('game.paused'), 84, COLORS.white);
+    title.setShadow(0, 5, 'rgba(0,0,0,0.4)', 0, false, true);
+    c.add(title);
     c.add(
-      new Button(this, vw / 2, vh * 0.5, 460, 110, t('game.resume'), () => this.resumeFromPause()),
+      label(
+        this,
+        vw / 2,
+        top + 176,
+        tVariant('game.pauseLine', Math.random()),
+        28,
+        COLORS.dim,
+        false,
+      ),
     );
+
+    // Run so far: stage + time left, in two chips.
+    const chipY = top + 262;
+    const chip = (x: number, value: string, caption: string, color: number) => {
+      const w = pw / 2 - 50;
+      const g = this.add.graphics();
+      g.fillStyle(0x000000, 0.3);
+      g.fillRoundedRect(x - w / 2, chipY - 52, w, 104, 26);
+      c.add(g);
+      c.add(label(this, x, chipY - 12, value, 44, color));
+      c.add(label(this, x, chipY + 30, caption, 20, COLORS.dim, false));
+    };
+    chip(
+      vw / 2 - pw / 4 + 8,
+      String(this.session.tier + 1),
+      t('game.stage', { n: '' }).trim(),
+      COLORS.yellow,
+    );
+    chip(
+      vw / 2 + pw / 4 - 8,
+      `${Math.ceil(this.session.chrono.remaining)} s`,
+      t('game.pauseTime'),
+      COLORS.cyan,
+    );
+
+    const resume = new Button(
+      this,
+      vw / 2,
+      top + 420,
+      pw - 80,
+      124,
+      t('game.resume'),
+      () => this.resumeFromPause(),
+      { stroke: COLORS.green, fontSize: 50 },
+    );
+    c.add(resume);
+    this.tweens.add({
+      targets: resume,
+      scale: 1.03,
+      duration: 700,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+
+    // Sound / music toggles side by side.
+    const toggleY = top + 560;
+    const tw = (pw - 100) / 2;
+    const toggle = (x: number, key: 'sound' | 'music', caption: string) => {
+      const on = () => services.settings.get()[key];
+      const b = new Button(
+        this,
+        x,
+        toggleY,
+        tw,
+        86,
+        '',
+        () => {
+          void services.settings.update({ [key]: !on() }).then(() => {
+            paint();
+            services.audio.play('tap');
+          });
+        },
+        { fontSize: 28 },
+      );
+      const paint = () => {
+        b.setLabel(`${caption}  ${on() ? 'ON' : 'OFF'}`);
+        b.setAlpha(on() ? 1 : 0.6);
+      };
+      paint();
+      c.add(b);
+    };
+    toggle(vw / 2 - tw / 2 - 10, 'sound', t('game.pauseSound'));
+    toggle(vw / 2 + tw / 2 + 10, 'music', t('game.pauseMusic'));
+
     c.add(
       new Button(
         this,
         vw / 2,
-        vh * 0.5 + 140,
-        460,
-        100,
+        top + 672,
+        pw - 160,
+        82,
         t('game.quit'),
         () => {
           this.closeOverlay();
           this.session.resume();
           this.session.end();
         },
-        { stroke: COLORS.red, fontSize: 34 },
+        { stroke: COLORS.red, fontSize: 30 },
       ),
     );
+    c.add(label(this, vw / 2, top + ph + 34, t('game.quitHint'), 22, COLORS.dim, false));
+
+    c.setAlpha(0);
+    this.tweens.add({ targets: c, alpha: 1, duration: 160 });
   }
 
   private resumeFromPause(): void {
@@ -1284,18 +1425,16 @@ export class GameScene extends Phaser.Scene {
     const attempt = async (kind: ContinueKind) => {
       if (busy) return;
       busy = true;
-      status.setText(kind === 'coins' ? '' : t('timeup.loading'));
+      status.setText(t('timeup.loading'));
       const m = services.monetization;
       const ok =
-        kind === 'coins'
-          ? await services.profile.spendCoins(this.session.coinContinueCost)
-          : kind === 'ad'
-            ? (await m.showRewardedAd('continue')) === 'rewarded'
-            : (await m.purchase(PRODUCTS.continue)) === 'purchased';
+        kind === 'ad'
+          ? (await m.showRewardedAd('continue')) === 'rewarded'
+          : (await m.purchase(PRODUCTS.continue)) === 'purchased';
       busy = false;
       if (!this.sys.isActive() || this.session.phase !== 'timeUp') return;
       if (!ok) {
-        status.setText(t(kind === 'coins' ? 'timeup.coinsLack' : 'timeup.unavailable'));
+        status.setText(t('timeup.unavailable'));
         return;
       }
       services.analytics.track('continue', {
@@ -1331,28 +1470,19 @@ export class GameScene extends Phaser.Scene {
           { stroke: COLORS.green, fontSize: 32 },
         ),
       );
-      // Coin revival, right under the ad.
-      c.add(
-        this.coinReviveButton(
-          vw / 2,
-          adY + 114,
-          Math.min(540, vw - 100),
-          () => void attempt('coins'),
-        ),
-      );
       c.add(
         label(
           this,
           vw / 2,
-          adY + 216,
+          adY + 90,
           t('timeup.left', { n: this.session.continuesLeft }),
           24,
           COLORS.dim,
           false,
         ),
       );
-      status.setY(adY + 252);
-      endY = adY + 336;
+      status.setY(adY + 130);
+      endY = adY + 220;
     }
     c.add(status);
     c.add(
@@ -1378,62 +1508,6 @@ export class GameScene extends Phaser.Scene {
       hero.setMood('sad');
       c.add(hero);
     }
-  }
-
-  /**
-   * "Ressusciter +20 s" paid with coins: cost chip on the right, the balance
-   * underneath; disabled (with a hint) when the player cannot pay.
-   */
-  private coinReviveButton(
-    x: number,
-    y: number,
-    w: number,
-    pay: () => void,
-  ): Phaser.GameObjects.Container {
-    const cfg = this.session.cfg;
-    const cost = this.session.coinContinueCost;
-    const coins = services.profile.current.coins;
-    const afford = coins >= cost;
-    const h = 96;
-    const c = this.add.container(x, y);
-    const btn = new Button(
-      this,
-      0,
-      0,
-      w,
-      h,
-      t('timeup.coins', { s: cfg.continue.coinSeconds }),
-      pay,
-      { stroke: COLORS.orange, fontSize: 32 },
-    );
-    btn.setEnabled(afford);
-    // Dark ink on the grey disabled face would vanish: keep the caption readable.
-    if (!afford) btn.label.setColor(css(COLORS.white));
-    // Cost chip (coin + price) on the right of the button.
-    const price = label(this, 0, 0, String(cost), 30, COLORS.yellow);
-    const cw = price.width + 64;
-    const chip = this.add.container(w / 2 - cw / 2 - 14, -4);
-    const cg = this.add.graphics();
-    cg.fillStyle(0x000000, 0.35);
-    cg.fillRoundedRect(-cw / 2, -26, cw, 52, 26);
-    chip.add([cg, coinIcon(this, -cw / 2 + 28, 0, 16), price.setX(-cw / 2 + 50).setOrigin(0, 0.5)]);
-    chip.setAlpha(afford ? 1 : 0.55);
-    btn.add(chip);
-    // Keep the caption clear of the chip.
-    const room = w - cw - 40;
-    btn.label.setX(-cw / 2 - 4);
-    btn.label.setScale(Math.min(1, room / Math.max(1, btn.label.width)));
-    const info = label(
-      this,
-      0,
-      h / 2 + 16,
-      afford ? t('timeup.coinsHave', { n: coins }) : t('timeup.coinsMissing', { n: cost - coins }),
-      22,
-      afford ? COLORS.dim : mix(COLORS.red, COLORS.white, 0.3),
-      false,
-    );
-    c.add([btn, info]);
-    return c;
   }
 
   /** Highlighted "+45 s for 0,99 €" card of the time-up screen. */

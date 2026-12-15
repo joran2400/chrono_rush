@@ -11,8 +11,8 @@ import type { Lang } from '../sdk/types';
  * dealer play: the dealer reveals the hidden card and draws until 17 or more.
  * Over 21 = bust. A single hand is ~45% for a good player, so the player gets
  * several hands (3 at low levels, 2 at high levels); a tie (push) is replayed
- * for free. Totals are always shown live and a compact rules panel stays on
- * screen.
+ * for free. Flat, minimal table: plain cards, live totals, two buttons and a
+ * one-line reminder of the rules.
  */
 const LEVELS = [
   { hands: 3, per: 7, speed: 1 },
@@ -178,7 +178,8 @@ const CARD_H = 180;
 const RED = 0xe23b4e;
 const BLACK = 0x1b1d2e;
 const RANKS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-const FELT = 0x146b45;
+const FELT = 0x15573d;
+const CARD_BACK = 0x2f4fb8;
 
 interface Part {
   node: StageNode;
@@ -261,9 +262,8 @@ class CardView {
     this.y = y;
     this.body = stage.rect(x, y, CARD_W, CARD_H, {
       fill: NEON.white,
-      radius: 14,
-      shadow: 5,
-      stroke: 0xd7daea,
+      radius: 12,
+      stroke: 0xc9cdd8,
       strokeWidth: 2,
     });
     this.body.setDepth(depth);
@@ -272,63 +272,25 @@ class CardView {
       node.setDepth(d);
       list.push({ node, lx, ly, lr });
     };
-    // Back: blue panel with a lattice of small diamonds.
-    add(this.back, stage.rect(0, 0, CARD_W - 16, CARD_H - 16, { fill: 0x2f4fb8, radius: 9 }), 0, 0);
+    // Back: plain blue panel inside the white border.
     add(
       this.back,
-      stage.rect(0, 0, CARD_W - 30, CARD_H - 30, {
-        fillAlpha: 0,
-        stroke: NEON.white,
-        strokeWidth: 3,
-        strokeAlpha: 0.5,
-        radius: 6,
-      }),
+      stage.rect(0, 0, CARD_W - 16, CARD_H - 16, { fill: CARD_BACK, radius: 8 }),
       0,
       0,
     );
-    for (let i = -1; i <= 1; i++)
-      for (let j = -2; j <= 2; j++)
-        if ((i + j) % 2 === 0)
-          add(this.back, stage.regular(0, 0, 4, 11, { fill: 0x6f8cff }), i * 28, j * 28);
-    add(this.back, stage.circle(0, 0, 18, { fill: NEON.yellow }), 0, 0);
-    // Face: rank + small suit in two corners, big suit in the middle.
+    // Face: big rank + small suit in the top-left corner, one big suit in the middle.
     const color = card.suit === 1 || card.suit === 2 ? RED : BLACK;
     const label = RANKS[card.rank];
-    const cornerX = -CARD_W / 2 + 22;
-    const cornerY = -CARD_H / 2 + 24;
-    add(
-      this.face,
-      stage.text(0, 0, label, { size: 30, color }),
-      cornerX + (label.length > 1 ? 4 : 0),
-      cornerY,
-    );
-    for (const p of suitParts(stage, card.suit, cornerX, cornerY + 32, 11))
+    const cornerX = -CARD_W / 2 + 24 + (label.length > 1 ? 6 : 0);
+    const cornerY = -CARD_H / 2 + 28;
+    add(this.face, stage.text(0, 0, label, { size: 38, color }), cornerX, cornerY);
+    for (const p of suitParts(stage, card.suit, -CARD_W / 2 + 24, cornerY + 36, 11))
       add(this.face, p.node, p.lx, p.ly);
-    add(
-      this.face,
-      stage.text(0, 0, label, { size: 30, color }),
-      -cornerX - (label.length > 1 ? 4 : 0),
-      -cornerY,
-      Math.PI,
-    );
     if (card.rank > 10) {
-      // Face card: tinted frame with the big letter.
-      add(
-        this.face,
-        stage.rect(0, 0, CARD_W - 56, CARD_H - 70, {
-          fill: mix(color, NEON.white, 0.85),
-          stroke: color,
-          strokeWidth: 3,
-          strokeAlpha: 0.6,
-          radius: 8,
-        }),
-        0,
-        6,
-      );
-      add(this.face, stage.text(0, 0, label, { size: 58, color }), 0, -10);
-      for (const p of suitParts(stage, card.suit, 0, 42, 13)) add(this.face, p.node, p.lx, p.ly);
+      add(this.face, stage.text(0, 0, label, { size: 64, color }), 10, 24);
     } else {
-      for (const p of suitParts(stage, card.suit, 4, 12, card.rank === 1 ? 40 : 30))
+      for (const p of suitParts(stage, card.suit, 10, 26, card.rank === 1 ? 38 : 30))
         add(this.face, p.node, p.lx, p.ly);
     }
     for (const p of this.face) p.node.depth = d + 0.01;
@@ -426,9 +388,7 @@ const TEXT: Record<
   Lang,
   {
     hit: string;
-    hitSub: string;
     stand: string;
-    standSub: string;
     dealer: string;
     you: string;
     hand: string;
@@ -445,14 +405,11 @@ const TEXT: Record<
 > = {
   fr: {
     hit: 'CARTE',
-    hitSub: 'tirer une carte',
     stand: 'RESTER',
-    standSub: 'garder ma main',
     dealer: 'CROUPIER',
     you: 'TOI',
     hand: 'Main',
-    rules:
-      'Approche 21 sans dépasser · Bats le croupier\nFigures = 10 · As = 1 ou 11\nLe croupier tire jusqu’à 17 · Égalité = on rejoue',
+    rules: 'Bats le croupier sans dépasser 21\nFigures = 10 · As = 1 ou 11',
     bust: 'Dépassé !',
     win: 'GAGNÉ !',
     bj: 'BLACKJACK !',
@@ -464,14 +421,11 @@ const TEXT: Record<
   },
   en: {
     hit: 'HIT',
-    hitSub: 'draw a card',
     stand: 'STAND',
-    standSub: 'keep my hand',
     dealer: 'DEALER',
     you: 'YOU',
     hand: 'Hand',
-    rules:
-      'Get close to 21, never over · Beat the dealer\nFace cards = 10 · Ace = 1 or 11\nDealer draws to 17 · Tie = replay',
+    rules: 'Beat the dealer without going over 21\nFace cards = 10 · Ace = 1 or 11',
     bust: 'Bust!',
     win: 'YOU WIN!',
     bj: 'BLACKJACK!',
@@ -494,7 +448,6 @@ export type TableState = 'dealing' | 'player' | 'dealer' | 'between' | 'done';
 interface Button {
   bg: RectNode;
   label: TextNode;
-  sub: TextNode;
 }
 
 export class BlackjackGame extends MiniGame {
@@ -518,12 +471,8 @@ export class BlackjackGame extends MiniGame {
   private shoeX = 640;
   private shoeY = 90;
   private banner!: TextNode;
-  private bannerBg!: RectNode;
   private pTotal!: TextNode;
-  private pTotalBg!: RectNode;
   private dTotal!: TextNode;
-  private dTotalBg!: RectNode;
-  private chips: StageNode[] = [];
   private handText!: TextNode;
   private avatar!: AvatarNode;
   private depthSeq = 20;
@@ -548,175 +497,78 @@ export class BlackjackGame extends MiniGame {
     const st = this.stage;
     const H = st.height;
     const tx = TEXT[this.lang];
-    this.dealerY = Math.round(H * 0.215);
-    this.playerY = Math.round(H * 0.5);
-    this.shoeX = st.width - 70;
-    this.shoeY = 70;
+    this.dealerY = Math.round(H * 0.25);
+    this.playerY = Math.round(H * 0.52);
+    // Cards fly in from off-screen (top right).
+    this.shoeX = st.width + CARD_W;
+    this.shoeY = -CARD_H;
 
-    // Felt table.
-    const felt = st.rect(st.cx, (H - 0) / 2, st.width - 16, H - 16, {
-      fill: FELT,
-      radius: 40,
-      stroke: 0x0d4a2f,
-      strokeWidth: 8,
-    });
-    felt.setDepth(0);
-    const line = st.rect(
-      st.cx,
-      (this.dealerY + this.playerY) / 2,
-      st.width - 70,
-      this.playerY - this.dealerY + 250,
-      {
-        fillAlpha: 0,
-        stroke: NEON.yellow,
-        strokeWidth: 3,
-        strokeAlpha: 0.22,
-        radius: 120,
-      },
-    );
-    line.setDepth(1);
-    // Shoe (stack of backs).
-    for (let i = 0; i < 4; i++) {
-      const b = st.rect(this.shoeX - i * 3, this.shoeY + i * 3, 70, 96, {
-        fill: 0x2f4fb8,
-        radius: 8,
-        stroke: NEON.white,
-        strokeWidth: 3,
-        strokeAlpha: 0.7,
-      });
-      b.setDepth(2 + i * 0.01);
-    }
+    // Plain felt.
+    st.rect(st.cx, H / 2, st.width, H, { fill: FELT }).setDepth(0);
+    const dim = mix(NEON.white, FELT, 0.4);
 
-    // Hands left.
-    this.handText = st.text(105, 50, '', { size: 28, color: NEON.white });
+    this.handText = st.text(st.cx, 64, '', { size: 26, color: dim });
     this.handText.setDepth(5);
-    for (let i = 0; i < this.hands; i++) {
-      const c = st.circle(200 + i * 46, 50, 17, {
-        fill: NEON.yellow,
-        stroke: NEON.white,
-        strokeWidth: 4,
-        strokeAlpha: 0.8,
-      });
-      c.setDepth(5);
-      this.chips.push(c);
-    }
 
-    // Labels and live totals.
-    const label = (x: number, y: number, s: string) =>
-      st.text(x, y, s, { size: 26, color: mix(NEON.white, FELT, 0.35) }).setDepth(5);
-    label(st.cx - 170, this.dealerY - CARD_H / 2 - 30, tx.dealer);
-    this.dTotalBg = st.rect(st.cx + 170, this.dealerY - CARD_H / 2 - 30, 120, 46, {
-      fill: 0x0d4a2f,
-      radius: 23,
-    });
-    this.dTotalBg.setDepth(5);
-    this.dTotal = st.text(this.dTotalBg.x, this.dTotalBg.y, '', { size: 30 });
-    this.dTotal.setDepth(6);
-    const py = this.playerY + CARD_H / 2 + 44;
-    this.avatar = st.avatar(st.cx - 230, py, 40);
+    // Dealer: name then total above the cards; player: total then name below.
+    const dTop = this.dealerY - CARD_H / 2;
+    st.text(st.cx, dTop - 74, tx.dealer, { size: 24, color: dim }).setDepth(5);
+    this.dTotal = st.text(st.cx, dTop - 34, '', { size: 40 });
+    this.dTotal.setDepth(5);
+    const pBottom = this.playerY + CARD_H / 2;
+    this.pTotal = st.text(st.cx, pBottom + 38, '', { size: 40 });
+    this.pTotal.setDepth(5);
+    st.text(st.cx, pBottom + 78, tx.you, { size: 24, color: dim }).setDepth(5);
+    this.avatar = st.avatar(72, pBottom + 52, 34);
     this.avatar.setDepth(5);
-    label(st.cx - 120, py, tx.you);
-    this.pTotalBg = st.rect(st.cx + 60, py, 210, 58, {
-      fill: 0x0d4a2f,
-      radius: 29,
-      stroke: NEON.white,
-      strokeWidth: 3,
-      strokeAlpha: 0.3,
-    });
-    this.pTotalBg.setDepth(5);
-    this.pTotal = st.text(this.pTotalBg.x, py, '', { size: 36 });
-    this.pTotal.setDepth(6);
 
-    // Banner in the middle.
-    const by = (this.dealerY + this.playerY) / 2;
-    this.bannerBg = st.rect(st.cx, by, st.width - 120, 76, {
-      fill: 0x000000,
-      fillAlpha: 0.45,
-      radius: 38,
-    });
-    this.bannerBg.setDepth(200);
-    this.banner = st.text(st.cx, by, '', { size: 40, color: NEON.white });
-    this.banner.setDepth(201);
-    this.bannerBg.visible = false;
+    // Result message between the two hands.
+    this.banner = st.text(st.cx, (this.dealerY + this.playerY) / 2, '', { size: 44 });
+    this.banner.setDepth(200);
 
     // Buttons.
-    const btnY = Math.max(py + 140, H - 300);
-    this.hitBtn = this.button(st.cx - 165, btnY, tx.hit, tx.hitSub, NEON.green, () => this.hit());
-    this.standBtn = this.button(st.cx + 165, btnY, tx.stand, tx.standSub, NEON.orange, () =>
-      this.stand(),
-    );
+    const btnY = Math.max(pBottom + 190, H - 260);
+    this.hitBtn = this.button(st.cx - 160, btnY, tx.hit, NEON.green, () => this.hit());
+    this.standBtn = this.button(st.cx + 160, btnY, tx.stand, NEON.orange, () => this.stand());
     this.hitBtn.bg.setTag('hit');
     this.standBtn.bg.setTag('stand');
 
-    // Rules panel, always visible.
-    const ry = Math.min(H - 95, btnY + 175);
-    const rules = st.rect(st.cx, ry, st.width - 60, 140, {
-      fill: 0x0b3a25,
-      radius: 26,
-      stroke: NEON.yellow,
-      strokeWidth: 2,
-      strokeAlpha: 0.35,
-    });
-    rules.setDepth(5);
-    st.text(st.cx, ry, tx.rules, {
-      size: 23,
-      color: mix(NEON.white, NEON.yellow, 0.25),
-      wrapWidth: st.width - 90,
-    }).setDepth(6);
+    // One quiet reminder of the rules.
+    st.text(st.cx, Math.min(H - 60, btnY + 135), tx.rules, {
+      size: 24,
+      color: dim,
+      bold: false,
+      wrapWidth: st.width - 80,
+    }).setDepth(5);
 
     this.startHand();
   }
 
-  private button(
-    x: number,
-    y: number,
-    text: string,
-    sub: string,
-    color: number,
-    cb: () => void,
-  ): Button {
+  private button(x: number, y: number, text: string, color: number, cb: () => void): Button {
     const st = this.stage;
-    const bg = st.rect(x, y, 300, 116, {
-      fill: mix(color, FELT, 0.25),
-      radius: 30,
-      shadow: 7,
-      shine: true,
-      stroke: NEON.white,
-      strokeWidth: 3,
-      strokeAlpha: 0.5,
-    });
+    const bg = st.rect(x, y, 290, 112, { fill: color, radius: 22 });
     bg.setDepth(50);
     bg.hitPadding = 8;
     bg.onTap(cb);
-    const label = st.text(x, y - 14, text, { size: 44, color: NEON.white });
+    const label = st.text(x, y, text, { size: 42, color: NEON.bg });
     label.setDepth(51);
-    const s = st.text(x, y + 30, sub, { size: 22, color: mix(NEON.white, color, 0.3) });
-    s.setDepth(51);
-    return { bg, label, sub: s };
+    return { bg, label };
   }
 
   private setButtons(on: boolean): void {
-    for (const b of [this.hitBtn, this.standBtn]) {
-      b.bg.alpha = b.label.alpha = b.sub.alpha = on ? 1 : 0.35;
-    }
+    for (const b of [this.hitBtn, this.standBtn]) b.bg.alpha = b.label.alpha = on ? 1 : 0.3;
   }
 
   private showBanner(text: string, color: number): void {
-    this.bannerBg.visible = text !== '';
     this.banner.setText(text).setColor(color);
-    this.banner.scale = 0.6;
-    this.bannerBg.scale = 0.9;
-    this.stage.tween(this.banner, { scale: 1 }, 0.25, 'backOut');
-    this.stage.tween(this.bannerBg, { scale: 1 }, 0.25, 'backOut');
+    this.banner.scale = 0.8;
+    this.stage.tween(this.banner, { scale: 1 }, 0.2, 'quadOut');
   }
 
-  private updateChips(): void {
+  private updateHandText(): void {
     this.handText.setText(
       `${TEXT[this.lang].hand} ${Math.min(this.hands, this.handNo)}/${this.hands}`,
     );
-    this.chips.forEach((c, i) => {
-      c.alpha = i < this.handsLeft ? 1 : 0.25;
-    });
   }
 
   private totalText(cards: Card[], hidden: boolean): string {
@@ -741,16 +593,15 @@ export class BlackjackGame extends MiniGame {
       pText = 'BLACKJACK';
       pColor = NEON.yellow;
     } else if (pv === 21) pColor = NEON.yellow;
-    const size = pText.length > 10 ? 28 : 36;
+    const size = pText.length > 10 ? 30 : 40;
     if (this.pTotal.textStyle.size !== size)
       this.pTotal.textStyle = { ...this.pTotal.textStyle, size };
     setLabel(this.pTotal, pText, pColor);
     const dv = handValue(shownDealer).total;
     const base = this.totalText(shownDealer, false);
-    const dText = dealerHidden && base ? `${base} + ?` : base;
     setLabel(
       this.dTotal,
-      !dealerHidden && dv > 21 ? `${dv} !` : dText,
+      !dealerHidden && dv > 21 ? `${dv} !` : base,
       dv > 21 ? NEON.red : NEON.white,
     );
   }
@@ -767,7 +618,6 @@ export class BlackjackGame extends MiniGame {
     const views = to === 'player' ? this.playerViews : this.dealerViews;
     list.push(card);
     const v = new CardView(this.stage, card, this.shoeX, this.shoeY, (this.depthSeq += 1));
-    v.rot = 0.4;
     views.push(v);
     this.views.push(v);
     this.layoutSide(to, wait, () => {
@@ -782,15 +632,14 @@ export class BlackjackGame extends MiniGame {
     const views = to === 'player' ? this.playerViews : this.dealerViews;
     const y = to === 'player' ? this.playerY : this.dealerY;
     const n = views.length;
-    const gap = Math.min(CARD_W * 0.62, (this.stage.width - 120 - CARD_W) / Math.max(1, n - 1));
+    const gap = Math.min(CARD_W * 0.8, (this.stage.width - 120 - CARD_W) / Math.max(1, n - 1));
     const x0 = this.stage.cx - ((n - 1) * gap) / 2;
     views.forEach((v, i) => {
       const last = i === n - 1;
-      const tilt = ((i % 3) - 1) * 0.035;
       v.moveTo(
         x0 + i * gap,
-        y + Math.abs(tilt) * 60,
-        tilt,
+        y,
+        0,
         last ? 0.26 / this.speed : 0.18,
         last ? wait : 0,
         last ? onArrive : undefined,
@@ -808,7 +657,7 @@ export class BlackjackGame extends MiniGame {
     this.handNo++;
     this.state = 'dealing';
     this.setButtons(false);
-    this.updateChips();
+    this.updateHandText();
     this.avatar.mood = 'idle';
     this.showBanner(
       this.handsLeft === 1 && this.hands > 1 ? TEXT[this.lang].lastHand : '',
@@ -906,7 +755,7 @@ export class BlackjackGame extends MiniGame {
       this.ctx.sfx('tick');
     } else {
       this.handsLeft--;
-      this.updateChips();
+      this.updateHandText();
       this.avatar.mood = 'sad';
       this.stage.shake(6);
       this.showBanner(
@@ -927,10 +776,6 @@ export class BlackjackGame extends MiniGame {
   protected override step(dt: number): void {
     for (const v of this.views) v.update(dt, this.speed);
     this.refreshTotals();
-    if (this.state === 'player') {
-      const pulse = 1 + 0.03 * Math.sin(this.elapsed * 7);
-      this.hitBtn.bg.scale = this.standBtn.bg.scale = pulse;
-    } else this.hitBtn.bg.scale = this.standBtn.bg.scale = 1;
     if (this.state === 'player' && this.timeLeftRatio < 0.25) this.avatar.mood = 'scared';
   }
 

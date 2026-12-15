@@ -1,4 +1,5 @@
 import {
+  claimAdReward,
   creditRun,
   localDay,
   openChest,
@@ -86,6 +87,15 @@ export class ProfileService {
   async rememberGames(played: readonly string[]): Promise<void> {
     await this.load();
     if (played.length) await this.commit(rememberGames(this.profile, played));
+  }
+
+  /** Coins for a rewarded ad watched from the shop; 0 when the daily quota is used. */
+  async claimAd(): Promise<number> {
+    await this.load();
+    const r = claimAdReward(this.profile, localDay());
+    if (!r) return 0;
+    await this.commit(r.profile);
+    return r.earned;
   }
 
   /** Purchased coins: never capped. */

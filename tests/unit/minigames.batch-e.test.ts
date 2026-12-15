@@ -176,33 +176,41 @@ describe('dino-run', () => {
     expect(hard).toBeGreaterThan(easy);
   });
 
-  it('tap the sky jumps, holding the ground ducks, swipe down ducks', () => {
+  it('a tap anywhere jumps, swipe down ducks while held, a long press jumps', () => {
     const run = new HeadlessRun(dinoDef, 0, 1);
     const g = run.game as DinoRunGame;
     const s = run.stage;
+    // Tap on the ground area: jumps (no more accidental duck).
     s.pointerDown(360, g.groundY + 150);
-    run.step(1 / 60);
-    expect(g.ducking).toBe(true);
     s.pointerUp(360, g.groundY + 150);
-    expect(g.ducking).toBe(false);
-    s.pointerDown(360, g.groundY - 300);
-    s.pointerUp(360, g.groundY - 300);
     run.step(1 / 60);
     expect(g.onGround).toBe(false);
     expect(g.alt).toBeGreaterThan(0);
     run.run(AIRTIME + 0.05);
     expect(g.onGround).toBe(true);
+    // Swipe down: ducks while held, stands up on release.
     s.pointerDown(360, g.groundY - 300);
     s.pointerMove(360, g.groundY - 200);
-    expect(g.duckHeld).toBe(true);
+    run.step(1 / 60);
+    expect(g.ducking).toBe(true);
+    run.run(0.3);
+    expect(g.ducking).toBe(true);
     s.pointerUp(360, g.groundY - 200);
+    expect(g.ducking).toBe(false);
+    // A press held without moving jumps after a short delay.
+    s.pointerDown(360, g.groundY - 300);
+    run.run(0.1);
+    expect(g.onGround).toBe(false);
+    s.pointerUp(360, g.groundY - 300);
     run.destroy();
   });
 
   it('doing nothing or always ducking loses', () => {
     for (let seed = 0; seed < 10; seed++) {
       const run = new HeadlessRun(dinoDef, 0.5, seed);
-      run.stage.pointerDown(360, (run.game as DinoRunGame).groundY + 100);
+      const gy = (run.game as DinoRunGame).groundY;
+      run.stage.pointerDown(360, gy);
+      run.stage.pointerMove(360, gy + 100);
       run.run(20);
       expect(run.fails).toBe(1);
       run.destroy();

@@ -15,9 +15,20 @@ export function css(color: number): string {
  * least at the final on-screen scale (virtual -> device pixels) to stay sharp.
  */
 export function textResolution(scale?: number): number {
-  const s =
-    scale ?? (typeof window === 'undefined' ? 2 : Math.min(window.devicePixelRatio || 1, 3) * 1.2);
-  return Math.min(4, Math.max(2, Math.ceil(s * 1.25)));
+  // `scale`: canvas pixels per virtual unit. Texts are rasterized a bit above
+  // it (crisp) but not far above: every setText re-uploads the whole texture.
+  const s = scale ?? canvasScale();
+  return Math.min(3, Math.max(1.5, Math.ceil(s * 1.25 * 2) / 2));
+}
+
+/** Highest device pixel ratio the canvas renders at (see main.ts). */
+export const MAX_DPR = 2;
+
+/** Canvas pixels per virtual unit on this device (layout.s, without a scene). */
+export function canvasScale(): number {
+  if (typeof window === 'undefined') return 1.5;
+  const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+  return Math.min((window.innerWidth * dpr) / 720, (window.innerHeight * dpr) / 1280);
 }
 
 /** Accent color per mini-game category (intro card, banner, timer). */

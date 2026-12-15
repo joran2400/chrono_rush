@@ -55,9 +55,6 @@ export interface BalanceConfig {
     adSeconds: number;
     purchaseSeconds: number;
     /** Revival paid with coins: seconds, cost of the first one, extra cost per use. */
-    coinSeconds: number;
-    coinCost: number;
-    coinCostPerUse: number;
     maxPerRun: number;
   };
   selector: {

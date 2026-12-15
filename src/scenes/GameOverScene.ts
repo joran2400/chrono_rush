@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { RunStats } from '../core/GameSession';
-import { formatTime, t } from '../core/i18n';
+import { formatTime, getLang, t, tVariant } from '../core/i18n';
 import { rankFor, rankProgress } from '../core/ranks';
 import { mix } from '../minigames/sdk/palette';
 import { services } from '../services';
@@ -24,6 +24,8 @@ interface GameOverData {
   submitted?: Promise<SubmitResult>;
   credited?: Promise<{ earned: number; capped: boolean }>;
   named?: boolean;
+  /** Random pick of the headline phrasing, kept across restarts. */
+  headline?: number;
 }
 
 export class GameOverScene extends Phaser.Scene {
@@ -41,23 +43,42 @@ export class GameOverScene extends Phaser.Scene {
     const firstShow = !data.submitted;
 
     const titleY = Math.max(safeTop + 70, vh * 0.065);
-    root.add(label(this, vw / 2, titleY, t('over.title'), 60, COLORS.white));
+    // The headline depends on how far the run went; the phrasing varies.
+    const mood = stats.tier < 6 ? 'short' : stats.tier < 25 ? 'mid' : 'high';
+    data.headline ??= Math.random();
+    const heroDef = characterById(data.hero ?? services.profile.current.selected);
+    const headline = label(
+      this,
+      vw / 2,
+      titleY,
+      tVariant(`over.title.${mood}`, data.headline),
+      60,
+      COLORS.white,
+    );
+    headline.setShadow(0, 5, 'rgba(0,0,0,0.4)', 0, false, true);
+    headline.setScale(Math.min(1, (vw - 60) / Math.max(1, headline.width)));
+    root.add(headline);
+    root.add(
+      label(
+        this,
+        vw / 2,
+        titleY + 52,
+        tVariant('over.heroLine', data.headline, { hero: heroDef.name[getLang()] }),
+        26,
+        COLORS.dim,
+        false,
+      ),
+    );
 
     // --- paliers: the score ---------------------------------------------------
-    const tierY = Math.max(titleY + 150, vh * 0.19);
+    const tierY = Math.max(titleY + 180, vh * 0.2);
     root.add(label(this, vw / 2, tierY - 92, t('over.tiers'), 30, COLORS.dim, false));
     const tierTxt = label(this, vw / 2, tierY, `${stats.tier}`, 150, COLORS.yellow);
     tierTxt.setShadow(0, 6, 'rgba(0,0,0,0.35)', 0, false, true);
     root.add(tierTxt);
     tierTxt.setScale(0.5);
     this.tweens.add({ targets: tierTxt, scale: 1, duration: 400, ease: 'Back.easeOut' });
-    const hero = new CharacterView(
-      this,
-      vw - 110,
-      tierY,
-      characterById(data.hero ?? services.profile.current.selected),
-      44,
-    );
+    const hero = new CharacterView(this, vw - 110, tierY, heroDef, 44);
     hero.setMood('sad');
     root.add(hero);
     root.add(
@@ -179,6 +200,8 @@ export class GameOverScene extends Phaser.Scene {
         `${t('over.rank', { n: res.rank })}   ·   ${t('over.best', { n: res.best.tier })}`,
       );
       if (res.isBest) {
+        headline.setText(t('over.title.best')).setColor('#ffd166');
+        headline.setScale(Math.min(1, (vw - 60) / Math.max(1, headline.width)));
         if (firstShow) {
           confetti(this, root, vw, vh);
           services.audio.play('continue');

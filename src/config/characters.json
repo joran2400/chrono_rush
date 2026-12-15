@@ -3,7 +3,9 @@
     "startCoins": 250,
     "coinsPerSuccess": 3,
     "coinsPerMinute": 4,
-    "dailyCap": 1800
+    "dailyCap": 1800,
+    "adReward": 40,
+    "adsPerDay": 3
   },
   "duplicateRefund": {
     "common": 15,
@@ -60,10 +62,10 @@
       "odds": {
         "common": 0,
         "rare": 0,
-        "epic": 0.3,
-        "legendary": 0.4,
-        "mythic": 0.23,
-        "ultimate": 0.07
+        "epic": 0.5,
+        "legendary": 0.36,
+        "mythic": 0.12,
+        "ultimate": 0.02
       }
     }
   ],

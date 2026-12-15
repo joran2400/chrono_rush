@@ -32,3 +32,19 @@ export function formatTime(seconds: number): string {
 }
 
 export const LANGS: Lang[] = ['fr', 'en'];
+
+/**
+ * One of the phrasings `key.1`, `key.2`… (falls back to `key`), picked with
+ * `r` in [0, 1): keeps recurring messages from sounding canned.
+ */
+export function tVariant(
+  key: string,
+  r: number,
+  params: Record<string, string | number> = {},
+): string {
+  const table = TABLES[current];
+  let n = 0;
+  while (table[`${key}.${n + 1}`] !== undefined) n++;
+  if (n === 0) return t(key, params);
+  return t(`${key}.${1 + Math.min(n - 1, Math.floor(r * n))}`, params);
+}

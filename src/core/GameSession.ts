@@ -1,6 +1,5 @@
 import {
   bossLevel,
-  coinContinueCost,
   difficultyFor,
   difficultyLevel,
   drainMultiplier,
@@ -40,7 +39,7 @@ export interface RoundInfo {
 }
 
 export type SessionPhase = 'playing' | 'timeUp' | 'over';
-export type ContinueKind = 'ad' | 'purchase' | 'coins';
+export type ContinueKind = 'ad' | 'purchase';
 
 /**
  * Character powers, applied by the session (the UI never touches the chrono).
@@ -132,7 +131,6 @@ export class GameSession {
   private fails = 0;
   private skipsUsed = 0;
   private continuesUsed = 0;
-  private coinContinues = 0;
   private freeSkips = 0;
   private started = false;
   private shieldsLeft = 0;
@@ -239,7 +237,8 @@ export class GameSession {
       gainFor(this.cfg, this.tierValue, perfect, this.current.long) * this.perks.gainMultiplier;
     this.record('success', perfect);
     this.successes++;
-    const added = this.chrono.add(gain);
+    // A boss reward is never cut by the chrono cap: beating one always pays in full.
+    const added = this.chrono.add(gain, !this.current.isBoss);
     this.emit({ type: 'time', delta: added, reason: 'success' });
     this.tierValue++;
     return this.newRound(this.selector.next());
@@ -315,22 +314,15 @@ export class GameSession {
     return Math.max(0, this.cfg.continue.maxPerRun - this.continuesUsed);
   }
 
-  /** Coins asked for the next coin revival of this run. */
-  get coinContinueCost(): number {
-    return coinContinueCost(this.cfg, this.coinContinues);
-  }
-
   /**
-   * Called once the ad was watched / the purchase validated / the coins spent
-   * (the caller pays `coinContinueCost` first). Replays the current game.
+   * Called once the ad was watched / the purchase validated. Replays the
+   * current game.
    */
   continueWith(kind: ContinueKind): RoundInfo | null {
     if (!this.canContinue()) return null;
     this.continuesUsed++;
-    if (kind === 'coins') this.coinContinues++;
     const c = this.cfg.continue;
-    const seconds =
-      kind === 'ad' ? c.adSeconds : kind === 'coins' ? c.coinSeconds : c.purchaseSeconds;
+    const seconds = kind === 'ad' ? c.adSeconds : c.purchaseSeconds;
     this.phase = 'playing';
     this.record('continue');
     this.chrono.add(seconds);

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import {
   CHARACTERS_CONFIG,
   characterById,
+  adsLeft,
   CHESTS,
   dailyRoom,
   localDay,
@@ -56,7 +57,7 @@ export class ShopScene extends Phaser.Scene {
     // --- chests --------------------------------------------------------------
     // Cards (212 high) shrink a little when the chests + coin packs do not fit.
     const packMaxY = vh - safeBottom - 110;
-    const room = packMaxY - 190 - (top + 84);
+    const room = packMaxY - 290 - (top + 84);
     const step = Math.min(250, room / CHESTS.length);
     const s = Math.min(1, step / 228);
     let last = top + 84 + 106 * s;
@@ -68,8 +69,10 @@ export class ShopScene extends Phaser.Scene {
     });
 
     // --- coin packs ----------------------------------------------------------
-    const packY = Math.min(last + 106 * s + 184, packMaxY);
-    root.add(label(this, vw / 2, packY - 80, t('shop.buyCoins'), 30, COLORS.dim));
+    const packY = Math.min(last + 106 * s + 284, packMaxY);
+    root.add(label(this, vw / 2, packY - 180, t('shop.buyCoins'), 30, COLORS.dim));
+    // Free coins for a rewarded ad (a few per day), then the IAP packs.
+    root.add(this.adButton(vw / 2, packY - 106, vw - 100));
     const packs = CHARACTERS_CONFIG.coinPacks;
     const pw = (vw - 80) / packs.length;
     packs.forEach((pack, i) => {
@@ -161,6 +164,61 @@ export class ShopScene extends Phaser.Scene {
     buy.add(coinIcon(this, -62, -3, 18));
     c.add(buy);
     return c;
+  }
+
+  /** "Free" coins cell: watch a rewarded ad, `adsPerDay` times per day. */
+  private adButton(x: number, y: number, w: number): Button {
+    const eco = CHARACTERS_CONFIG.economy;
+    const left = adsLeft(services.profile.current, localDay());
+    const b = new Button(
+      this,
+      x,
+      y,
+      w,
+      84,
+      t('shop.adWatch', { n: eco.adReward }),
+      () => void this.watchAd(),
+      { stroke: left > 0 ? COLORS.green : COLORS.panelLight, fontSize: 28 },
+    );
+    b.add(this.playIcon(-w / 2 + 50, -3));
+    b.add(coinIcon(this, -60 + b.label.width / 2 + 30, -3, 16));
+    const n = label(
+      this,
+      w / 2 - 40,
+      -3,
+      t('shop.adLeft', { n: left, max: eco.adsPerDay }),
+      24,
+      COLORS.white,
+    );
+    n.setOrigin(1, 0.5);
+    b.add(n);
+    b.label.setX(-60);
+    b.setEnabled(left > 0);
+    return b;
+  }
+
+  /** Small "video" glyph: rounded screen with a play triangle. */
+  private playIcon(x: number, y: number): Phaser.GameObjects.Graphics {
+    const g = this.add.graphics({ x, y });
+    g.fillStyle(COLORS.white, 1);
+    g.fillRoundedRect(-18, -14, 36, 28, 7);
+    g.fillStyle(COLORS.panel, 1);
+    g.fillTriangle(-5, -8, -5, 8, 8, 0);
+    return g;
+  }
+
+  private async watchAd(): Promise<void> {
+    if (this.busy || adsLeft(services.profile.current, localDay()) <= 0) return;
+    this.busy = true;
+    const res = await services.monetization.showRewardedAd('coins');
+    const earned = res === 'rewarded' ? await services.profile.claimAd() : 0;
+    this.busy = false;
+    if (!this.sys.isActive()) return;
+    if (earned > 0) {
+      services.audio.play('continue');
+      services.analytics.track('ad_coins', { earned });
+      this.scene.restart();
+    } else this.toast(t(res === 'rewarded' ? 'shop.adNone' : 'shop.adFailed'));
   }
 
   private async buyPack(id: string): Promise<void> {

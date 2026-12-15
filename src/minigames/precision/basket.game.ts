@@ -13,9 +13,10 @@ import type { AvatarNode, CircleNode, PolyNode, RectNode, StageNode, TextNode } 
  * Swishes only (no rim, no board, no miss) = perfect.
  */
 const LEVELS = [
+  // Two baskets up to the middle row (rounding keeps 2 until ~0.6), then 3.
   { baskets: 2, time: 10.5, gap: 124, guide: 9, ampX: 0, ampY: 0, speed: 0 },
   { baskets: 2, time: 10.5, gap: 116, guide: 6, ampX: 0, ampY: 55, speed: 1.2 },
-  { baskets: 3, time: 13, gap: 110, guide: 3, ampX: 45, ampY: 65, speed: 1.4 },
+  { baskets: 2, time: 10, gap: 110, guide: 3, ampX: 45, ampY: 65, speed: 1.4 },
   { baskets: 3, time: 12.5, gap: 104, guide: 0, ampX: 65, ampY: 80, speed: 1.6 },
   { baskets: 3, time: 12, gap: 98, guide: 0, ampX: 80, ampY: 90, speed: 1.8 },
 ];

@@ -1,7 +1,11 @@
 import Phaser from 'phaser';
 import type { CharacterDef, PaletteName, Rarity, Species } from '../core/characters';
 import { hsl, mix } from '../minigames/sdk/palette';
-import { COLORS } from './theme';
+import { bakeResolution, bakeTexture, type BakeBounds } from './bake';
+import { COLORS, textResolution } from './theme';
+
+/** Local-unit box (body radius 50) holding every body / face drawing. */
+const HERO_BOUNDS: BakeBounds = { x: -140, y: -160, w: 280, h: 300 };
 import { glow } from './widgets';
 
 export type Mood = 'idle' | 'happy' | 'sad' | 'scared';
@@ -59,6 +63,9 @@ export class CharacterView extends Phaser.GameObjects.Container {
   private readonly tentG: Phaser.GameObjects.Graphics | null = null;
   private moodValue: Mood = 'idle';
   private blink = false;
+  /** Texels per local unit of the baked body / face textures. */
+  private readonly bakeRes: number;
+  private faceImg: Phaser.GameObjects.Image | null = null;
   private readonly baseColor: number;
   private readonly locked: boolean;
 
@@ -94,11 +101,13 @@ export class CharacterView extends Phaser.GameObjects.Container {
           color: '#ffffff',
         })
         .setOrigin(0.5)
-        .setResolution(4);
+        .setResolution(textResolution());
       this.add(label);
     }
     this.setScale(size / 50);
+    this.bakeRes = bakeResolution(size / 50);
     this.drawBody();
+    this.bakeBody();
     this.drawTentacles(0);
     this.drawFace();
     scene.add.existing(this);
@@ -1766,7 +1775,33 @@ export class CharacterView extends Phaser.GameObjects.Container {
     }
   }
 
+  /** The body never changes: rasterized once, shared by every view of this hero. */
+  private bakeBody(): void {
+    const key = `hero:${this.def.id}:${this.locked ? 'L' : 'U'}:body:${this.bakeRes}`;
+    bakeTexture(this.scene, key, [this.bodyG], HERO_BOUNDS, this.bakeRes);
+    this.imageFor(key, this.bodyG);
+    this.bodyG.setVisible(false);
+  }
+
+  private imageFor(key: string, at: Phaser.GameObjects.Graphics): Phaser.GameObjects.Image {
+    const img = this.scene.make.image({ x: HERO_BOUNDS.x, y: HERO_BOUNDS.y, key }, false);
+    img.setOrigin(0).setScale(1 / this.bakeRes);
+    this.addAt(img, this.getIndex(at) + 1);
+    return img;
+  }
+
   private drawFace(): void {
+    this.drawFaceShapes();
+    // One baked texture per (hero, mood, blink): blinking only swaps images.
+    const key = `hero:${this.def.id}:${this.locked ? 'L' : 'U'}:${this.moodValue}:${this.blink ? 1 : 0}:${this.bakeRes}`;
+    bakeTexture(this.scene, key, [this.face, this.extra], HERO_BOUNDS, this.bakeRes);
+    if (this.faceImg) this.faceImg.setTexture(key);
+    else this.faceImg = this.imageFor(key, this.extra);
+    this.face.setVisible(false);
+    this.extra.setVisible(false);
+  }
+
+  private drawFaceShapes(): void {
     const g = this.face;
     const e = this.extra;
     g.clear();

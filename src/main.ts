@@ -16,7 +16,7 @@ import { ShopScene } from './scenes/ShopScene';
 import { StatsScene } from './scenes/StatsScene';
 import { lifecycle } from './services/lifecycle';
 import { CharacterView } from './ui/CharacterView';
-import { COLORS } from './ui/theme';
+import { COLORS, MAX_DPR } from './ui/theme';
 import './style.css';
 
 lifecycle.install();
@@ -28,8 +28,10 @@ if (Capacitor.isNativePlatform()) {
   setTimeout(() => SplashScreen.hide().catch(() => {}), 300);
 }
 
-// Render at the real device resolution (capped at 3x) so vectors and text stay crisp.
-const dpr = Math.min(window.devicePixelRatio || 1, 3);
+// Render at the device resolution, capped at 2x: 3x screens look the same to
+// the eye but cost 2.25x the pixels to fill every frame (the main cause of
+// dropped frames on phones).
+const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
 const size = () => ({
   w: Math.round(window.innerWidth * dpr),
   h: Math.round(window.innerHeight * dpr),

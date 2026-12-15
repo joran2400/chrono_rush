@@ -35,8 +35,10 @@ const REST = 0.78;
 const FRICTION_LIN = 0.9;
 const FRICTION_CONST = 260;
 const MAX_SIM_STEPS = 240;
-/** Drawn radius of the golfer standing next to the ball. */
+/** Drawn radius of the golfer standing behind the ball. */
 const GOLFER_R = 36;
+/** Gap between the ball and the golfer standing behind it. */
+const GOLFER_GAP = 8;
 
 export interface Box {
   x: number;
@@ -340,7 +342,7 @@ export class MiniGolfGame extends MiniGame {
   private discNodes: CircleNode[] = [];
   private flag!: PolyNode;
   private shotIcons: CircleNode[] = [];
-  /** The player's hero, the golfer, standing next to the ball (cosmetic). */
+  /** The player's hero, the golfer, standing behind the ball (cosmetic). */
   golfer!: AvatarNode;
 
   protected setup(): void {
@@ -389,9 +391,13 @@ export class MiniGolfGame extends MiniGame {
       if (!this.aiming) return;
       this.aiming = false;
       this.hideAim();
-      if (!this.canShoot) return;
       const v = this.shotVelocity(x, y);
-      if (Math.hypot(v.vx, v.vy) < MAX_SPEED * 0.06) return;
+      if (!this.canShoot || Math.hypot(v.vx, v.vy) < MAX_SPEED * 0.06) {
+        this.moveGolfer();
+        return;
+      }
+      // The golfer stays behind the ball, along the shot line.
+      this.moveGolfer(v.vx, v.vy, 0.06);
       this.shoot(v.vx, v.vy);
     });
   }
@@ -530,13 +536,34 @@ export class MiniGolfGame extends MiniGame {
     }
   }
 
-  /** Where the golfer stands: beside the ball, on the side with more room. */
-  private golferSpot(): { x: number; y: number } {
+  /**
+   * Where the golfer stands: behind the ball, on the opposite side of the shot
+   * direction (dx, dy). Without a direction (not aiming), the shot is assumed
+   * to go straight at the hole.
+   */
+  golferSpot(dx?: number, dy?: number): { x: number; y: number } {
     const c = this.course;
-    const side = this.ball.x - c.left > c.right - this.ball.x ? -1 : 1;
-    const x = this.ball.x + side * (BALL_R + GOLFER_R + 10);
-    const y = Math.min(c.bottom - GOLFER_R, Math.max(c.top + GOLFER_R, this.ball.y + 14));
+    let ux = dx ?? c.holeX - this.ball.x;
+    let uy = dy ?? c.holeY - this.ball.y;
+    const len = Math.hypot(ux, uy);
+    if (len < 1e-6) {
+      ux = 0;
+      uy = -1;
+    } else {
+      ux /= len;
+      uy /= len;
+    }
+    const d = BALL_R + GOLFER_R + GOLFER_GAP;
+    const s = this.stage;
+    const x = Math.min(s.width - GOLFER_R, Math.max(GOLFER_R, this.ball.x - ux * d));
+    const y = Math.min(s.height - GOLFER_R, Math.max(c.top, this.ball.y - uy * d));
     return { x, y };
+  }
+
+  /** Walks the golfer behind the ball for a shot toward (dx, dy) (default: the hole). */
+  private moveGolfer(dx?: number, dy?: number, duration = 0.3): void {
+    const gp = this.golferSpot(dx, dy);
+    this.stage.tween(this.golfer, { x: gp.x, y: gp.y }, duration, 'quadOut');
   }
 
   private showAim(x: number, y: number): void {
@@ -556,6 +583,8 @@ export class MiniGolfGame extends MiniGame {
     this.powerRing.y = this.ball.y;
     this.powerRing.scale = 1 + pw * 0.6;
     this.powerRing.setStyle({ stroke: mix(NEON.green, NEON.red, pw) });
+    // The golfer circles the ball to stay behind it, facing the shot.
+    if (show) this.moveGolfer(v.vx, v.vy, 0.08);
   }
 
   private hideAim(): void {
@@ -593,9 +622,8 @@ export class MiniGolfGame extends MiniGame {
           return;
         }
         this.ctx.sfx('tick');
-        // The golfer walks to the ball for the next shot.
-        const gp = this.golferSpot();
-        s.tween(this.golfer, { x: gp.x, y: gp.y }, 0.3, 'quadOut');
+        // The golfer walks behind the ball, lined up with the hole.
+        this.moveGolfer();
       }
     }
     const t = this.simStep * FIXED_DT;
@@ -614,6 +642,7 @@ export class MiniGolfGame extends MiniGame {
     if (this.aiming && !s.pointerIsDown) {
       this.aiming = false;
       this.hideAim();
+      this.moveGolfer();
     }
   }
 

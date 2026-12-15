@@ -41,4 +41,12 @@ describe('Chrono', () => {
     expect(c.add(20)).toBeCloseTo(9);
     expect(c.remaining).toBe(99);
   });
+
+  it('an uncapped gain can go above maxTime, and a capped one never takes it back', () => {
+    const c = new Chrono(95, 99);
+    expect(c.add(20, false)).toBe(20);
+    expect(c.remaining).toBe(115);
+    expect(c.add(5)).toBe(0);
+    expect(c.remaining).toBe(115);
+  });
 });

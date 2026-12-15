@@ -99,6 +99,10 @@ export interface CharactersConfig {
     coinsPerSuccess: number;
     coinsPerMinute: number;
     dailyCap: number;
+    /** Coins granted by one rewarded ad watched from the shop. */
+    adReward: number;
+    /** Rewarded ads for coins allowed per local day. */
+    adsPerDay: number;
   };
   duplicateRefund: Record<Rarity, number>;
   /** Clash-style upgrades: duplicates give cards, cards + coins give levels. */
@@ -137,6 +141,10 @@ export interface Profile {
   dailyDate: string;
   /** Coins earned by playing on `dailyDate` (purchases are not counted). */
   dailyEarned: number;
+  /** Local date (YYYY-MM-DD) of `adsWatched`. */
+  adDate: string;
+  /** Rewarded ads for coins watched on `adDate`. */
+  adsWatched: number;
   /** Upgrade cards per character (from duplicates). */
   cards: Record<string, number>;
   /** Level per owned character (1 when missing). */
@@ -185,6 +193,8 @@ export function newProfile(cfg: CharactersConfig = CHARACTERS_CONFIG): Profile {
     selected: cfg.characters[0].id,
     dailyDate: '',
     dailyEarned: 0,
+    adDate: '',
+    adsWatched: 0,
     cards: {},
     levels: {},
     recentGames: [],
@@ -225,6 +235,8 @@ export function sanitizeProfile(p: Partial<Profile> | null, cfg = CHARACTERS_CON
     selected: p.selected && owned.includes(p.selected) ? p.selected : owned[0],
     dailyDate: p.dailyDate ?? '',
     dailyEarned: Math.max(0, p.dailyEarned ?? 0),
+    adDate: p.adDate ?? '',
+    adsWatched: Math.max(0, Math.floor(p.adsWatched ?? 0)),
     cards: cleanCounts(p.cards, (id) => known.has(id), 0, 999),
     levels: cleanCounts(p.levels, (id) => owned.includes(id), 1, cfg.upgrade.maxLevel),
     recentGames: stringList(p.recentGames, RECENT_GAMES_KEPT),
@@ -398,4 +410,24 @@ export function localDay(d = new Date()): string {
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${d.getFullYear()}-${m}-${day}`;
+}
+
+/** Rewarded ads for coins still available today. */
+export function adsLeft(p: Profile, today: string, cfg = CHARACTERS_CONFIG): number {
+  return Math.max(0, cfg.economy.adsPerDay - (p.adDate === today ? p.adsWatched : 0));
+}
+
+/** Credits one watched ad (not counted in the play cap); null when none is left today. */
+export function claimAdReward(
+  p: Profile,
+  today: string,
+  cfg = CHARACTERS_CONFIG,
+): { profile: Profile; earned: number } | null {
+  if (adsLeft(p, today, cfg) <= 0) return null;
+  const watched = p.adDate === today ? p.adsWatched : 0;
+  const earned = cfg.economy.adReward;
+  return {
+    profile: { ...p, coins: p.coins + earned, adDate: today, adsWatched: watched + 1 },
+    earned,
+  };
 }

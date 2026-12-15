@@ -7,8 +7,8 @@ import type { AvatarNode, CircleNode, RectNode, StageNode, TextNode } from '../s
 
 /**
  * DINO RUN - the player's hero runs on its own (T-Rex game style) and speeds
- * up. Tap the sky to jump over cacti and rocks, hold the ground to duck under
- * low birds; high birds pass overhead only if you stay on the ground.
+ * up. Tap anywhere to jump over cacti and rocks, swipe down (and hold) to duck
+ * under low birds; high birds pass overhead only if you stay on the ground.
  * Survive until the time runs out; any hit is a failure.
  *
  * Fairness: obstacles are laid out on a timeline with the real jump physics.
@@ -79,8 +79,10 @@ const LEVELS = [
 export const JUMP_V = 1250;
 export const GRAVITY = 3800;
 export const AIRTIME = (2 * JUMP_V) / GRAVITY;
-/** A press on the ground shorter than this (s) is a tap = jump, not a duck. */
-const TAP_MAX = 0.18;
+/** A held press with no swipe down jumps after this delay (s); releasing jumps at once. */
+const INTENT = 0.06;
+/** Vertical drag (virtual px) that counts as a swipe. */
+const SWIPE = 28;
 /** Gravity multiplier while ducking in the air (fast fall). */
 const FAST_FALL = 2.8;
 /** Runner: screen x, avatar radius, hitbox half width and heights. */
@@ -213,8 +215,8 @@ export class DinoRunGame extends MiniGame {
   private actions = 0;
   private puffClock = 0;
   private downY = 0;
-  private pointerMode: 'none' | 'jump' | 'duck' = 'none';
-  /** When the current ground press started (a short tap there jumps, a hold ducks). */
+  private pointerMode: 'none' | 'pending' | 'jump' | 'duck' = 'none';
+  /** When the current press started (it jumps after INTENT unless swiped down). */
   private downAt = 0;
 
   protected setup(): void {
@@ -279,31 +281,25 @@ export class DinoRunGame extends MiniGame {
       this.pebbles.push(pb);
     }
 
-    // Control hints: tap the sky = jump, hold the ground = duck.
+    // Control hints (fade out after the start): tap = jump, swipe down = duck.
     const fr = this.ctx.lang === 'fr';
+    const hint = (y: number, up: boolean, label: string): StageNode[] => {
+      const k = up ? 1 : -1;
+      const arrow = s.poly(s.cx - 150, y, [-24, 14 * k, 0, -16 * k, 24, 14 * k], {
+        fill: up ? NEON.green : NEON.cyan,
+      });
+      const txt = s.text(s.cx + 30, y, label, { size: 32, color: NEON.white });
+      return [arrow, txt];
+    };
     const upY = Math.max(150, gy - 320);
-    const upArrow = s.poly(s.cx - 90, upY, [-20, 12, 0, -14, 20, 12], {
-      fill: NEON.white,
-      fillAlpha: 0.5,
-    });
-    const upTxt = s.text(s.cx + 20, upY, fr ? 'Touche : saute' : 'Tap: jump', {
-      size: 28,
-      color: NEON.white,
-    });
-    const downY = Math.round((gy + 20 + H) / 2) + 30;
-    const downArrow = s.poly(s.cx - 150, downY, [-20, -12, 0, 14, 20, -12], {
-      fill: NEON.white,
-      fillAlpha: 0.5,
-    });
-    const downTxt = s.text(s.cx + 20, downY, fr ? 'Maintiens : baisse-toi' : 'Hold: duck', {
-      size: 28,
-      color: NEON.white,
-    });
-    this.hints = [upArrow, upTxt, downArrow, downTxt];
+    const downY = Math.round((gy + 20 + H) / 2);
+    this.hints = [
+      ...hint(upY, true, fr ? 'Tape : saute' : 'Tap: jump'),
+      ...hint(downY, false, fr ? 'Glisse ↓ : baisse-toi' : 'Swipe ↓: duck'),
+    ];
     for (const h of this.hints) {
       h.setDepth(5);
-      h.alpha = 0.75;
-      s.tween(h, { alpha: 0.28 }, 0.8, 'quadOut', undefined, 1.8);
+      s.tween(h, { alpha: 0 }, 0.6, 'quadIn', () => h.destroy(), 2.4);
     }
 
     this.meter = s.text(W - 90, 60, '00000', { size: 30, color: NEON.dim, align: 'right' });
@@ -315,34 +311,31 @@ export class DinoRunGame extends MiniGame {
     this.avatar = s.avatar(PX, gy - R, R);
     this.avatar.setDepth(30).setTag('runner');
 
+    // Anywhere on screen: a tap (or swipe up) jumps, a swipe down ducks while held.
+    // A press waits a few ms (INTENT) for a swipe down before it becomes a jump.
     s.onPointerDown((_x, y) => {
       this.downY = y;
       this.downAt = this.elapsed;
-      if (y >= this.groundY) {
-        this.pointerMode = 'duck';
-        this.setDuck(true);
-      } else {
-        this.pointerMode = 'jump';
-        this.jump();
-      }
+      this.pointerMode = 'pending';
     });
     s.onPointerMove((_x, y) => {
       if (this.pointerMode === 'none') return;
-      if (this.pointerMode !== 'duck' && y - this.downY > 60) {
+      if (this.pointerMode !== 'duck' && y - this.downY > SWIPE) {
         this.pointerMode = 'duck';
+        this.downY = y;
         this.setDuck(true);
-      } else if (this.pointerMode === 'duck' && this.downY - y > 60) {
+      } else if (this.pointerMode !== 'jump' && this.downY - y > SWIPE) {
         this.pointerMode = 'jump';
+        this.downY = y;
         this.setDuck(false);
         this.jump();
       }
     });
     s.onPointerUp(() => {
-      const quickTap = this.pointerMode === 'duck' && this.elapsed - this.downAt < TAP_MAX;
+      const tap = this.pointerMode === 'pending';
       this.pointerMode = 'none';
       this.setDuck(false);
-      // A quick tap on the ground still jumps: only a real hold ducks.
-      if (quickTap) this.jump();
+      if (tap) this.jump();
     });
     this.layout();
   }
@@ -466,6 +459,10 @@ export class DinoRunGame extends MiniGame {
 
   protected override step(dt: number): void {
     const s = this.stage;
+    if (this.pointerMode === 'pending' && this.elapsed - this.downAt >= INTENT) {
+      this.pointerMode = 'jump';
+      this.jump();
+    }
     this.scroll = travelled(this.plan, this.elapsed);
     this.speed = speedAt(this.plan, this.elapsed);
 
@@ -565,10 +562,10 @@ export default defineMiniGame({
   id: 'dino-run',
   name: { fr: 'Dino Run', en: 'Dino Run' },
   category: 'arcade',
-  instruction: { fr: 'Saute et baisse-toi !', en: 'Jump and duck!' },
+  instruction: { fr: 'Tape pour sauter, glisse ↓ baisse-toi', en: 'Tap: jump. Swipe ↓: duck!' },
   help: {
-    fr: 'Touche pour sauter les cactus, maintiens le sol pour passer sous les oiseaux.',
-    en: 'Tap to jump cacti, hold the ground to duck under birds.',
+    fr: 'Tape l’écran pour sauter les cactus. Glisse vers le bas et maintiens sous les oiseaux.',
+    en: 'Tap anywhere to jump cacti. Swipe down and hold to duck under birds.',
   },
   create: () => new DinoRunGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.3),
@@ -580,6 +577,10 @@ export default defineMiniGame({
       const jumpY = g.groundY - 250;
       const duckY = g.groundY + 150;
       let holding = false;
+      const duck = () => {
+        stage.pointerDown(stage.cx, duckY - 60);
+        stage.pointerMove(stage.cx, duckY);
+      };
       for (let i = 0; i < 4000 && !g.finished; i++) {
         const o = upcoming(g);
         let wantDuck = false;
@@ -600,7 +601,7 @@ export default defineMiniGame({
           }
         }
         if (g.onGround && wantDuck && !holding) {
-          stage.pointerDown(stage.cx, duckY);
+          duck();
           holding = true;
         } else if (g.onGround && !wantDuck && holding) {
           stage.pointerUp(stage.cx, duckY);
