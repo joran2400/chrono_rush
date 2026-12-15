@@ -196,6 +196,8 @@ export class StageRenderer {
       const p = n as PolyNode;
       const pts: Phaser.Types.Math.Vector2Like[] = [];
       for (let i = 0; i < p.points.length; i += 2) pts.push({ x: p.points[i], y: p.points[i + 1] });
+      // A shape emptied by its game (e.g. no liquid yet) draws nothing; Phaser throws on it.
+      if (pts.length < 2) return;
       if (shadow > 0) {
         g.fillStyle(0x000000, 0.28 * (s.fillAlpha ?? 1));
         g.fillPoints(
