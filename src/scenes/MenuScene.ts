@@ -5,8 +5,10 @@ import { rankFor } from '../core/ranks';
 import { mix } from '../minigames/sdk/palette';
 import { services } from '../services';
 import { CharacterView, RARITY_COLORS } from '../ui/CharacterView';
+import { prewarmHeroes } from './HeroesScene';
 import { coinChip } from '../ui/economy';
 import { computeLayout, createRoot } from '../ui/layout';
+import { logo } from '../ui/logo';
 import { rankBadge } from '../ui/rankBadge';
 import { COLORS } from '../ui/theme';
 import { ambientShapes, backdrop, Button, glow, label } from '../ui/widgets';
@@ -30,28 +32,14 @@ export class MenuScene extends Phaser.Scene {
 
     // --- logo ----------------------------------------------------------------
     const logoY = Math.max(safeTop + 150, vh * 0.12);
-    root.add(this.chronoIcon(vw / 2, logoY, 54));
-    const t1 = label(this, vw / 2, logoY + 120, 'CHRONO', 108, COLORS.white);
-    const t2 = label(this, vw / 2, logoY + 212, 'RUSH', 116, COLORS.yellow);
-    gradientFill(t2, ['#ffe27a', '#ffb347', '#ff6f91']);
-    gradientFill(t1, ['#ffffff', '#c9d2ff']);
-    for (const tt of [t1, t2]) tt.setShadow(0, 8, 'rgba(10,8,40,0.55)', 10, true, true);
-    root.add([t1, t2]);
-    this.tweens.add({
-      targets: t2,
-      scale: 1.04,
-      duration: 1000,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
-    root.add(label(this, vw / 2, logoY + 292, t('menu.tagline'), 28, COLORS.dim, false));
+    root.add(logo(this, vw / 2, logoY + 120));
+    root.add(label(this, vw / 2, logoY + 380, t('menu.tagline'), 28, COLORS.dim, false));
 
     // --- hero on its podium --------------------------------------------------
     const p = services.profile.current;
     const def = characterById(p.selected);
     const rc = RARITY_COLORS[def.rarity];
-    const heroY = logoY + 450;
+    const heroY = logoY + 520;
     const halo = glow(this, vw / 2, heroY, 170, rc, 0.5);
     this.tweens.add({
       targets: halo,
@@ -175,6 +163,8 @@ export class MenuScene extends Phaser.Scene {
         this.iconButton(20 + w / 2 + i * w, navY - 16, icon, t(key), color, scene, size, w - 10),
       );
     });
+    // Heroes grid textures rendered in the background: the tab opens instantly.
+    prewarmHeroes(this, vw, layout.s);
     if (import.meta.env.DEV) {
       // Tap targets for Playwright (virtual coordinates).
       (window as unknown as Record<string, unknown>).__menu = {
@@ -235,45 +225,6 @@ export class MenuScene extends Phaser.Scene {
     c.add(zone);
     return c;
   }
-
-  /** Stopwatch logo with a sweeping hand. */
-  private chronoIcon(x: number, y: number, r: number): Phaser.GameObjects.Container {
-    const c = this.add.container(x, y);
-    const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.3);
-    g.fillCircle(0, 8, r + 10);
-    g.fillStyle(COLORS.yellow, 1);
-    g.fillRoundedRect(-14, -r - 26, 28, 22, 6);
-    g.fillRoundedRect(-24, -r - 34, 48, 14, 7);
-    g.fillStyle(COLORS.orange, 1);
-    g.fillCircle(0, 0, r + 10);
-    g.fillStyle(0xfff6e0, 1);
-    g.fillCircle(0, 0, r);
-    g.fillStyle(COLORS.magenta, 0.9);
-    g.slice(0, 0, r - 6, -Math.PI / 2, -Math.PI / 2 + 1.6, false);
-    g.fillPath();
-    g.fillStyle(0x1b1d33, 1);
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      g.fillCircle(Math.cos(a) * (r - 9), Math.sin(a) * (r - 9), i % 3 === 0 ? 4 : 2);
-    }
-    g.fillStyle(0xffffff, 0.5);
-    g.fillEllipse(-r * 0.35, -r * 0.45, r * 0.6, r * 0.3);
-    const hand = this.add.graphics();
-    hand.fillStyle(0x1b1d33, 1);
-    hand.fillRoundedRect(-3, -r + 12, 6, r - 10, 3);
-    hand.fillCircle(0, 0, 7);
-    c.add([g, hand]);
-    this.tweens.add({ targets: hand, angle: 360, duration: 3000, repeat: -1 });
-    return c;
-  }
-}
-
-function gradientFill(text: Phaser.GameObjects.Text, stops: string[]): void {
-  const ctx = text.context;
-  const grd = ctx.createLinearGradient(0, 0, 0, text.height / (text.style.resolution || 1));
-  stops.forEach((s, i) => grd.addColorStop(i / (stops.length - 1), s));
-  text.setFill(grd);
 }
 
 function drawIcon(g: Phaser.GameObjects.Graphics, kind: IconKind, s: number): void {

@@ -151,6 +151,25 @@ function ensureTextures(scene: Phaser.Scene): void {
       c.refresh();
     }
   }
+  for (const [key, round] of [
+    ['cr-bubble', true],
+    ['cr-tile', false],
+  ] as const) {
+    if (tx.exists(key)) continue;
+    const c = tx.createCanvas(key, 128, 128);
+    if (!c) continue;
+    const ctx = c.getContext();
+    ctx.fillStyle = 'rgba(255,255,255,0.64)';
+    ctx.beginPath();
+    if (round) ctx.arc(64, 64, 62, 0, Math.PI * 2);
+    else ctx.roundRect(2, 2, 124, 124, 28);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,1)';
+    ctx.beginPath();
+    ctx.arc(64 - 19, 64 - 22, 22, 0, Math.PI * 2);
+    ctx.fill();
+    c.refresh();
+  }
   if (!tx.exists('cr-sky')) {
     const c = tx.createCanvas('cr-sky', 8, 512);
     if (c) {
@@ -207,17 +226,20 @@ export function ambientShapes(
   vw: number,
   vh: number,
 ) {
+  ensureTextures(scene);
   const colors = [COLORS.cyan, COLORS.magenta, COLORS.purple, COLORS.yellow, COLORS.green];
   for (let i = 0; i < 12; i++) {
-    const g = scene.add.graphics();
+    // Plain tinted images (textures drawn once): no per-frame vector work.
     const r = Phaser.Math.Between(14, 40);
-    const color = Phaser.Math.RND.pick(colors);
-    g.fillStyle(color, 0.14);
-    if (i % 2 === 0) g.fillCircle(0, 0, r);
-    else g.fillRoundedRect(-r, -r, r * 2, r * 2, r * 0.45);
-    g.fillStyle(0xffffff, 0.08);
-    g.fillCircle(-r * 0.3, -r * 0.35, r * 0.35);
-    g.setPosition(Phaser.Math.Between(0, vw), Phaser.Math.Between(0, vh));
+    const g = scene.add
+      .image(
+        Phaser.Math.Between(0, vw),
+        Phaser.Math.Between(0, vh),
+        i % 2 === 0 ? 'cr-bubble' : 'cr-tile',
+      )
+      .setTint(Phaser.Math.RND.pick(colors))
+      .setAlpha(0.22)
+      .setDisplaySize(r * 2, r * 2);
     parent.add(g);
     scene.tweens.add({
       targets: g,

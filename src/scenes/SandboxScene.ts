@@ -31,6 +31,8 @@ interface Card {
   y: number;
   key: string;
   ready: boolean;
+  /** Not won at level 2+ in a run yet: no thumbnail, cannot be opened. */
+  locked: boolean;
 }
 
 let lastDifficulty = 0.5;
@@ -128,14 +130,35 @@ export class SandboxScene extends Phaser.Scene {
 
     const lang = getLang();
     const heroId = this.hero?.id ?? 'none';
-    MiniGameRegistry.all.forEach((def, i) => {
+    const unlocked = new Set(services.profile.current.sandbox);
+    // Unlocked games first, then the locked ones (registry order inside each group).
+    const defs = [...MiniGameRegistry.all].sort(
+      (a, b) => Number(unlocked.has(b.id)) - Number(unlocked.has(a.id)),
+    );
+    root.add(
+      label(
+        this,
+        vw / 2,
+        top + 112,
+        t('sandbox.count', {
+          n: defs.filter((d) => unlocked.has(d.id)).length,
+          total: defs.length,
+        }),
+        22,
+        COLORS.dim,
+        false,
+      ),
+    );
+    defs.forEach((def, i) => {
       const x = MARGIN + (i % COLS) * (this.cardW + GAP) + this.cardW / 2;
       const y = PAD + Math.floor(i / COLS) * (this.cardH + GAP) + this.cardH / 2;
       const key = `sbx-thumb-${def.id}-${lang}-${heroId}-${this.thumbTexW}`;
-      const card: Card = { def, view: this.makeCard(def, x, y, lang), x, y, key, ready: false };
+      const locked = !unlocked.has(def.id);
+      const view = this.makeCard(def, x, y, lang, locked);
+      const card: Card = { def, view, x, y, key, ready: locked, locked };
       grid.add(card.view);
       this.cards.push(card);
-      if (this.textures.exists(key)) this.showThumb(card);
+      if (!locked && this.textures.exists(key)) this.showThumb(card);
     });
     const rows = Math.ceil(this.cards.length / COLS);
     this.maxScroll = Math.max(0, PAD * 2 + rows * (this.cardH + GAP) - GAP - this.gridH);
@@ -180,6 +203,18 @@ export class SandboxScene extends Phaser.Scene {
       this.velocity = 0;
       const [vx, vy] = virtual(p);
       const card = this.cardAt(vx, vy);
+      if (card?.locked) {
+        fx.sfx('bad');
+        this.tweens.add({
+          targets: card.view,
+          x: { from: card.x - 8, to: card.x + 8 },
+          duration: 50,
+          yoyo: true,
+          repeat: 2,
+          onComplete: () => card.view.setX(card.x),
+        });
+        return;
+      }
       if (card) {
         fx.sfx('tap');
         lastScroll = this.scroll;
@@ -226,6 +261,7 @@ export class SandboxScene extends Phaser.Scene {
     x: number,
     y: number,
     lang: 'fr' | 'en',
+    locked = false,
   ): Phaser.GameObjects.Container {
     const accent = CATEGORY_COLORS[def.category] ?? COLORS.cyan;
     const w = this.cardW;
@@ -242,7 +278,33 @@ export class SandboxScene extends Phaser.Scene {
     const ty = -h / 2 + PAD + this.thumbH / 2;
     g.fillStyle(mix(COLORS.bg, COLORS.panel, 0.4), 1);
     g.fillRoundedRect(-this.thumbW / 2, ty - this.thumbH / 2, this.thumbW, this.thumbH, 14);
-    const wait = label(this, 0, ty, '…', 40, COLORS.dim, false);
+    const wait = label(this, 0, ty, locked ? '' : '…', 40, COLORS.dim, false);
+    if (locked) {
+      // Padlock + how to unlock it.
+      const lk = this.add.graphics();
+      const ly = ty - 24;
+      lk.lineStyle(9, COLORS.dim, 1);
+      lk.beginPath();
+      lk.arc(0, ly - 10, 20, Math.PI, 0, false);
+      lk.strokePath();
+      lk.fillStyle(COLORS.dim, 1);
+      lk.fillRoundedRect(-30, ly - 12, 60, 46, 10);
+      lk.fillStyle(COLORS.panel, 1);
+      lk.fillCircle(0, ly + 6, 7);
+      lk.fillRect(-3, ly + 6, 6, 14);
+      const how = this.add
+        .text(0, ty + 52, t('sandbox.locked'), {
+          fontFamily: FONT,
+          fontSize: '19px',
+          fontStyle: 'bold',
+          color: css(COLORS.dim),
+          align: 'center',
+          wordWrap: { width: this.thumbW - 16 },
+        })
+        .setOrigin(0.5)
+        .setResolution(textResolution());
+      c.setData('lock', [lk, how]);
+    }
     // Category accent bar under the picture.
     const by = -h / 2 + PAD + this.thumbH;
     g.fillStyle(accent, 1);
@@ -260,6 +322,11 @@ export class SandboxScene extends Phaser.Scene {
     if (name.width > w - 12) name.setScale((w - 12) / name.width);
     const cat = label(this, 0, by + 54, t(`cat.${def.category}`), 19, accent, true);
     c.add([g, wait, name, cat]);
+    const lock = c.getData('lock') as Phaser.GameObjects.GameObject[] | undefined;
+    if (lock) {
+      c.add(lock);
+      c.setAlpha(0.75);
+    }
     c.setData('wait', wait);
     c.setData('thumbY', ty);
     return c;

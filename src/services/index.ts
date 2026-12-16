@@ -8,6 +8,7 @@ import { HapticsService } from './HapticsService';
 import { LocalLeaderboard, type LeaderboardService } from './LeaderboardService';
 import { MockMonetization, type MonetizationService } from './MonetizationService';
 import { ProfileService } from './ProfileService';
+import { RunSaveService } from './RunSaveService';
 import { SettingsService } from './SettingsService';
 import { StatsService } from './StatsService';
 import { PreferencesStorage, type StorageService } from './StorageService';
@@ -26,6 +27,7 @@ export interface Services {
   haptics: HapticsService;
   profile: ProfileService;
   stats: StatsService;
+  runSave: RunSaveService;
 }
 
 const storage = new PreferencesStorage();
@@ -48,6 +50,7 @@ export const services: Services = {
   haptics: new HapticsService(),
   profile: new ProfileService(storage),
   stats: new StatsService(storage),
+  runSave: new RunSaveService(storage),
 };
 
 // Mini-games get their feedback through these hooks.

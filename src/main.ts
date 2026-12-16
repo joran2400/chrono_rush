@@ -28,9 +28,7 @@ if (Capacitor.isNativePlatform()) {
   setTimeout(() => SplashScreen.hide().catch(() => {}), 300);
 }
 
-// Render at the device resolution, capped at 2x: 3x screens look the same to
-// the eye but cost 2.25x the pixels to fill every frame (the main cause of
-// dropped frames on phones).
+// Render at the real device resolution (capped at 3x) so vectors and text stay crisp.
 const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
 const size = () => ({
   w: Math.round(window.innerWidth * dpr),

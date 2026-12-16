@@ -89,6 +89,13 @@ export class ProfileService {
     if (played.length) await this.commit(rememberGames(this.profile, played));
   }
 
+  /** A mini-game won at a high enough level: playable in the sandbox from now on. */
+  async unlockSandbox(gameId: string): Promise<void> {
+    await this.load();
+    if (this.profile.sandbox.includes(gameId)) return;
+    await this.commit({ ...this.profile, sandbox: [...this.profile.sandbox, gameId] });
+  }
+
   /** Coins for a rewarded ad watched from the shop; 0 when the daily quota is used. */
   async claimAd(): Promise<number> {
     await this.load();

@@ -284,8 +284,8 @@
       "species": "koala",
       "color": "gray",
       "name": {
-        "fr": "Kakatoes",
-        "en": "Kakatoes"
+        "fr": "Câlinou",
+        "en": "Câlinou"
       },
       "perks": {
         "gainMultiplier": 1.06
@@ -366,8 +366,8 @@
       "species": "axolotl",
       "color": "pink",
       "name": {
-        "fr": "Chouchou",
-        "en": "Chouchou"
+        "fr": "Axou",
+        "en": "Axou"
       },
       "perks": {
         "shields": 1,
@@ -399,6 +399,20 @@
       "perks": {
         "startBonus": 5,
         "penaltyMultiplier": 0.85
+      }
+    },
+    {
+      "id": "tulipe",
+      "rarity": "epic",
+      "species": "tulip",
+      "color": "pink",
+      "name": {
+        "fr": "Tulipe",
+        "en": "Tulipe"
+      },
+      "perks": {
+        "gainMultiplier": 1.05,
+        "startBonus": 3
       }
     },
     {

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  HERO_EPOCH,
+  STARTER_ID,
   adsLeft,
   CHARACTERS,
   claimAdReward,
@@ -153,7 +155,12 @@ describe('profile economy', () => {
   });
 
   it('repairs corrupted saves', () => {
-    const p = sanitizeProfile({ coins: -5, owned: ['nope', 'neko'], selected: 'nope' });
+    const p = sanitizeProfile({
+      coins: -5,
+      owned: ['nope', 'neko'],
+      selected: 'nope',
+      heroEpoch: HERO_EPOCH,
+    });
     expect(p.coins).toBe(0);
     expect(p.owned).toEqual([CHARACTERS[0].id, 'neko']);
     expect(p.selected).toBe(CHARACTERS[0].id);
@@ -304,6 +311,7 @@ describe('character upgrades', () => {
 
   it('sanitize clamps levels and drops unknown cards', () => {
     const p = sanitizeProfile({
+      heroEpoch: HERO_EPOCH,
       owned: [def.id],
       levels: { [def.id]: 99, nope: 3 },
       cards: { [def.id]: 2, nope: 4 },
@@ -442,6 +450,7 @@ describe('mythic and ultimate rarities', () => {
 
   it('sanitize keeps owned mythic / ultimate heroes and their levels', () => {
     const p = sanitizeProfile({
+      heroEpoch: HERO_EPOCH,
       owned: ['joran', 'kimy', 'ghost-id'],
       selected: 'joran',
       levels: { joran: 3, kimy: 9 },
@@ -540,5 +549,30 @@ describe('rewarded ads for coins', () => {
     const back = sanitizeProfile(JSON.parse(JSON.stringify(p)));
     expect(back.adsWatched).toBe(1);
     expect(back.adDate).toBe('2026-12-15');
+  });
+});
+
+describe('new collection generation', () => {
+  it('a profile from before the reset keeps its coins but restarts with the starter only', () => {
+    const p = sanitizeProfile({
+      coins: 340,
+      owned: ['neko', 'joran', 'kimy'],
+      selected: 'kimy',
+      levels: { joran: 4 },
+      cards: { kimy: 3 },
+    });
+    expect(p.coins).toBe(340);
+    expect(p.owned).toEqual([STARTER_ID]);
+    expect(p.selected).toBe(STARTER_ID);
+    expect(p.levels).toEqual({});
+    expect(p.cards).toEqual({});
+    expect(p.heroEpoch).toBe(HERO_EPOCH);
+    // Saved again with the new epoch: nothing is reset a second time.
+    const again = sanitizeProfile({ ...p, owned: [STARTER_ID, 'kimy'] });
+    expect(again.owned).toContain('kimy');
+  });
+
+  it('sandbox unlocks are kept', () => {
+    expect(sanitizeProfile({ sandbox: ['basket', 'maze'] }).sandbox).toEqual(['basket', 'maze']);
   });
 });

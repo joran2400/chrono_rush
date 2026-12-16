@@ -68,6 +68,33 @@ function heroSnapshot(
   return key;
 }
 
+/** Grid cell sizes for a visible virtual width (shared by the scene and the prewarm). */
+function gridCell(vw: number): { cw: number; chH: number } {
+  const cellW = (vw - 28) / COLS;
+  const cellH = Math.round(cellW * 1.16);
+  return { cw: Math.round(cellW - 12), chH: Math.round(cellH - 12) };
+}
+
+/**
+ * Renders the Heroes grid textures (hero snapshots + rarity cards) a few per
+ * frame while another screen is idle, so opening the Heroes tab is instant.
+ */
+export function prewarmHeroes(scene: Phaser.Scene, vw: number, s: number): void {
+  const { cw, chH } = gridCell(vw);
+  const owned = new Set(services.profile.current.owned);
+  const queue = [...CHARACTERS];
+  const step = () => {
+    if (!scene.sys.isActive()) return;
+    const def = queue.shift();
+    if (!def) return;
+    const locked = !owned.has(def.id);
+    rarityCardTexture(scene, def.rarity, cw, chH, 24, locked);
+    heroSnapshot(scene, def, locked, cw * 0.25, s);
+    scene.time.delayedCall(16, step);
+  };
+  scene.time.delayedCall(400, step);
+}
+
 /** Shrinks a text so it fits `maxW` (virtual units). */
 function fit(txt: Phaser.GameObjects.Text, maxW: number): Phaser.GameObjects.Text {
   txt.setScale(1);
@@ -231,8 +258,7 @@ export class HeroesScene extends Phaser.Scene {
     const viewH = Math.max(160, gridBottom - gridTop);
     const cellW = (vw - 28) / COLS;
     const cellH = Math.round(cellW * 1.16);
-    const cw = Math.round(cellW - 12);
-    const chH = Math.round(cellH - 12);
+    const { cw, chH } = gridCell(vw);
     const grid = this.add.container(0, gridTop);
     root.add(grid);
     const maskG = this.make.graphics({}, false);

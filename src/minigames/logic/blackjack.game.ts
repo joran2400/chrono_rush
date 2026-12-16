@@ -7,7 +7,7 @@ import type { Lang } from '../sdk/types';
 
 /**
  * BLACKJACK - win ONE hand against the dealer. Cards: 2-10 face value,
- * J / Q / K = 10, Ace = 1 or 11. Hit (CARTE) to draw, Stand (RESTER) to let the
+ * J / Q / K = 10, Ace = 1 or 11. Hit (TIRER) to draw, Stand (RESTER) to let the
  * dealer play: the dealer reveals the hidden card and draws until 17 or more.
  * Over 21 = bust. A single hand is ~45% for a good player, so the player gets
  * several hands (3 at low levels, 2 at high levels); a tie (push) is replayed
@@ -404,7 +404,7 @@ const TEXT: Record<
   }
 > = {
   fr: {
-    hit: 'CARTE',
+    hit: 'TIRER',
     stand: 'RESTER',
     dealer: 'CROUPIER',
     you: 'TOI',

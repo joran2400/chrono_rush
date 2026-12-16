@@ -121,6 +121,44 @@ describe('basket', () => {
     expect(minVy).toBeLessThan(0);
   });
 
+  it('a ball that ends up dropping through the net always counts (rim bounces too)', () => {
+    const hoop = { x: 500, y: 400, gap: 110 };
+    for (let x0 = 400; x0 <= 600; x0 += 1.5) {
+      for (const vx of [-120, 0, 120, 260]) {
+        const b: Ball = { x: x0, y: 250, vx, vy: 0, touched: false, scored: false, floor: 0 };
+        let throughNet = false;
+        for (let i = 0; i < 400 && b.floor === 0; i++) {
+          physStep(b, hoop, 1000, 1 / 240);
+          // Center well inside the rim and below it, falling: visibly in the net.
+          if (Math.abs(b.x - hoop.x) < hoop.gap / 2 - 4 && b.y > hoop.y + 20 && b.y < hoop.y + 40)
+            throughNet = true;
+        }
+        if (throughNet) expect(b.scored, `x0=${x0} vx=${vx}`).toBe(true);
+      }
+    }
+  });
+
+  it('a hoop rising onto a falling ball still counts the basket', () => {
+    let missed = 0;
+    for (let k = 0; k < 200; k++) {
+      const b: Ball = {
+        x: 500,
+        y: 300 + k * 0.01,
+        vx: 0,
+        vy: 300,
+        touched: false,
+        scored: false,
+        floor: 0,
+      };
+      for (let i = 0; i < 400 && !b.scored && b.floor === 0; i++) {
+        // The hoop climbs 1.2 units per sub-step (fast drifting hoop).
+        physStep(b, { x: 500, y: 420 - i * 1.2, gap: 110 }, 1000, 1 / 240);
+      }
+      if (!b.scored) missed++;
+    }
+    expect(missed).toBe(0);
+  });
+
   it('the ball never sinks through the floor', () => {
     const hoop = { x: 500, y: 400, gap: 100 };
     const b: Ball = { x: 100, y: 300, vx: 300, vy: 900, touched: false, scored: false, floor: 0 };

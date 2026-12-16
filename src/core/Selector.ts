@@ -22,6 +22,11 @@ export interface SelectorOptions {
   noRepeatWindow?: number;
 }
 
+export interface SelectorSnapshot {
+  history: string[];
+  seen: Array<[string, number]>;
+}
+
 /**
  * Weighted mini-game picker:
  *  - never the same game twice in a row (nor the excluded one, e.g. on skip);
@@ -43,6 +48,18 @@ export class Selector {
     private readonly recent: readonly string[] = [],
   ) {
     if (entries.length === 0) throw new Error('Selector needs at least one mini-game');
+  }
+
+  /** Saveable state (history + appearance counts). */
+  snapshot(): SelectorSnapshot {
+    return { history: [...this.history], seen: [...this.seen.entries()] };
+  }
+
+  restore(s: SelectorSnapshot): void {
+    this.history.length = 0;
+    this.history.push(...s.history);
+    this.seen.clear();
+    for (const [id, n] of s.seen) this.seen.set(id, n);
   }
 
   /** Ids played in this run, in order. */

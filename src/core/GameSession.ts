@@ -11,7 +11,7 @@ import {
 import { Chrono } from './Chrono';
 import type { BalanceConfig } from './config';
 import { Rng } from './rng';
-import { Selector, type SelectorEntry } from './Selector';
+import { Selector, type SelectorEntry, type SelectorSnapshot } from './Selector';
 
 /** Everything a scene needs to launch one mini-game attempt. */
 export interface RoundInfo {
@@ -112,6 +112,33 @@ export interface LogEntry {
 }
 
 /**
+ * A run in progress, saved when the game is paused (or sent to background) so
+ * it can be picked up again even after the app was closed. JSON-safe.
+ */
+export interface SessionSnapshot {
+  v: 1;
+  seed: number;
+  perks: Perks;
+  tier: number;
+  roundIndex: number;
+  successes: number;
+  fails: number;
+  skipsUsed: number;
+  continuesUsed: number;
+  freeSkips: number;
+  shieldsLeft: number;
+  revivesLeft: number;
+  revivesUsed: number;
+  remaining: number;
+  survived: number;
+  current: RoundInfo;
+  rng: number;
+  selectorRng: number;
+  selector: SelectorSnapshot;
+  log: LogEntry[];
+}
+
+/**
  * The run state machine. It owns the chrono, the economy, the skips and the
  * selection. The score can only change through this class: the UI reads it,
  * never writes it.
@@ -122,6 +149,7 @@ export class GameSession {
   phase: SessionPhase = 'playing';
 
   private readonly rng: Rng;
+  private readonly selectorRng: Rng;
   private readonly selector: Selector;
   private readonly listeners: Array<(e: SessionEvent) => void> = [];
   private current!: RoundInfo;
@@ -148,7 +176,8 @@ export class GameSession {
   ) {
     this.perks = { ...NO_PERKS, ...perks };
     this.rng = new Rng(seed);
-    this.selector = new Selector(games, this.rng.fork(), cfg.selector, recentGames);
+    this.selectorRng = this.rng.fork();
+    this.selector = new Selector(games, this.selectorRng, cfg.selector, recentGames);
     this.chrono = new Chrono(
       Math.min(cfg.maxTime, cfg.startTime + this.perks.startBonus),
       cfg.maxTime,
@@ -205,6 +234,68 @@ export class GameSession {
     };
   }
 
+  /** State of a run in progress (null once it is over or before it started). */
+  snapshot(): SessionSnapshot | null {
+    if (!this.started || this.phase !== 'playing') return null;
+    return {
+      v: 1,
+      seed: this.seed,
+      perks: { ...this.perks },
+      tier: this.tierValue,
+      roundIndex: this.roundIndex,
+      successes: this.successes,
+      fails: this.fails,
+      skipsUsed: this.skipsUsed,
+      continuesUsed: this.continuesUsed,
+      freeSkips: this.freeSkips,
+      shieldsLeft: this.shieldsLeft,
+      revivesLeft: this.revivesLeft,
+      revivesUsed: this.revivesUsed,
+      remaining: this.chrono.remaining,
+      survived: this.chrono.survived,
+      current: { ...this.current },
+      rng: this.rng.getState(),
+      selectorRng: this.selectorRng.getState(),
+      selector: this.selector.snapshot(),
+      log: this.log.map((e) => ({ ...e })),
+    };
+  }
+
+  /**
+   * Rebuilds a saved run, paused, on its current round (replayed from the
+   * start). Null if the save is unusable (old format, unknown game).
+   */
+  static restore(
+    cfg: BalanceConfig,
+    games: readonly SelectorEntry[],
+    snap: SessionSnapshot | null | undefined,
+  ): GameSession | null {
+    if (!snap || snap.v !== 1 || !snap.current) return null;
+    if (!games.some((g) => g.id === snap.current.gameId)) return null;
+    if (!(snap.remaining > 0)) return null;
+    const s = new GameSession(cfg, games, snap.seed, snap.perks);
+    s.started = true;
+    s.tierValue = snap.tier;
+    s.roundIndex = snap.roundIndex;
+    s.successes = snap.successes;
+    s.fails = snap.fails;
+    s.skipsUsed = snap.skipsUsed;
+    s.continuesUsed = snap.continuesUsed;
+    s.freeSkips = snap.freeSkips;
+    s.shieldsLeft = snap.shieldsLeft;
+    s.revivesLeft = snap.revivesLeft;
+    s.revivesUsed = snap.revivesUsed;
+    s.chrono.remaining = snap.remaining;
+    s.chrono.survived = snap.survived;
+    s.current = { ...snap.current };
+    s.rng.setState(snap.rng);
+    s.selectorRng.setState(snap.selectorRng);
+    s.selector.restore(snap.selector);
+    s.log.push(...(snap.log ?? []));
+    s.chrono.paused = true;
+    return s;
+  }
+
   start(): RoundInfo {
     if (this.started) throw new Error('Session already started');
     this.started = true;
@@ -237,8 +328,8 @@ export class GameSession {
       gainFor(this.cfg, this.tierValue, perfect, this.current.long) * this.perks.gainMultiplier;
     this.record('success', perfect);
     this.successes++;
-    // A boss reward is never cut by the chrono cap: beating one always pays in full.
-    const added = this.chrono.add(gain, !this.current.isBoss);
+    // Every gain (bosses included) is capped at maxTime.
+    const added = this.chrono.add(gain);
     this.emit({ type: 'time', delta: added, reason: 'success' });
     this.tierValue++;
     return this.newRound(this.selector.next());

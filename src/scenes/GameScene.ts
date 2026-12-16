@@ -11,6 +11,7 @@ import { formatTime, getLang, t, tVariant } from '../core/i18n';
 import { randomSeed } from '../core/rng';
 import { MiniGameRegistry } from '../minigames/registry';
 import { services } from '../services';
+import type { SavedRun } from '../services/RunSaveService';
 import { lifecycle } from '../services/lifecycle';
 import { PRODUCTS } from '../services/MonetizationService';
 import { computeLayout, createRoot, type Layout } from '../ui/layout';
@@ -28,7 +29,13 @@ import {
   label,
   PillButton,
 } from '../ui/widgets';
-import { characterById, levelOf, perksFor, type CharacterDef } from '../core/characters';
+import {
+  characterById,
+  levelOf,
+  perksFor,
+  SANDBOX_UNLOCK_LEVEL,
+  type CharacterDef,
+} from '../core/characters';
 import { CharacterView } from '../ui/CharacterView';
 import type { GameResult } from '../core/stats';
 
@@ -128,7 +135,8 @@ export class GameScene extends Phaser.Scene {
     super('Game');
   }
 
-  create(): void {
+  create(data?: { resume?: SavedRun }): void {
+    const saved = data?.resume ?? null;
     this.layout = computeLayout(this);
     const { vw, vh, safeTop, safeBottom } = this.layout;
     this.root = createRoot(this, this.layout);
@@ -168,7 +176,7 @@ export class GameScene extends Phaser.Scene {
     this.lastTickSecond = -1;
 
     const profile = services.profile.current;
-    this.heroDef = characterById(profile.selected);
+    this.heroDef = characterById(saved?.hero ?? profile.selected);
     this.known = new Set(profile.knownGames);
     this.buildHud();
     this.buildIntro();
@@ -177,20 +185,32 @@ export class GameScene extends Phaser.Scene {
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.forwardPointer('move', p));
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.forwardPointer('up', p));
 
-    this.session = new GameSession(
-      defaultBalance,
-      MiniGameRegistry.selectorEntries(),
-      randomSeed(),
-      perksFor(this.heroDef, levelOf(profile, this.heroDef.id)),
-      profile.recentGames,
-    );
+    const restored = saved
+      ? GameSession.restore(defaultBalance, MiniGameRegistry.selectorEntries(), saved.session)
+      : null;
+    if (saved && !restored) void services.runSave.clear();
+    if (restored && saved) {
+      this.runGames = [...saved.games];
+      this.skipsTaken = saved.skips;
+    }
+    this.session =
+      restored ??
+      new GameSession(
+        defaultBalance,
+        MiniGameRegistry.selectorEntries(),
+        randomSeed(),
+        perksFor(this.heroDef, levelOf(profile, this.heroDef.id)),
+        profile.recentGames,
+      );
     const off = this.session.on((e) => this.onSessionEvent(e));
     // Auto-pause when the app goes to background; back button = pause.
     const offPause = lifecycle.onPause(() => this.openPause());
     const offBack = lifecycle.onBack(() =>
       this.overlay && this.session.paused ? this.resumeFromPause() : this.openPause(),
     );
-    services.analytics.track('run_start', { seed: this.session.seed, hero: this.heroDef.id });
+    if (!restored) {
+      services.analytics.track('run_start', { seed: this.session.seed, hero: this.heroDef.id });
+    }
     this.events.once('shutdown', () => {
       off();
       offPause();
@@ -198,9 +218,16 @@ export class GameScene extends Phaser.Scene {
       services.audio.stopMusic();
       this.host.destroy();
     });
-    services.audio.startMusic();
-    const first = this.session.start();
-    this.beginRound(first);
+    if (restored) {
+      // Back where the player left: same round (replayed), paused.
+      this.beginRound(this.session.round);
+      this.time.delayedCall(50, () => this.openPause());
+    } else {
+      services.audio.startMusic();
+      const first = this.session.start();
+      this.beginRound(first);
+      this.saveRun();
+    }
 
     if (import.meta.env.DEV) this.exposeDebug();
   }
@@ -647,6 +674,8 @@ export class GameScene extends Phaser.Scene {
       case 'round':
         this.clearAnnounce();
         this.pending = e.round;
+        // Deferred: the session finishes its bookkeeping first.
+        this.time.delayedCall(0, () => this.saveRun());
         this.phase = 'transition';
         this.phaseLeft = this.session.cfg.transitionDuration;
         break;
@@ -696,6 +725,7 @@ export class GameScene extends Phaser.Scene {
       }
       case 'timeUp':
         this.phase = 'timeUp';
+        void services.runSave.clear();
         services.audio.stopMusic();
         services.audio.play('timeUp');
         services.haptics.warning();
@@ -714,6 +744,8 @@ export class GameScene extends Phaser.Scene {
     this.host.start(def, round.difficulty, round.seed, {
       success: (perfect) => {
         this.track(round, true, perfect);
+        if (round.playLevel >= SANDBOX_UNLOCK_LEVEL)
+          void services.profile.unlockSandbox(round.gameId);
         this.session.reportSuccess(perfect);
       },
       fail: () => {
@@ -846,242 +878,225 @@ export class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: g, alpha: 1, duration: 160 });
   }
 
-  /** "Ça chauffe ! NIVEAU 4" band (the catchphrase varies), colored by the new level. */
+  /**
+   * Level up: a flat cartoon sticker (ink outline, hard shadow) drops in,
+   * the level number flips from the old one to the new one, the hero cheers
+   * on its corner and the 10 level pips fill up.
+   */
   private buildLevelUp(layer: Phaser.GameObjects.Container, level: number): void {
     const { vw } = this.layout;
     const levels = this.session.cfg.difficulty.levels;
     const color = levelColor(level, levels);
-    this.veil(layer, COLORS.bg, 0.7);
-    layer.add(glow(this, vw / 2, 0, 330, color, 0.45));
+    this.veil(layer, COLORS.bg, 0.78);
 
-    const band = this.add.graphics();
-    const bh = 300;
-    band.fillStyle(mix(color, COLORS.bg, 0.72), 0.96);
-    band.fillRect(0, -bh / 2, vw, bh);
-    band.fillStyle(color, 1);
-    band.fillRect(0, -bh / 2, vw, 7);
-    band.fillRect(0, bh / 2 - 7, vw, 7);
-    layer.add(band);
-    band.setScale(1, 0);
-    this.tweens.add({ targets: band, scaleY: 1, duration: 220, ease: 'Back.easeOut' });
-
-    const title = label(
-      this,
-      vw / 2,
-      -86,
-      tVariant('game.levelUp', Math.random()),
-      46,
-      COLORS.white,
-    );
-    title.setShadow(0, 3, 'rgba(0,0,0,0.5)', 4, false, true);
-    const big = label(this, vw / 2, 6, t('game.levelUpSub', { n: level }), 104, color);
-    big.setStroke(css(INK), 12).setShadow(0, 6, 'rgba(0,0,0,0.5)', 6, true, true);
-    big.setScale(Math.min(1, (vw - 60) / Math.max(1, big.width)));
-    const bigScale = big.scale;
-    layer.add([title, big]);
-    title.setX(vw / 2 - 260).setAlpha(0);
-    this.tweens.add({ targets: title, x: vw / 2, alpha: 1, duration: 260, ease: 'Cubic.easeOut' });
-    big.setScale(bigScale * 0.2).setAlpha(0);
-    this.tweens.add({
-      targets: big,
-      scale: bigScale,
-      alpha: 1,
-      delay: 120,
-      duration: 340,
-      ease: 'Back.easeOut',
-    });
-    this.tweens.add({
-      targets: big,
-      angle: { from: -3, to: 3 },
-      delay: 460,
-      duration: 260,
-      yoyo: true,
-      repeat: 2,
-      ease: 'Sine.easeInOut',
-    });
-
-    // 10-segment gauge, the new segment lights up.
-    const sw = 40;
-    const gap = 8;
-    const gw = levels * sw + (levels - 1) * gap;
-    const gx = vw / 2 - gw / 2;
-    const gy = 96;
-    const gauge = this.add.graphics();
-    for (let i = 1; i <= levels; i++) {
-      const x = gx + (i - 1) * (sw + gap);
-      gauge.fillStyle(i < level ? levelColor(i, levels) : 0x000000, i < level ? 1 : 0.4);
-      gauge.fillRoundedRect(x, gy, sw, 22, 8);
+    const card = this.add.container(vw / 2, 0);
+    const w = Math.min(520, vw - 100);
+    const h = 400;
+    const g = this.add.graphics();
+    stickerRect(g, -w / 2, -h / 2, w, h, 48, color);
+    // Halftone dots in the top corner: a printed, hand-made touch.
+    g.fillStyle(0xffffff, 0.22);
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c <= r; c++) {
+        g.fillCircle(w / 2 - 44 - c * 26, -h / 2 + 40 + (r - c) * 26, 7 - r * 1.2);
+      }
     }
-    const seg = this.add.graphics();
-    seg.fillStyle(color, 1);
-    seg.fillRoundedRect(-sw / 2, -11, sw, 22, 8);
-    seg.fillStyle(0xffffff, 0.5);
-    seg.fillRoundedRect(-sw / 2 + 4, -8, sw - 8, 6, 3);
-    seg.setPosition(gx + (level - 1) * (sw + gap) + sw / 2, gy + 11).setScale(0);
-    layer.add([gauge, seg]);
+    card.add(g);
+    const word = label(this, 0, -h / 2 + 64, t('game.levelWord'), 44, INK);
+    card.add(word);
+
+    // Number disc: the old level flips into the new one.
+    const disc = this.add.graphics();
+    disc.fillStyle(INK, 1);
+    disc.fillCircle(0, 14 + 8, 112);
+    disc.fillCircle(0, 14, 112);
+    disc.fillStyle(0xffffff, 1);
+    disc.fillCircle(0, 14, 102);
+    card.add(disc);
+    const oldN = label(this, 0, 14, String(Math.max(1, level - 1)), 140, INK);
+    const newN = label(this, 0, 14, String(level), 140, INK).setScale(1, 0);
+    card.add([oldN, newN]);
     this.tweens.add({
-      targets: seg,
-      scale: 1,
-      delay: 380,
-      duration: 360,
-      ease: 'Back.easeOut',
-      onStart: () => {
-        this.setHudLevel(level, true);
+      targets: oldN,
+      scaleY: 0,
+      delay: 520,
+      duration: 120,
+      ease: 'Quad.easeIn',
+      onComplete: () => {
+        this.tweens.add({ targets: newN, scaleY: 1, duration: 200, ease: 'Back.easeOut' });
         services.audio.play('pop');
+        this.setHudLevel(level, true);
       },
     });
 
+    // Level pips under the disc.
+    const pip = 26;
+    const gap = 10;
+    const gw = levels * pip + (levels - 1) * gap;
+    const pips = this.add.graphics();
+    const drawPips = (lit: number) => {
+      pips.clear();
+      for (let i = 1; i <= levels; i++) {
+        const x = -gw / 2 + (i - 1) * (pip + gap) + pip / 2;
+        pips.fillStyle(INK, 1);
+        pips.fillCircle(x, h / 2 - 34, pip / 2 + 3);
+        pips.fillStyle(i <= lit ? 0xffffff : mix(color, INK, 0.45), 1);
+        pips.fillCircle(x, h / 2 - 34, pip / 2 - 1);
+      }
+    };
+    drawPips(level - 1);
+    this.time.delayedCall(700, () => pips.active && drawPips(level));
+    card.add(pips);
+
+    // The hero cheers on the sticker's corner.
+    const hero = new CharacterView(this, -w / 2 + 40, -h / 2 + 6, this.heroDef, 46);
+    hero.setMood('happy');
+    card.add(hero);
+
+    layer.add(card);
+    card.setY(-700).setAngle(-12);
+    this.tweens.add({ targets: card, y: 0, duration: 420, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: card, angle: -3, duration: 520, ease: 'Back.easeOut' });
+    this.time.delayedCall(420, () => {
+      if (!hero.active) return;
+      hero.cheer();
+      services.haptics.impact('medium');
+    });
+
+    // A few flat stars popping around.
+    const spots = [
+      [-w / 2 - 10, h / 2 - 20, 26, COLORS.yellow],
+      [w / 2 + 6, -h / 2 + 120, 20, 0xffffff],
+      [w / 2 - 20, h / 2 + 10, 30, color],
+    ] as const;
+    spots.forEach(([x, y, r, c], i) => {
+      const st = this.add.graphics();
+      drawStar(st, 0, 0, r, c);
+      st.setPosition(vw / 2 + x, y).setScale(0);
+      layer.add(st);
+      this.tweens.add({
+        targets: st,
+        scale: 1,
+        angle: 40,
+        delay: 480 + i * 90,
+        duration: 260,
+        ease: 'Back.easeOut',
+      });
+    });
     services.audio.play('continue');
-    services.haptics.impact('medium');
-    const rgb = Phaser.Display.Color.IntegerToRGB(color);
-    this.cameras.main.flash(180, rgb.r, rgb.g, rgb.b);
   }
 
-  /** Big dramatic BOSS banner: hazard stripes, slam, shake, then the boss level. */
+  /**
+   * BOSS: a comic panel slashes across the screen, a yellow burst slams
+   * "BOSS" in, the hero looks worried on one side, the level tag on the other.
+   */
   private buildBoss(layer: Phaser.GameObjects.Container, level: number, tier: number): void {
     const { vw } = this.layout;
-    this.veil(layer, 0x14040e, 0.85);
-    layer.add(glow(this, vw / 2, 0, 420, COLORS.magenta, 0.55));
-    layer.add(glow(this, vw / 2, 0, 240, COLORS.red, 0.4));
+    this.veil(layer, 0x0d0612, 0.93);
 
-    const bh = 400;
-    const band = this.add.graphics();
-    band.fillStyle(0x2a0820, 0.97);
-    band.fillRect(0, -bh / 2, vw, bh);
-    band.fillStyle(COLORS.magenta, 0.14);
-    band.fillRect(0, -bh / 2 + 40, vw, bh - 80);
-    layer.add(band);
-    band.setScale(1, 0);
-    this.tweens.add({ targets: band, scaleY: 1, duration: 200, ease: 'Cubic.easeOut' });
-
-    // Scrolling hazard stripes along both edges.
-    for (const side of [-1, 1]) {
-      const stripes = this.add.graphics();
-      const sh = 30;
-      const y = side < 0 ? -bh / 2 : bh / 2 - sh;
-      stripes.fillStyle(COLORS.red, 1);
-      stripes.fillRect(-120, y, vw + 240, sh);
-      stripes.fillStyle(INK, 1);
-      for (let x = -120; x < vw + 120; x += 60) {
-        stripes.fillPoints(
-          [
-            new Phaser.Geom.Point(x, y + sh),
-            new Phaser.Geom.Point(x + 30, y),
-            new Phaser.Geom.Point(x + 60, y),
-            new Phaser.Geom.Point(x + 30, y + sh),
-          ],
-          true,
-        );
-      }
-      layer.add(stripes);
-      this.tweens.add({
-        targets: stripes,
-        x: side * 60,
-        duration: 600,
-        repeat: -1,
-      });
+    // Slanted red panel (ink outline + hard shadow).
+    const panel = this.add.graphics();
+    const ph = 330;
+    const slant = 70;
+    const quad = (dy: number, grow: number) => [
+      new Phaser.Geom.Point(-40, -ph / 2 + slant + dy - grow),
+      new Phaser.Geom.Point(vw + 40, -ph / 2 + dy - grow),
+      new Phaser.Geom.Point(vw + 40, ph / 2 - slant + dy + grow),
+      new Phaser.Geom.Point(-40, ph / 2 + dy + grow),
+    ];
+    panel.fillStyle(0x000000, 0.45);
+    panel.fillPoints(quad(18, 0), true);
+    panel.fillStyle(INK, 1);
+    panel.fillPoints(quad(0, 8), true);
+    panel.fillStyle(COLORS.red, 1);
+    panel.fillPoints(quad(0, 0), true);
+    // Speed lines inside the panel.
+    panel.fillStyle(0xffffff, 0.12);
+    for (let i = 0; i < 6; i++) {
+      const y = -ph / 2 + 70 + i * 42;
+      panel.fillRect(-40, y - (i * slant) / 8, vw + 80, 6);
     }
+    layer.add(panel);
+    panel.setX(-vw - 80);
+    this.tweens.add({ targets: panel, x: 0, duration: 260, ease: 'Cubic.easeOut' });
 
-    const tierTxt = label(this, vw / 2, -142, t('game.stage', { n: tier + 1 }), 28, COLORS.yellow);
-    tierTxt.setAlpha(0);
-    const big = label(this, vw / 2, -50, t('game.boss'), 176, COLORS.white);
-    big.setStroke(css(COLORS.magenta), 14).setShadow(0, 8, 'rgba(0,0,0,0.6)', 8, true, true);
-    // "NIVEAU 7 !" pill colored by the boss level, then "3 niveaux au-dessus !".
-    const levels = this.session.cfg.difficulty.levels;
-    const lc = levelColor(Math.min(level, levels), levels);
-    const sub = this.add.container(vw / 2, 64);
-    const subTxt = label(this, 0, -2, t('game.bossSub', { n: level }), 50, INK);
-    const pw = subTxt.width + 64;
-    const pill = this.add.graphics();
-    pill.fillStyle(0x000000, 0.4);
-    pill.fillRoundedRect(-pw / 2, -32 + 6, pw, 64, 32);
-    pill.fillStyle(lc, 1);
-    pill.fillRoundedRect(-pw / 2, -32, pw, 64, 32);
-    pill.fillStyle(0xffffff, 0.3);
-    pill.fillRoundedRect(-pw / 2 + 12, -27, pw - 24, 20, 10);
-    sub.add([pill, subTxt]);
-    const subScale = Math.min(1, (vw - 80) / pw);
-    sub.setAlpha(0);
-    const above = label(
-      this,
-      vw / 2,
-      124,
-      tVariant('game.bossLine', Math.random()),
-      30,
-      COLORS.yellow,
-    );
-    above.setShadow(0, 3, 'rgba(0,0,0,0.5)', 4, false, true).setAlpha(0);
-    layer.add([tierTxt, big, sub, above]);
-    this.tweens.add({ targets: above, alpha: 1, delay: 820, duration: 240 });
-
-    big.setScale(2.6).setAlpha(0);
+    // Burst + BOSS.
+    const burst = this.add.graphics();
+    drawBurst(burst, 0, 0, 230, 150, 14, COLORS.yellow);
+    const word = label(this, 0, -4, t('game.boss'), 132, INK);
+    const slam = this.add.container(vw / 2 + 40, -16, [burst, word]);
+    slam.setAngle(-6);
+    layer.add(slam);
+    slam.setScale(2.4).setAlpha(0);
     this.tweens.add({
-      targets: big,
+      targets: slam,
       scale: 1,
       alpha: 1,
-      delay: 120,
-      duration: 280,
+      delay: 200,
+      duration: 240,
       ease: 'Cubic.easeIn',
       onComplete: () => {
-        this.cameras.main.shake(380, 0.014);
+        this.cameras.main.shake(300, 0.012);
         services.haptics.impact('heavy');
         this.tweens.add({
-          targets: big,
-          scale: 1.06,
-          duration: 380,
+          targets: burst,
+          angle: 8,
+          duration: 900,
           yoyo: true,
           repeat: -1,
           ease: 'Sine.easeInOut',
         });
       },
     });
-    this.tweens.add({ targets: tierTxt, alpha: 1, delay: 420, duration: 200 });
-    sub.setScale(subScale * 0.6);
-    this.tweens.add({
-      targets: sub,
-      alpha: 1,
-      scale: subScale,
-      delay: 520,
-      duration: 280,
-      ease: 'Back.easeOut',
-    });
+
+    // The hero, worried, bottom left of the panel.
+    const hero = new CharacterView(this, 110, 96, this.heroDef, 58);
+    hero.setMood('scared');
+    layer.add(hero);
+    hero.setX(-120);
+    this.tweens.add({ targets: hero, x: 110, delay: 300, duration: 300, ease: 'Back.easeOut' });
+
+    // Level tag (ink label) + stage, bottom right.
+    const levels = this.session.cfg.difficulty.levels;
+    const lc = levelColor(Math.min(level, levels), levels);
+    const tagTxt = label(this, 0, -2, t('game.levelUpSub', { n: level }), 40, COLORS.white);
+    const tw = tagTxt.width + 50;
+    const tag = this.add.graphics();
+    tag.fillStyle(0x000000, 0.4);
+    tag.fillRoundedRect(-tw / 2, -30 + 8, tw, 60, 14);
+    tag.fillStyle(INK, 1);
+    tag.fillRoundedRect(-tw / 2, -30, tw, 60, 14);
+    tag.fillStyle(lc, 1);
+    tag.fillRoundedRect(-tw / 2, 18, tw, 12, { tl: 0, tr: 0, bl: 14, br: 14 });
+    const stage = label(this, 0, 56, t('game.stage', { n: tier + 1 }), 24, COLORS.white);
+    const tagC = this.add.container(vw - 40 - tw / 2, 160, [tag, tagTxt, stage]);
+    tagC.setAngle(4).setScale(0);
+    layer.add(tagC);
+    this.tweens.add({ targets: tagC, scale: 1, delay: 560, duration: 260, ease: 'Back.easeOut' });
 
     services.audio.play('boss');
     this.time.delayedCall(400, () => services.audio.play('boss'));
     services.haptics.warning();
-    this.cameras.main.flash(320, 255, 40, 120);
   }
 
   /** "BOSS VAINCU ! +25 s" celebration. */
   private buildVictory(layer: Phaser.GameObjects.Container, gain: number): void {
     const { vw, vh } = this.layout;
-    this.veil(layer, COLORS.bg, 0.65);
-    layer.add(glow(this, vw / 2, 0, 360, COLORS.yellow, 0.4));
+    this.veil(layer, COLORS.bg, 0.72);
+    const sw = Math.min(560, vw - 90);
     const band = this.add.graphics();
-    const bh = 280;
-    band.fillStyle(mix(COLORS.yellow, COLORS.bg, 0.78), 0.96);
-    band.fillRect(0, -bh / 2, vw, bh);
-    band.fillStyle(COLORS.yellow, 1);
-    band.fillRect(0, -bh / 2, vw, 7);
-    band.fillRect(0, bh / 2 - 7, vw, 7);
-    layer.add(band);
-    band.setScale(1, 0);
-    this.tweens.add({ targets: band, scaleY: 1, duration: 220, ease: 'Back.easeOut' });
+    stickerRect(band, -sw / 2, -130, sw, 260, 44, COLORS.yellow);
+    const bandC = this.add.container(vw / 2, 0, [band]);
+    layer.add(bandC);
+    bandC.setScale(0.2);
+    this.tweens.add({ targets: bandC, scale: 1, duration: 300, ease: 'Back.easeOut' });
 
-    const title = label(
-      this,
-      vw / 2,
-      -44,
-      tVariant('game.bossCleared', Math.random()),
-      78,
-      COLORS.yellow,
-    );
-    title.setStroke(css(INK), 10).setShadow(0, 5, 'rgba(0,0,0,0.5)', 6, true, true);
-    title.setScale(Math.min(1, (vw - 60) / Math.max(1, title.width)));
+    const title = label(this, vw / 2, -44, tVariant('game.bossCleared', Math.random()), 70, INK);
+    title.setScale(Math.min(1, (sw - 60) / Math.max(1, title.width)));
     const ts = title.scale;
     const secs = Math.round(gain * 10) / 10;
-    const g = label(this, vw / 2, 62, `+${secs}s`, 84, COLORS.green);
-    g.setStroke(css(INK), 10);
+    const g = label(this, vw / 2, 56, `+${secs}s`, 84, COLORS.white);
+    g.setStroke(css(INK), 12);
     layer.add([title, g]);
     title.setScale(ts * 0.3);
     this.tweens.add({ targets: title, scale: ts, duration: 320, ease: 'Back.easeOut' });
@@ -1245,9 +1260,23 @@ export class GameScene extends Phaser.Scene {
     this.overlay = null;
   }
 
+  /** Saves the run in progress (pause, background, each new round). */
+  private saveRun(): void {
+    const snap = this.session.snapshot();
+    if (!snap) return;
+    void services.runSave.save({
+      session: snap,
+      hero: this.heroDef.id,
+      games: [...this.runGames],
+      skips: this.skipsTaken,
+      at: Date.now(),
+    });
+  }
+
   openPause(): void {
     if (this.phase === 'timeUp' || this.phase === 'over' || this.overlay) return;
     this.session.pause();
+    this.saveRun();
     services.audio.stopMusic();
     const { vw, vh } = this.layout;
     const c = this.makeOverlay();
@@ -1399,6 +1428,11 @@ export class GameScene extends Phaser.Scene {
     services.audio.startMusic();
   }
 
+  /**
+   * Time-up screen, flat cartoon style: a tilted title sticker, the time held,
+   * the "+45 s" offer card, the rewarded-ad button, the continues left as
+   * pips and a discreet way out.
+   */
   private openTimeUp(): void {
     this.clearAnnounce();
     this.introLayer.setVisible(false);
@@ -1408,17 +1442,49 @@ export class GameScene extends Phaser.Scene {
     const c = this.makeOverlay();
     // The ad button sits at 47 % of the height (the e2e smoke test taps there).
     const adY = vh * 0.47;
-    const cardW = Math.min(620, vw - 60);
-    const cardH = 214;
-    const cardTop = adY - 100 - cardH;
-    const titleY = can ? Math.max(safeTop + 80, cardTop - 170) : vh * 0.3;
-    c.add(glow(this, vw / 2, titleY, 320, COLORS.red, 0.25));
-    const title = label(this, vw / 2, titleY, t('timeup.title'), 80, COLORS.red);
-    title.setScale(Math.min(1, (vw - 60) / Math.max(1, title.width)));
-    c.add(title);
-    c.add(
-      label(this, vw / 2, titleY + 80, formatTime(this.session.chrono.survived), 56, COLORS.white),
-    );
+    const cardW = Math.min(600, vw - 80);
+    const cardH = 200;
+    const cardTop = adY - 96 - cardH;
+    const titleY = can ? Math.max(safeTop + 90, cardTop - 190) : vh * 0.3;
+
+    // Title sticker + alarm clock.
+    const title = label(this, 0, -4, t('timeup.title'), 58, COLORS.white);
+    const tw = Math.min(vw - 120, title.width + 150);
+    title.setScale(Math.min(1, (tw - 150) / Math.max(1, title.width)));
+    const tg = this.add.graphics();
+    stickerRect(tg, -tw / 2, -54, tw, 108, 30, COLORS.red);
+    const clock = this.add.graphics();
+    clock.fillStyle(INK, 1);
+    clock.fillCircle(0, 0, 46);
+    clock.fillStyle(0xffffff, 1);
+    clock.fillCircle(0, 0, 37);
+    clock.fillStyle(INK, 1);
+    clock.fillRoundedRect(-3, -28, 6, 30, 3);
+    clock.fillRoundedRect(-3, -3, 22, 6, 3);
+    clock.fillCircle(0, 0, 6);
+    clock.fillCircle(-30, -38, 12);
+    clock.fillCircle(30, -38, 12);
+    clock.setPosition(-tw / 2 + 50, -4);
+    title.setX(32);
+    const head = this.add.container(vw / 2, titleY, [tg, title, clock]).setAngle(-3);
+    c.add(head);
+    head.setScale(0.3);
+    this.tweens.add({ targets: head, scale: 1, duration: 300, ease: 'Back.easeOut' });
+    this.tweens.add({
+      targets: clock,
+      angle: { from: -12, to: 12 },
+      duration: 70,
+      yoyo: true,
+      repeat: 5,
+    });
+    // Time held, in an ink chip.
+    const held = label(this, 0, 0, formatTime(this.session.chrono.survived), 40, COLORS.white);
+    const hw = held.width + 50;
+    const hg = this.add.graphics();
+    hg.fillStyle(INK, 0.9);
+    hg.fillRoundedRect(-hw / 2, -30, hw, 60, 30);
+    c.add(this.add.container(vw / 2, titleY + 104, [hg, held]));
+
     let busy = false;
     const status = label(this, vw / 2, vh * 0.4, '', 26, COLORS.orange, false);
     /** Runs a monetization flow; continues the run only if it succeeded. */
@@ -1449,40 +1515,45 @@ export class GameScene extends Phaser.Scene {
     if (can) {
       c.add(this.offerCard(cardW, cardH, cardTop, () => void attempt('purchase')));
 
-      // "— or —" divider.
-      const orY = adY - 74;
-      const or = label(this, vw / 2, orY, t('timeup.or'), 24, COLORS.dim, false);
-      const line = this.add.graphics();
-      line.lineStyle(2, COLORS.dim, 0.35);
-      line.lineBetween(vw / 2 - 150, orY, vw / 2 - or.width / 2 - 16, orY);
-      line.lineBetween(vw / 2 + or.width / 2 + 16, orY, vw / 2 + 150, orY);
-      c.add([line, or]);
+      // Rewarded ad: green sticker button with a play icon.
+      const bw = Math.min(520, vw - 120);
+      const ring = this.add.graphics();
+      ring.fillStyle(INK, 1);
+      ring.fillRoundedRect(-bw / 2 - 8, -48 - 8, bw + 16, 96 + 16, 34);
+      const ad = new Button(
+        this,
+        0,
+        0,
+        bw,
+        96,
+        '      ' + t('timeup.ad', { s: cfg.continue.adSeconds }),
+        () => void attempt('ad'),
+        { stroke: COLORS.green, fontSize: 32, radius: 28 },
+      );
+      const icon = this.add.graphics();
+      icon.fillStyle(INK, 1);
+      icon.fillCircle(0, 0, 24);
+      icon.fillStyle(0xffffff, 1);
+      icon.fillTriangle(-7, -12, -7, 12, 13, 0);
+      icon.setPosition(-ad.label.width / 2 - 6, -4);
+      ad.add(icon);
+      c.add(this.add.container(vw / 2, adY, [ring, ad]));
 
-      c.add(
-        new Button(
-          this,
-          vw / 2,
-          adY,
-          Math.min(540, vw - 100),
-          96,
-          t('timeup.ad', { s: cfg.continue.adSeconds }),
-          () => void attempt('ad'),
-          { stroke: COLORS.green, fontSize: 32 },
-        ),
-      );
-      c.add(
-        label(
-          this,
-          vw / 2,
-          adY + 90,
-          t('timeup.left', { n: this.session.continuesLeft }),
-          24,
-          COLORS.dim,
-          false,
-        ),
-      );
-      status.setY(adY + 130);
-      endY = adY + 220;
+      // Continues left: one pip each.
+      const max = cfg.continue.maxPerRun;
+      const left = this.session.continuesLeft;
+      const pips = this.add.graphics();
+      for (let i = 0; i < max; i++) {
+        const x = vw / 2 + (i - (max - 1) / 2) * 34;
+        pips.fillStyle(INK, 1);
+        pips.fillCircle(x, adY + 92, 12);
+        pips.fillStyle(i < left ? COLORS.green : COLORS.panelLight, 1);
+        pips.fillCircle(x, adY + 92, 8);
+      }
+      c.add(pips);
+      c.add(label(this, vw / 2, adY + 128, t('timeup.left', { n: left }), 22, COLORS.dim, false));
+      status.setY(adY + 166);
+      endY = adY + 240;
     }
     c.add(status);
     c.add(
@@ -1490,27 +1561,27 @@ export class GameScene extends Phaser.Scene {
         this,
         vw / 2,
         endY,
-        420,
-        86,
+        360,
+        76,
         t('timeup.end'),
         () => {
           this.closeOverlay();
           this.session.end();
         },
-        { stroke: COLORS.red, fontSize: 30 },
+        { stroke: COLORS.panelLight, fontSize: 28 },
       ),
     );
     // The hero waits for the decision, worried (only if there is room).
-    const room = vh - safeBottom - (endY + 60);
-    if (room > 230) {
-      const size = Math.min(80, room / 3.2);
-      const hero = new CharacterView(this, vw / 2, endY + 60 + room * 0.45, this.heroDef, size);
+    const room = vh - safeBottom - (endY + 50);
+    if (room > 200) {
+      const size = Math.min(76, room / 3.2);
+      const hero = new CharacterView(this, vw / 2, endY + 50 + room * 0.45, this.heroDef, size);
       hero.setMood('sad');
       c.add(hero);
     }
   }
 
-  /** Highlighted "+45 s for 0,99 €" card of the time-up screen. */
+  /** "+45 s" offer: cream sticker card, ribbon tag, price button. */
   private offerCard(
     w: number,
     h: number,
@@ -1520,68 +1591,48 @@ export class GameScene extends Phaser.Scene {
     const { vw } = this.layout;
     const cfg = this.session.cfg;
     const card = this.add.container(vw / 2, top + h / 2);
-    const halo = glow(this, 0, 0, w * 0.62, COLORS.yellow, 0.22);
-    this.tweens.add({
-      targets: halo,
-      alpha: 0.4,
-      duration: 900,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
     const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.35);
-    g.fillRoundedRect(-w / 2, -h / 2 + 10, w, h, 36);
-    g.fillStyle(COLORS.panel, 1);
-    g.fillRoundedRect(-w / 2, -h / 2, w, h, 36);
-    g.fillStyle(COLORS.yellow, 0.1);
-    g.fillRoundedRect(-w / 2, -h / 2, w, h, 36);
-    g.fillStyle(0xffffff, 0.05);
-    g.fillRoundedRect(-w / 2 + 14, -h / 2 + 12, w - 28, h * 0.36, 26);
-    g.lineStyle(4, COLORS.yellow, 1);
-    g.strokeRoundedRect(-w / 2, -h / 2, w, h, 36);
+    stickerRect(g, -w / 2, -h / 2, w, h, 36, 0xfff3d6);
+    // Diagonal soft stripes on the left half.
+    g.fillStyle(COLORS.yellow, 0.28);
+    g.fillRoundedRect(-w / 2 + 16, -h / 2 + 16, w - 260, h - 32, 26);
     g.setInteractive(
       new Phaser.Geom.Rectangle(-w / 2, -h / 2, w, h),
       Phaser.Geom.Rectangle.Contains,
     );
     g.on('pointerdown', buy);
 
-    // Ribbon tag on the top edge.
-    const tag = label(this, 0, -h / 2, t('timeup.offerTag'), 22, INK);
+    // Tilted ribbon tag on the top-left corner.
+    const tag = label(this, 0, 0, t('timeup.offerTag'), 22, INK);
     const tw = tag.width + 40;
     const rg = this.add.graphics();
-    rg.fillStyle(mix(COLORS.yellow, 0x000000, 0.3), 1);
-    rg.fillRoundedRect(-tw / 2, -h / 2 - 19 + 4, tw, 38, 19);
+    rg.fillStyle(INK, 1);
+    rg.fillRoundedRect(-tw / 2 - 5, -22, tw + 10, 44, 12);
     rg.fillStyle(COLORS.yellow, 1);
-    rg.fillRoundedRect(-tw / 2, -h / 2 - 19, tw, 38, 19);
+    rg.fillRoundedRect(-tw / 2, -17, tw, 34, 9);
+    const ribbon = this.add.container(-w / 2 + tw / 2 + 10, -h / 2 - 4, [rg, tag]).setAngle(-5);
 
     // Left: "+45 s" + caption. Right: the price button.
-    const colX = -w / 2 + (w - 250) / 2 + 4;
+    const colW = w - 290;
+    const colX = -w / 2 + 16 + colW / 2 + 8;
     const secs = label(
       this,
       colX,
-      -18,
+      -14,
       t('timeup.offerSeconds', { s: cfg.continue.purchaseSeconds }),
-      100,
-      COLORS.yellow,
+      92,
+      INK,
     );
-    secs.setStroke(css(INK), 8).setShadow(0, 5, 'rgba(0,0,0,0.45)', 4, true, true);
-    const colW = w - 270;
-    secs.setScale(Math.min(1, colW / Math.max(1, secs.width)));
-    const capt = label(this, colX, 60, t('timeup.offerText'), 27, COLORS.white);
-    capt.setScale(Math.min(1, colW / Math.max(1, capt.width)));
+    secs.setScale(Math.min(1, (colW - 20) / Math.max(1, secs.width)));
+    const capt = label(this, colX, 58, t('timeup.offerText'), 24, mix(INK, COLORS.white, 0.25));
+    capt.setScale(Math.min(1, (colW - 20) / Math.max(1, capt.width)));
+    const pring = this.add.graphics();
+    pring.fillStyle(INK, 1);
+    pring.fillRoundedRect(w / 2 - 125 - 103 - 7, 6 - 52 - 7, 206 + 14, 104 + 14, 36);
     const price = new Button(this, w / 2 - 125, 6, 206, 104, t('timeup.priceFallback'), buy, {
-      stroke: COLORS.yellow,
+      stroke: COLORS.orange,
       fontSize: 40,
       radius: 30,
-    });
-    this.tweens.add({
-      targets: price,
-      scale: 1.06,
-      duration: 650,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
     });
     void services.monetization.getProduct(PRODUCTS.continue).then((p) => {
       if (p?.price && price.active) {
@@ -1589,7 +1640,7 @@ export class GameScene extends Phaser.Scene {
         price.label.setScale(Math.min(1, 180 / Math.max(1, price.label.width)));
       }
     });
-    card.add([halo, g, rg, tag, secs, capt, price]);
+    card.add([g, secs, capt, pring, price, ribbon]);
     card.setScale(0.85).setAlpha(0);
     this.tweens.add({ targets: card, scale: 1, alpha: 1, duration: 320, ease: 'Back.easeOut' });
     return card;
@@ -1597,6 +1648,7 @@ export class GameScene extends Phaser.Scene {
 
   private finish(stats: RunStats): void {
     this.destroyGame();
+    void services.runSave.clear();
     void services.profile.rememberGames(this.session.playedGames);
     void services.stats.recordRun({
       tier: stats.tier,
@@ -1645,4 +1697,73 @@ function introTop(h: number): number {
 /** Non-breaking space before ! ? : so the punctuation never wraps alone. */
 function keepPunct(text: string): string {
   return text.replace(/ ([!?:;])/g, ' $1');
+}
+
+/** Flat cartoon sticker: hard offset shadow, thick ink outline, color face, top shine. */
+function stickerRect(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+  color: number,
+): void {
+  g.fillStyle(0x000000, 0.35);
+  g.fillRoundedRect(x + 6, y + 16, w, h, r);
+  g.fillStyle(INK, 1);
+  g.fillRoundedRect(x - 8, y - 8, w + 16, h + 16, r + 8);
+  g.fillStyle(color, 1);
+  g.fillRoundedRect(x, y, w, h, r);
+  g.fillStyle(0xffffff, 0.18);
+  g.fillRoundedRect(x + 18, y + 14, w - 36, 22, 11);
+}
+
+/** Five-point star with an ink outline. */
+function drawStar(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, c: number) {
+  const pts = (rr: number) => {
+    const out: Phaser.Geom.Point[] = [];
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const k = i % 2 === 0 ? rr : rr * 0.48;
+      out.push(new Phaser.Geom.Point(x + Math.cos(a) * k, y + Math.sin(a) * k));
+    }
+    return out;
+  };
+  g.fillStyle(INK, 1);
+  g.fillPoints(pts(r + 6), true);
+  g.fillStyle(c, 1);
+  g.fillPoints(pts(r), true);
+}
+
+/** Comic "impact" burst: spiky polygon, ink outline. */
+function drawBurst(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  rx: number,
+  ry: number,
+  spikes: number,
+  c: number,
+) {
+  const pts = (grow: number) => {
+    const out: Phaser.Geom.Point[] = [];
+    for (let i = 0; i < spikes * 2; i++) {
+      const a = (i * Math.PI) / spikes;
+      const k = i % 2 === 0 ? 1 : 0.72 + 0.08 * Math.sin(i * 2.3);
+      out.push(
+        new Phaser.Geom.Point(x + Math.cos(a) * (rx * k + grow), y + Math.sin(a) * (ry * k + grow)),
+      );
+    }
+    return out;
+  };
+  g.fillStyle(0x000000, 0.4);
+  g.fillPoints(
+    pts(0).map((p) => new Phaser.Geom.Point(p.x + 8, p.y + 14)),
+    true,
+  );
+  g.fillStyle(INK, 1);
+  g.fillPoints(pts(10), true);
+  g.fillStyle(c, 1);
+  g.fillPoints(pts(0), true);
 }

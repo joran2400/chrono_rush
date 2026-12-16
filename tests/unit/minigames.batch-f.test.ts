@@ -152,7 +152,7 @@ describe('blackjack rules', () => {
       .filter((n) => n.kind === 'text')
       .map((n) => (n as never as { text: string }).text);
     expect(texts.some((t) => t.includes('As = 1 ou 11'))).toBe(true);
-    expect(texts.some((t) => t.includes('CARTE'))).toBe(true);
+    expect(texts.some((t) => t.includes('TIRER'))).toBe(true);
     expect(texts.some((t) => t.includes('RESTER'))).toBe(true);
     expect(texts.some((t) => /^\d+( \/ \d+)?$|BLACKJACK/.test(t))).toBe(true);
     run.destroy();

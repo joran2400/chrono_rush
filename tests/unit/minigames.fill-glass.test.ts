@@ -48,16 +48,29 @@ describe('fill-glass', () => {
     expect(g.elapsed).toBeLessThan(g.timeLimit);
   });
 
-  it('stopping below the band waits, then loses on timeout', () => {
+  it('stopping below the band loses once settled (one blind pour)', () => {
     const run = new HeadlessRun(def, 0, 5);
     const g = run.game as FillGlassGame;
+    expect(g.blind).toBe(true);
     run.stage.pointerDown(100, 100);
     run.run(0.4);
     run.stage.pointerUp(100, 100);
     run.run(2);
-    expect(run.emitted).toBe(0);
-    run.run(g.timeLimit);
     expect(run.fails).toBe(1);
+    expect(g.blind).toBe(false);
+    expect(g.elapsed).toBeLessThan(g.timeLimit);
+  });
+
+  it('never pouring loses on timeout', () => {
+    const run = new HeadlessRun(def, 0, 8);
+    run.run(run.game.timeLimit + 0.1);
+    expect(run.fails).toBe(1);
+  });
+
+  it('the target zone narrows with the level', () => {
+    const easy = new HeadlessRun(def, 0, 1).game as FillGlassGame;
+    const hard = new HeadlessRun(def, 1, 1).game as FillGlassGame;
+    expect(hard.tol).toBeLessThan(easy.tol);
   });
 
   it('the inertia keeps pouring a little after release', () => {

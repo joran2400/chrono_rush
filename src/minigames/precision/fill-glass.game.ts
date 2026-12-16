@@ -5,26 +5,25 @@ import { mix, NEON } from '../sdk/palette';
 import type { AvatarNode, CircleNode, PolyNode, RectNode } from '../sdk/Stage';
 
 /**
- * REMPLIS LE VERRE / FILL THE GLASS - hold anywhere to pour from the tap,
- * release to stop. The stream keeps running a little after release (inertia)
- * and the surface sloshes before settling. Several pours are allowed: once the
- * liquid settles inside the target band it's a win (perfect when right on the
- * line); settled above the band, or any overflow, is a loss; time out below
- * the band is a loss too.
- * Higher levels: faster pour that accelerates while held, longer inertia, a
- * glass flaring at the top (the level rises slower and slower), a narrower
- * band and beer foam that rises, can overflow, then settles into liquid.
+ * REMPLIS LE VERRE / FILL THE GLASS - blind pour: the glass is an opaque cup,
+ * only the green target zone is drawn on it. Hold anywhere to pour from the
+ * tap, release to stop: the stream keeps running a little after release
+ * (inertia). One pour only: once the stream stops the cup turns clear and
+ * the level is judged (in the zone: win, perfect near its middle). Any
+ * overflow is a loss; never pouring times out as a loss.
+ * Higher levels: a narrower zone, faster pour that accelerates while held,
+ * longer inertia and a glass flaring at the top (the level rises slower).
  */
 const LEVELS = [
   // rate: fraction of the glass volume poured per second (before acceleration).
-  // tol: half band height (fraction of the glass height). inertia: stream decay (s).
+  // tol: half zone height (fraction of the glass height). inertia: stream decay (s).
   // accel: extra rate per second held (x rate, capped at ACCEL_CAP s). flare: top width
-  // / bottom width - 1. foam: foam produced per unit poured.
-  { rate: 0.26, tol: 0.07, inertia: 0.1, accel: 0, flare: 0, foam: 0, time: 7.5 },
-  { rate: 0.28, tol: 0.06, inertia: 0.12, accel: 0.15, flare: 0.18, foam: 0, time: 7.5 },
-  { rate: 0.3, tol: 0.052, inertia: 0.14, accel: 0.3, flare: 0.32, foam: 0.3, time: 7 },
-  { rate: 0.32, tol: 0.045, inertia: 0.16, accel: 0.45, flare: 0.46, foam: 0.5, time: 7 },
-  { rate: 0.34, tol: 0.038, inertia: 0.18, accel: 0.6, flare: 0.6, foam: 0.7, time: 6.5 },
+  // / bottom width - 1. foam: foam produced per unit poured (0: none, blind play).
+  { rate: 0.24, tol: 0.13, inertia: 0.1, accel: 0, flare: 0, foam: 0, time: 8 },
+  { rate: 0.26, tol: 0.11, inertia: 0.12, accel: 0.1, flare: 0.15, foam: 0, time: 8 },
+  { rate: 0.28, tol: 0.09, inertia: 0.13, accel: 0.2, flare: 0.28, foam: 0, time: 7.5 },
+  { rate: 0.3, tol: 0.075, inertia: 0.15, accel: 0.3, flare: 0.4, foam: 0, time: 7.5 },
+  { rate: 0.32, tol: 0.06, inertia: 0.17, accel: 0.4, flare: 0.5, foam: 0, time: 7 },
 ];
 
 /** Seconds of holding after which the pour stops accelerating. */
@@ -88,6 +87,10 @@ export class FillGlassGame extends MiniGame {
   private arrows: PolyNode[] = [];
   private avatar!: AvatarNode;
   private arrowPulse = 0;
+  /** True until the pour is judged: the liquid is hidden behind the cup. */
+  blind = true;
+  private poured = false;
+  private cover: PolyNode[] = [];
 
   protected setup(): void {
     const p = levelParams(LEVELS, this.difficulty);
@@ -109,12 +112,14 @@ export class FillGlassGame extends MiniGame {
     this.liquidColor = p.foam > 0.01 ? mix(NEON.yellow, NEON.orange, 0.35) : this.rng.pick(juices);
     this.drawScene();
     this.stage.onPointerDown(() => {
-      if (this.finished) return;
+      // One pour only: once released, the tap stays closed.
+      if (this.finished || this.poured) return;
       this.holding = true;
       this.holdT = 0;
       this.ctx.sfx('whoosh');
     });
     this.stage.onPointerUp(() => {
+      if (this.holding) this.poured = true;
       this.holding = false;
     });
     this.redrawLiquid();
@@ -252,6 +257,30 @@ export class FillGlassGame extends MiniGame {
       strokeWidth: 6,
       strokeAlpha: 0.7,
     }).setDepth(5);
+    // Opaque cup hiding the liquid (blind pour), with a few glaze stripes.
+    const cupCol = mix(NEON.panelLight, NEON.purple, 0.25);
+    this.cover.push(S.poly(this.gx, this.gy, glassPts, { fill: cupCol }).setDepth(4));
+    for (let i = 0; i < 3; i++) {
+      const h0 = 0.16 + i * 0.3;
+      const h1 = h0 + 0.05;
+      this.cover.push(
+        S.poly(
+          this.gx,
+          this.gy,
+          [
+            -outer(h0),
+            -this.gh * h0,
+            outer(h0),
+            -this.gh * h0,
+            outer(h1),
+            -this.gh * h1,
+            -outer(h1),
+            -this.gh * h1,
+          ],
+          { fill: mix(cupCol, NEON.white, 0.18) },
+        ).setDepth(4),
+      );
+    }
     // Thick glass bottom and a glossy stripe on the left wall.
     S.rect(this.gx, this.gy + WALL / 2 + 2, (this.hb + WALL) * 2, WALL + 6, {
       fill: NEON.white,
@@ -365,9 +394,8 @@ export class FillGlassGame extends MiniGame {
     if (!this.holding && this.flow === 0 && this.foam < FOAM_SETTLED) {
       this.calmT += dt;
       if (this.calmT >= SETTLE_TIME) {
-        // In the band: win; above: lost (no way back); below: the player may pour more.
-        const err = this.heightOf(this.vol + this.foam * FOAM_TO_LIQUID) - this.target;
-        if (err >= -this.tol) this.judge();
+        // One pour: judged as soon as it settles.
+        if (this.poured) this.judge();
       }
     } else {
       this.calmT = 0;
@@ -384,6 +412,7 @@ export class FillGlassGame extends MiniGame {
     this.foam = 0;
     this.flow = 0;
     this.slosh = 0;
+    this.reveal();
     this.redrawLiquid();
     const err = this.level - this.target;
     const y = this.yOf(this.level);
@@ -401,8 +430,17 @@ export class FillGlassGame extends MiniGame {
     }
   }
 
+  /** The cup turns clear: the liquid shows. */
+  private reveal(): void {
+    if (!this.blind) return;
+    this.blind = false;
+    for (const c of this.cover) this.stage.tween(c, { alpha: 0 }, 0.25, 'quadOut');
+  }
+
   private overflow(): void {
     this.holding = false;
+    this.reveal();
+    this.redrawLiquid();
     const top = this.yOf(1);
     for (const side of [-1, 1]) {
       this.stage.burst(this.gx + side * this.ht, top, this.liquidColor, 8);
@@ -436,7 +474,7 @@ export class FillGlassGame extends MiniGame {
     }
     this.liquid.points = pts;
     this.liquid.dirty = true;
-    this.liquid.visible = h > 0.002;
+    this.liquid.visible = h > 0.002 && !this.blind;
 
     // Lighter skin on top of the surface.
     const skin: number[] = [];
@@ -450,11 +488,11 @@ export class FillGlassGame extends MiniGame {
     }
     this.surface.points = skin;
     this.surface.dirty = true;
-    this.surface.visible = h > 0.02;
+    this.surface.visible = h > 0.02 && !this.blind;
 
     // Foam: creamy layer with a bumpy top.
     const foamH = (hTop - h) * this.gh;
-    this.foamNode.visible = foamH > 2;
+    this.foamNode.visible = foamH > 2 && !this.blind;
     if (this.foamNode.visible) {
       const yF = -hTop * this.gh;
       const fw = this.half(hTop);
@@ -476,7 +514,7 @@ export class FillGlassGame extends MiniGame {
     for (const b of this.bubbles) {
       const t = (b.phase + this.elapsed * b.speed) % 1;
       const bh = h * t;
-      b.node.visible = h > 0.08 && t < 0.92;
+      b.node.visible = h > 0.08 && t < 0.92 && !this.blind;
       b.node.x = this.gx + b.u * (this.half(bh) - 14);
       b.node.y = this.yOf(bh) - 6;
     }
@@ -490,7 +528,7 @@ export class FillGlassGame extends MiniGame {
       this.stream.setSize(8 + 20 * ff, Math.max(4, surfY - top));
       this.stream.y = (top + surfY) / 2;
     }
-    this.splash.visible = this.flow > 0 && h > 0.01;
+    this.splash.visible = this.flow > 0 && h > 0.01 && !this.blind;
     this.splash.x = this.gx;
     this.splash.y = surfY;
     this.splash.scaleX = 1 + ff * 1.4;
@@ -499,12 +537,12 @@ export class FillGlassGame extends MiniGame {
     // Tap handle tilts while pouring.
     this.handle.rotation = this.holding ? 0.7 : 0;
 
-    // Target arrows pulse once the liquid settled below the band (pour more!).
-    const pulse = !this.holding && this.flow === 0 && h < this.target - this.tol;
+    // Target arrows pulse until the player starts pouring.
+    const pulse = !this.holding && !this.poured && this.flow === 0;
     for (const a of this.arrows) a.scale = pulse ? 1 + 0.15 * Math.sin(this.arrowPulse * 10) : 1;
 
     // The hero worries near the rim.
-    if (!this.finished) this.avatar.mood = hTop > 0.9 ? 'scared' : 'idle';
+    if (!this.finished) this.avatar.mood = this.holding ? 'scared' : 'idle';
   }
 }
 
@@ -512,10 +550,10 @@ export default defineMiniGame({
   id: 'fill-glass',
   name: { fr: 'Remplis le verre', en: 'Fill the glass' },
   category: 'precision',
-  instruction: { fr: "Remplis jusqu'au trait !", en: 'Fill up to the line!' },
+  instruction: { fr: "Remplis à l'aveugle !", en: 'Fill it blind!' },
   help: {
-    fr: 'Maintiens pour verser, relâche pour arrêter. Vise la bande verte sans déborder.',
-    en: 'Hold to pour, release to stop. Reach the green band without overflowing.',
+    fr: "Maintiens pour verser sans voir l'eau. Relâche quand tu penses atteindre la zone verte.",
+    en: 'Hold to pour without seeing the water. Release when you think it reaches the green zone.',
   },
   create: () => new FillGlassGame(),
   simulateSuccessRate: (skill, d) => logisticSuccess(skill, d, 1.1),
@@ -526,7 +564,7 @@ export default defineMiniGame({
       const dt = 1 / 120;
       for (let i = 0; i < 4000 && !g.finished; i++) {
         const goal = g.target - g.tol * 0.1;
-        if (!g.holding && g.flow === 0 && g.predictSettled(dt) < goal - g.tol * 0.5) {
+        if (!g.holding && g.flow === 0 && g.vol === 0) {
           stage.pointerDown(stage.cx, stage.cy);
         } else if (g.holding && g.predictSettled(dt) >= goal) {
           stage.pointerUp(stage.cx, stage.cy);

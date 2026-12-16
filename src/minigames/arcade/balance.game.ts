@@ -20,15 +20,15 @@ import type { AvatarNode, CircleNode, PolyNode, RectNode, StageNode } from '../s
  */
 const LEVELS = [
   // prettier-ignore
-  { duration: 6, half: 300, safe: 0.36, lean: 0.18, gust: 100, gustEvery: 2.2, drift: 35, wobble: 0, balls: 1 },
+  { duration: 7, half: 270, safe: 0.32, lean: 0.24, gust: 150, gustEvery: 1.9, drift: 50, wobble: 0.012, balls: 1 },
   // prettier-ignore
-  { duration: 6.5, half: 280, safe: 0.33, lean: 0.21, gust: 140, gustEvery: 1.85, drift: 45, wobble: 0.012, balls: 1 },
+  { duration: 7.5, half: 250, safe: 0.29, lean: 0.28, gust: 190, gustEvery: 1.6, drift: 60, wobble: 0.024, balls: 1 },
   // prettier-ignore
-  { duration: 7, half: 260, safe: 0.3, lean: 0.24, gust: 175, gustEvery: 1.55, drift: 55, wobble: 0.024, balls: 1 },
+  { duration: 8, half: 230, safe: 0.26, lean: 0.32, gust: 225, gustEvery: 1.35, drift: 70, wobble: 0.034, balls: 1 },
   // prettier-ignore
-  { duration: 7.5, half: 240, safe: 0.27, lean: 0.27, gust: 205, gustEvery: 1.3, drift: 62, wobble: 0.034, balls: 1 },
+  { duration: 8.5, half: 215, safe: 0.23, lean: 0.35, gust: 255, gustEvery: 1.15, drift: 78, wobble: 0.044, balls: 2 },
   // prettier-ignore
-  { duration: 8, half: 225, safe: 0.24, lean: 0.3, gust: 230, gustEvery: 1.1, drift: 70, wobble: 0.044, balls: 2 },
+  { duration: 9, half: 200, safe: 0.2, lean: 0.38, gust: 280, gustEvery: 0.95, drift: 85, wobble: 0.052, balls: 2 },
 ];
 
 /** Rolling acceleration of a fully vertical plank (virtual units / s^2). */

@@ -148,8 +148,11 @@ describe('bosses', () => {
     expect(s.round.difficulty).toBeGreaterThan(difficultyFor(cfg, tier - 1) + 0.2);
     const before = s.chrono.remaining;
     const r = s.reportSuccess(false)!;
-    // A boss pays in full, even above the chrono cap.
-    expect(s.chrono.remaining).toBeCloseTo(before + gainFor(cfg, tier, false));
+    // A boss pays like the others, within the chrono cap.
+    expect(s.chrono.remaining).toBeCloseTo(
+      Math.min(cfg.maxTime, before + gainFor(cfg, tier, false)),
+    );
+    expect(s.chrono.remaining).toBeLessThanOrEqual(cfg.maxTime);
     expect(r.tier).toBe(tier + 1);
     expect(r.isBoss).toBe(false);
   });
@@ -231,5 +234,39 @@ describe('skips', () => {
     const after = s.skipStatus();
     expect(after.free).toBe(false);
     expect(after.remaining).toBe(cfg.skip.maxPerRun);
+  });
+});
+
+describe('saving a run in progress', () => {
+  it('a snapshot restored (through JSON) continues exactly like the original', () => {
+    const { s } = newSession();
+    for (let i = 0; i < 7; i++) {
+      s.tick(3);
+      if (i % 3 === 2) s.reportFail();
+      else s.reportSuccess(i % 2 === 0);
+    }
+    const snap = JSON.parse(JSON.stringify(s.snapshot()));
+    const r = GameSession.restore(cfg, games, snap)!;
+    expect(r).not.toBeNull();
+    expect(r.paused).toBe(true);
+    expect(r.stats).toEqual(s.stats);
+    expect(r.round).toEqual(s.round);
+    expect(r.chrono.remaining).toBeCloseTo(s.chrono.remaining);
+    r.resume();
+    // Same future: same picks, same seeds.
+    for (let i = 0; i < 5; i++) {
+      expect(r.reportSuccess(false)).toEqual(s.reportSuccess(false));
+    }
+  });
+
+  it('no snapshot once the run is over, and broken saves are refused', () => {
+    const { s } = newSession();
+    const snap = s.snapshot()!;
+    s.end();
+    expect(s.snapshot()).toBeNull();
+    expect(GameSession.restore(cfg, games, null)).toBeNull();
+    expect(
+      GameSession.restore(cfg, games, { ...snap, current: { ...snap.current, gameId: 'gone' } }),
+    ).toBeNull();
   });
 });

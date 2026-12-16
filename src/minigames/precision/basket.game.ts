@@ -50,6 +50,8 @@ export interface Ball {
   touched: boolean;
   scored: boolean;
   floor: number;
+  /** Has been above the rim plane right over the hoop (entering from the top). */
+  near?: boolean;
 }
 
 export interface Hoop {
@@ -107,7 +109,15 @@ export function physStep(b: Ball, h: Hoop, groundY: number, dt: number): 'score'
   let ev: 'score' | 'floor' | null = null;
   const fx = h.x - h.gap / 2;
   const bx = h.x + h.gap / 2;
-  if (!b.scored && prevY < h.y && b.y >= h.y && b.vy > 0 && b.x > fx && b.x < bx) {
+  // Above the rim over the hoop (rim points included: a ball bouncing on the
+  // front rim then dropping in still counts).
+  if (b.y < h.y && b.x > fx - BALL_R - RIM_R && b.x < bx + BALL_R) b.near = true;
+  // Score: center inside the rim, below its plane (crossed this step, or pushed
+  // in by a rim bounce after crossing just outside), moving down.
+  const inside = b.x > fx && b.x < bx;
+  const crossed = prevY < h.y && b.y >= h.y;
+  const dropped = b.near === true && b.y >= h.y && b.y <= h.y + NET_H * 0.7;
+  if (!b.scored && b.vy > 0 && inside && (crossed || dropped)) {
     b.scored = true;
     ev = 'score';
   }

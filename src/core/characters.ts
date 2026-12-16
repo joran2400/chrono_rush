@@ -55,7 +55,8 @@ export type Species =
   | 'hedgehog'
   | 'owl'
   | 'redpanda'
-  | 'phoenix';
+  | 'phoenix'
+  | 'tulip';
 
 export type PaletteName =
   | 'cyan'
@@ -155,7 +156,19 @@ export interface Profile {
   knownGames: string[];
   /** Sort order of the hero selection grid. */
   heroSort: HeroSort;
+  /** Collection generation: a profile from an older one restarts with the starter hero only. */
+  heroEpoch: number;
+  /** Mini-games unlocked in the sandbox (won at level 2 or more during a run). */
+  sandbox: string[];
 }
+
+/**
+ * Bumped when a new version asks every player to unlock the heroes again:
+ * older profiles keep their coins and stats but lose their collection.
+ */
+export const HERO_EPOCH = 8;
+/** Lowest run level at which a win unlocks the mini-game in the sandbox. */
+export const SANDBOX_UNLOCK_LEVEL = 2;
 
 /** Hero grid order: config order, rarest first, or most common first. */
 export type HeroSort = 'default' | 'rarityDesc' | 'rarityAsc';
@@ -200,6 +213,8 @@ export function newProfile(cfg: CharactersConfig = CHARACTERS_CONFIG): Profile {
     recentGames: [],
     knownGames: [],
     heroSort: 'default',
+    heroEpoch: HERO_EPOCH,
+    sandbox: [],
   };
 }
 
@@ -226,9 +241,11 @@ export function sanitizeProfile(p: Partial<Profile> | null, cfg = CHARACTERS_CON
   const base = newProfile(cfg);
   if (!p) return base;
   const known = new Set(cfg.characters.map((c) => c.id));
-  const owned = Array.from(
-    new Set([base.owned[0], ...(p.owned ?? []).filter((id) => known.has(id))]),
-  );
+  // Older collection generation: heroes start over (starter only, no cards, no levels).
+  const reset = (p.heroEpoch ?? 0) < HERO_EPOCH;
+  const owned = reset
+    ? [...base.owned]
+    : Array.from(new Set([base.owned[0], ...(p.owned ?? []).filter((id) => known.has(id))]));
   return {
     coins: Math.max(0, Math.floor(p.coins ?? base.coins)),
     owned,
@@ -237,11 +254,13 @@ export function sanitizeProfile(p: Partial<Profile> | null, cfg = CHARACTERS_CON
     dailyEarned: Math.max(0, p.dailyEarned ?? 0),
     adDate: p.adDate ?? '',
     adsWatched: Math.max(0, Math.floor(p.adsWatched ?? 0)),
-    cards: cleanCounts(p.cards, (id) => known.has(id), 0, 999),
+    cards: reset ? {} : cleanCounts(p.cards, (id) => known.has(id), 0, 999),
     levels: cleanCounts(p.levels, (id) => owned.includes(id), 1, cfg.upgrade.maxLevel),
     recentGames: stringList(p.recentGames, RECENT_GAMES_KEPT),
     knownGames: stringList(p.knownGames, 500),
     heroSort: HERO_SORTS.includes(p.heroSort as HeroSort) ? (p.heroSort as HeroSort) : 'default',
+    heroEpoch: HERO_EPOCH,
+    sandbox: stringList(p.sandbox, 500),
   };
 }
 
