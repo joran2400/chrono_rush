@@ -56,7 +56,8 @@ export type Species =
   | 'owl'
   | 'redpanda'
   | 'phoenix'
-  | 'tulip';
+  | 'tulip'
+  | 'ballerina';
 
 export type PaletteName =
   | 'cyan'

@@ -69,7 +69,11 @@ describe('characters config', () => {
     const species = CHARACTERS.map((c) => c.species);
     expect(new Set(species).size).toBe(species.length);
     const want: Record<string, [string, string]> = {
-      pikou: ['common', 'hedgehog'],
+      pikou: ['epic', 'hedgehog'],
+      axo: ['common', 'axolotl'],
+      miso: ['epic', 'calico'],
+      boo: ['common', 'ghost'],
+      kiminou: ['mythic', 'ballerina'],
       plume: ['rare', 'owl'],
       momo: ['epic', 'redpanda'],
       pyro: ['legendary', 'phoenix'],
@@ -89,9 +93,9 @@ describe('characters config', () => {
     };
     let p = { ...newProfile(), coins: 1e6 };
     const rng = new Rng(21);
-    for (let i = 0; i < 200 && !p.owned.includes('pikou'); i++)
+    for (let i = 0; i < 200 && !p.owned.includes('axo'); i++)
       p = openChest(p, CHESTS[0].id, rng, only)!.profile;
-    expect(p.owned).toContain('pikou');
+    expect(p.owned).toContain('axo');
   });
 
   it('rolls rarities with the configured odds', () => {

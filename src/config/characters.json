@@ -135,19 +135,6 @@
       }
     },
     {
-      "id": "miso",
-      "rarity": "common",
-      "species": "calico",
-      "color": "white",
-      "name": {
-        "fr": "Gigy",
-        "en": "Gigy"
-      },
-      "perks": {
-        "gainMultiplier": 1.03
-      }
-    },
-    {
       "id": "biscuit",
       "rarity": "common",
       "species": "puppy",
@@ -174,13 +161,26 @@
       }
     },
     {
-      "id": "pikou",
+      "id": "boo",
       "rarity": "common",
-      "species": "hedgehog",
-      "color": "brown",
+      "species": "ghost",
+      "color": "white",
       "name": {
-        "fr": "Pikou",
-        "en": "Pikou"
+        "fr": "Boo",
+        "en": "Boo"
+      },
+      "perks": {
+        "gainMultiplier": 1.03
+      }
+    },
+    {
+      "id": "axo",
+      "rarity": "common",
+      "species": "axolotl",
+      "color": "pink",
+      "name": {
+        "fr": "Axou",
+        "en": "Axou"
       },
       "perks": {
         "penaltyMultiplier": 0.9
@@ -334,6 +334,34 @@
       }
     },
     {
+      "id": "miso",
+      "rarity": "epic",
+      "species": "calico",
+      "color": "white",
+      "name": {
+        "fr": "Gigy",
+        "en": "Gigy"
+      },
+      "perks": {
+        "shields": 2,
+        "startBonus": 3
+      }
+    },
+    {
+      "id": "pikou",
+      "rarity": "epic",
+      "species": "hedgehog",
+      "color": "brown",
+      "name": {
+        "fr": "Pikou",
+        "en": "Pikou"
+      },
+      "perks": {
+        "shields": 1,
+        "gainMultiplier": 1.06
+      }
+    },
+    {
       "id": "zap",
       "rarity": "epic",
       "species": "robot",
@@ -344,34 +372,6 @@
       },
       "perks": {
         "freeSkips": 2
-      }
-    },
-    {
-      "id": "boo",
-      "rarity": "epic",
-      "species": "ghost",
-      "color": "white",
-      "name": {
-        "fr": "Boo",
-        "en": "Boo"
-      },
-      "perks": {
-        "shields": 2,
-        "startBonus": 3
-      }
-    },
-    {
-      "id": "axo",
-      "rarity": "epic",
-      "species": "axolotl",
-      "color": "pink",
-      "name": {
-        "fr": "Axou",
-        "en": "Axou"
-      },
-      "perks": {
-        "shields": 1,
-        "gainMultiplier": 1.06
       }
     },
     {
@@ -536,6 +536,23 @@
         "gainMultiplier": 1.06,
         "shields": 1,
         "freeSkips": 1
+      }
+    },
+    {
+      "id": "kiminou",
+      "rarity": "mythic",
+      "species": "ballerina",
+      "color": "green",
+      "name": {
+        "fr": "Kiminou",
+        "en": "Kiminou"
+      },
+      "perks": {
+        "revives": 1,
+        "reviveSeconds": 18,
+        "startBonus": 5,
+        "shields": 1,
+        "gainMultiplier": 1.04
       }
     },
     {

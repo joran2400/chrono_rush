@@ -557,13 +557,9 @@ export class CharacterView extends Phaser.GameObjects.Container {
         break;
       }
       case 'duck':
-        // mallard drake: black tail with its curled feather, grey-brown wings
-        g.fillStyle(tint(0x1c1d24), 1);
-        g.fillTriangle(34, 30, 62, 18, 46, 42);
-        g.lineStyle(4, tint(0x1c1d24), 1);
-        g.beginPath();
-        g.arc(56, 10, 6, Math.PI * 0.6, Math.PI * 2.1);
-        g.strokePath();
+        // little pointed tail feathers, same plumage as the body
+        g.fillStyle(dark, 1);
+        g.fillTriangle(34, 30, 60, 20, 46, 42);
         g.fillStyle(c, 1);
         break;
       case 'hamster': {
@@ -1044,26 +1040,15 @@ export class CharacterView extends Phaser.GameObjects.Container {
         g.fillPoints(head, true);
         g.fillStyle(0x2fa86a, 0.6);
         g.fillEllipse(-14, -30, 40, 22);
-        // white collar ring following the bottom of the head
-        const collar: Phaser.Types.Math.Vector2Like[] = [];
-        for (let k = 0; k <= 12; k++) {
-          const x = -48 + (k / 12) * 96;
-          collar.push({ x, y: 4 + 14 * (1 - (x / 52) ** 2) });
-        }
-        g.lineStyle(5, 0xffffff, 1);
-        g.strokePoints(collar);
-        // folded wings on the flanks with the blue speculum
+        // bare feathers: folded wings in the body's own plumage, a soft lighter belly
         for (const sx of [-1, 1]) {
-          g.fillStyle(0x7d6e5c, 1);
-          g.fillPoints(ellipsePts(sx * 34, 30, 9, 17, sx * -0.3), true);
-          g.fillStyle(0x5c4e40, 1);
-          g.fillPoints(ellipsePts(sx * 36, 41, 5, 7, sx * -0.3), true);
+          g.fillStyle(dark, 1);
+          g.fillPoints(ellipsePts(sx * 35, 30, 9, 17, sx * -0.3), true);
+          g.fillStyle(mix(c, 0x000000, 0.12), 1);
+          g.fillPoints(ellipsePts(sx * 34, 28, 6, 13, sx * -0.3), true);
         }
-        // chestnut breast
-        g.fillStyle(0x8a4a2c, 1);
-        g.fillEllipse(0, 32, 44, 26);
-        g.fillStyle(0xa8603a, 1);
-        g.fillEllipse(-5, 28, 24, 10);
+        g.fillStyle(light, 0.7);
+        g.fillEllipse(0, 34, 46, 24);
         break;
       }
       case 'dragon': {
@@ -1803,6 +1788,9 @@ export class CharacterView extends Phaser.GameObjects.Container {
       case 'tulip':
         drawTulip(g, L, tint);
         return true;
+      case 'ballerina':
+        drawBallerina(g, L, tint, c);
+        return true;
       case 'jellyfish': {
         // translucent bell with a frilly rim (tentacles: see drawTentacles)
         const bell: Phaser.Types.Math.Vector2Like[] = [];
@@ -2090,7 +2078,7 @@ export class CharacterView extends Phaser.GameObjects.Container {
     }
 
     // muzzle (Joran: cream whisker pads)
-    const my = faceY + 22;
+    const my = faceY + (sp === 'tulip' ? 16 : 22);
     if (sp === 'kinglion') {
       g.fillStyle(0xfff1c4, 1);
       g.fillEllipse(-8, my - 2, 20, 14);
@@ -2181,6 +2169,31 @@ export class CharacterView extends Phaser.GameObjects.Container {
       }
     } else if (sp === 'pickle') {
       pickleMouth(g, m, my);
+    } else if (sp === 'tulip' && m === 'idle') {
+      // little open smile with a tongue, high on the pot
+      g.fillStyle(INK, 1);
+      g.beginPath();
+      g.arc(0, my - 4, 7.5, 0, Math.PI);
+      g.closePath();
+      g.fillPath();
+      g.fillStyle(0xff6b8a, 1);
+      g.fillEllipse(0, my + 1.5, 7, 3.6);
+    } else if (sp === 'ballerina' && (m === 'idle' || m === 'happy')) {
+      // wide frog smile, open when happy
+      if (m === 'happy') {
+        g.fillStyle(0x1f4a30, 1);
+        g.beginPath();
+        g.arc(0, my - 4, 14, 0.1, Math.PI - 0.1);
+        g.closePath();
+        g.fillPath();
+        g.fillStyle(0xff6b8a, 1);
+        g.fillEllipse(0, my + 6, 12, 5);
+      } else {
+        g.lineStyle(4, 0x1f6a40, 1);
+        g.beginPath();
+        g.arc(0, my - 10, 17, 0.45, Math.PI - 0.45);
+        g.strokePath();
+      }
     } else if (sp === 'frog' && (m === 'idle' || m === 'happy')) {
       // one wide mouth; the tongue comes out of its middle
       if (m === 'happy') {
@@ -2359,6 +2372,7 @@ const FACE_Y: Partial<Record<Species, number>> = {
   dragon: -12,
   duck: -10,
   tulip: 26,
+  ballerina: -40,
 };
 const EYE_DX: Partial<Record<Species, number>> = {
   frog: 26,
@@ -2373,6 +2387,7 @@ const EYE_DX: Partial<Record<Species, number>> = {
   dragon: 20,
   bottle: 16,
   tulip: 15,
+  ballerina: 24,
 };
 /** Body color overriding the palette color (natural fur tones). */
 const SPECIES_COLOR: Partial<Record<Species, number>> = {
@@ -2387,7 +2402,8 @@ const SPECIES_COLOR: Partial<Record<Species, number>> = {
   squirrel: 0xc0703a,
   robot: 0xa7adba,
   elf: 0x3fbf6a,
-  duck: 0xb7b8bc,
+  duck: 0xdcdee4,
+  ballerina: 0x5ccf6e,
   dragon: 0x26222e,
   pickle: 0x5e9a34,
 };
@@ -2411,6 +2427,7 @@ const LASHES: ReadonlySet<Species> = new Set<Species>([
   'redpanda',
   'elf',
   'tulip',
+  'ballerina',
 ]);
 /** Species with three eyelashes per eye. */
 const LASH3: ReadonlySet<Species> = new Set<Species>(['axolotl', 'elf']);
@@ -2626,163 +2643,309 @@ function pickleMouth(g: Phaser.GameObjects.Graphics, m: Mood, my: number): void 
   g.fillEllipse(0, y + 4, 8, 4.5);
 }
 
-/** Sonia: cute turtle in 2D side profile, walking right (head at TURTLE_HEAD). */
-const TURTLE_HEAD = { x: 50, y: -2, r: 23 };
+/**
+ * Sonia: chubby crayon-style turtle seen in three-quarter view, a big round
+ * head in front of a domed shell with yellow ring markings, nibbling a leaf.
+ * Ink outlines: each part is drawn grown by OUT in ink, then filled.
+ */
+const TURTLE_HEAD = { x: 16, y: -24, r: 28 };
+const OUT = 3;
 function drawTurtle(
   g: Phaser.GameObjects.Graphics,
   L: boolean,
   tint: (col: number) => number,
 ): void {
-  const skin = tint(0x9fdc7a);
-  const skinDk = tint(0x6fb84e);
+  const skin = tint(0x8fd65c);
+  const skinDk = tint(0x72bd47);
+  const shell = tint(0x4ea83a);
+  const ring = tint(0xe6d84e);
+  const band = tint(0xf2c94c);
   const H = TURTLE_HEAD;
-  // tail, back legs (far side darker), front legs
-  g.fillStyle(skinDk, 1);
-  g.fillTriangle(-58, 22, -58, 32, -76, 30);
-  g.fillEllipse(-30, 38, 22, 24);
-  g.fillEllipse(18, 38, 22, 24);
-  g.fillStyle(skin, 1);
-  g.fillEllipse(-42, 40, 24, 26);
-  g.fillEllipse(6, 40, 24, 26);
-  if (!L) {
-    g.fillStyle(0xd7f2b8, 1);
-    for (const x of [-42, 6]) for (const d of [-6, 0, 6]) g.fillCircle(x + d, 51, 2.4);
-  }
-  // neck + head
-  g.fillStyle(skin, 1);
-  beam(g, 18, 16, H.x - 8, H.y + 6, 24);
-  g.fillCircle(H.x, H.y, H.r);
-  g.fillEllipse(H.x + 12, H.y + 6, 26, 24);
-  // shell: dome seen from the side, scalloped rim, belly plate
-  const cx = -16;
-  g.fillStyle(tint(0xe9dc8a), 1);
-  g.fillRoundedRect(cx - 54, 18, 108, 12, 6);
-  g.fillStyle(tint(0x2b7a4b), 1);
-  g.beginPath();
-  g.arc(cx, 22, 58, Math.PI, 0);
-  g.closePath();
-  g.fillPath();
-  g.fillStyle(tint(0x4fb874), 1);
-  g.beginPath();
-  g.arc(cx, 20, 52, Math.PI, 0);
-  g.closePath();
-  g.fillPath();
-  if (L) return;
-  // rim scutes
-  g.fillStyle(0x3d9a62, 1);
-  g.fillRoundedRect(cx - 58, 12, 116, 12, 6);
-  g.lineStyle(2, 0x2b7a4b, 1);
-  for (let i = 1; i < 8; i++) g.lineBetween(cx - 58 + i * 14.5, 12, cx - 58 + i * 14.5, 24);
-  // big plates on the dome
-  const plate = (pts: Array<[number, number]>) => {
-    g.fillStyle(0x86d99c, 1);
-    g.fillPoints(
-      pts.map(([x, y]) => ({ x: cx + x, y })),
-      true,
-    );
+  /** Fills a shape twice: grown in ink (outline), then in its color. */
+  const inked = (col: number, draw: (grow: number) => void) => {
+    if (!L) {
+      g.fillStyle(INK, 1);
+      draw(OUT);
+    }
+    g.fillStyle(col, 1);
+    draw(0);
   };
-  plate([
-    [-14, -26],
-    [14, -26],
-    [22, -6],
-    [14, 8],
-    [-14, 8],
-    [-22, -6],
-  ]);
-  plate([
-    [-46, 8],
-    [-28, 8],
-    [-20, -6],
-    [-28, -22],
-    [-40, -12],
-  ]);
-  plate([
-    [46, 8],
-    [28, 8],
-    [20, -6],
-    [28, -22],
-    [40, -12],
-  ]);
-  g.fillStyle(0xb6ecc2, 0.7);
-  g.fillEllipse(cx - 4, -16, 16, 6);
-  g.fillStyle(0xffffff, 0.22);
-  g.fillEllipse(cx - 22, -24, 34, 10);
-  // little flower on the shell
-  g.fillStyle(0xff8fc0, 1);
-  for (let k = 0; k < 5; k++) {
-    const a = (k / 5) * Math.PI * 2;
-    g.fillCircle(cx + 22 + Math.cos(a) * 5, -30 + Math.sin(a) * 5, 4.4);
+  // tail
+  inked(skinDk, (o) => g.fillTriangle(-54, 26 - o, -54, 40 + o, -76 - o * 1.5, 38));
+  // four stubby legs with pale toenails
+  const legs: Array<[number, number, number]> = [
+    [-46, 40, 0.85],
+    [-16, 44, 1],
+    [26, 44, 1],
+  ];
+  for (const [x, y, k] of legs) {
+    inked(k < 1 ? skinDk : skin, (o) =>
+      g.fillRoundedRect(x - 12 * k - o, y - 22 - o, 24 * k + o * 2, 24 + o * 2, 10 + o),
+    );
+    if (!L) {
+      for (const d of [-7, 0, 7]) {
+        g.fillStyle(INK, 1);
+        g.fillEllipse(x + d * k, y + 1, 7.5, 6.5);
+        g.fillStyle(0xf3e7a0, 1);
+        g.fillEllipse(x + d * k, y + 1, 5, 4);
+      }
+      g.lineStyle(1.6, 0x5a9a36, 0.7);
+      g.lineBetween(x - 5 * k, y - 12, x + 5 * k, y - 12);
+      g.lineBetween(x - 4 * k, y - 8, x + 4 * k, y - 8);
+    }
   }
-  g.fillStyle(0xffd23f, 1);
-  g.fillCircle(cx + 22, -30, 3.4);
-  // head details: light jaw, glossy top
-  g.fillStyle(0xd7f2b8, 1);
-  g.fillEllipse(H.x + 8, H.y + 14, 30, 10);
-  g.fillStyle(0xffffff, 0.3);
-  g.fillEllipse(H.x - 4, H.y - 14, 20, 8);
+  // domed shell behind the head
+  const dome: Phaser.Types.Math.Vector2Like[] = [];
+  const domePts = (o: number) => {
+    dome.length = 0;
+    for (let k = 0; k <= 26; k++) {
+      const a = Math.PI + (k / 26) * Math.PI;
+      dome.push({ x: -18 + Math.cos(a) * (50 + o), y: 24 + Math.sin(a) * (54 + o) });
+    }
+    return dome;
+  };
+  inked(shell, (o) => g.fillPoints(domePts(o), true));
+  if (!L) {
+    // yellow ring markings (scutes) and a darker plate grid
+    g.lineStyle(2.4, 0x2f7a2a, 0.8);
+    g.lineBetween(-30, -24, -24, 22);
+    g.lineBetween(-56, 0, -2, -6);
+    g.lineBetween(-6, -20, 10, 8);
+    for (const [x, y, rx, ry, rot] of [
+      [-42, -8, 10, 14, -0.3],
+      [-14, -16, 10, 13, 0.1],
+      [-50, 14, 8, 6, 0],
+      [-26, 10, 9, 7, 0],
+      [-2, 10, 7, 6, 0],
+    ] as const) {
+      g.lineStyle(5, 0xd4c33e, 1);
+      g.strokePoints(ellipsePts(x, y, rx, ry, rot), true);
+      g.lineStyle(2.5, ring, 1);
+      g.strokePoints(ellipsePts(x, y, rx, ry, rot), true);
+    }
+    g.fillStyle(0xffffff, 0.2);
+    g.fillEllipse(-34, -22, 30, 10);
+  }
+  // yellow rim band with its segments, bending around the body
+  const bandPts = (o: number) => {
+    const top: Phaser.Types.Math.Vector2Like[] = [];
+    const bot: Phaser.Types.Math.Vector2Like[] = [];
+    for (let k = 0; k <= 14; k++) {
+      const t = k / 14;
+      const x = -72 + t * 96;
+      const y = 14 + Math.sin(t * Math.PI) * 9 + t * 2;
+      top.push({ x: x - (k === 0 ? o : 0), y: y - o });
+      bot.push({ x, y: y + 11 + o });
+    }
+    return [...top, ...bot.reverse()];
+  };
+  inked(band, (o) => g.fillPoints(bandPts(o), true));
+  if (!L) {
+    g.lineStyle(2, 0xb8932a, 1);
+    for (let k = 1; k < 7; k++) {
+      const t = k / 7;
+      const x = -72 + t * 96;
+      const y = 14 + Math.sin(t * Math.PI) * 9 + t * 2;
+      g.lineBetween(x, y, x - 2, y + 11);
+    }
+  }
+  // neck + big round head with a muzzle bump
+  inked(skin, (o) => g.fillEllipse(12, 6, 30 + o * 2, 34 + o * 2));
+  inked(skin, (o) => {
+    g.fillCircle(H.x, H.y, H.r + o);
+    g.fillEllipse(H.x + 8, H.y + 14, 40 + o * 2, 26 + o * 2);
+  });
+  if (!L) {
+    g.fillStyle(0xb5e88a, 0.7);
+    g.fillEllipse(H.x - 6, H.y - 16, 26, 10);
+  }
+  // leaf hanging from the corner of the mouth, with a bitten edge
+  const lx = H.x + 26;
+  const ly = H.y + 34;
+  inked(tint(0x7cc94a), (o) => g.fillPoints(ellipsePts(lx, ly, 22 + o, 11 + o, 1.05), true));
+  if (!L) {
+    g.lineStyle(2, 0x3f8a2a, 1);
+    const ax = Math.cos(1.05);
+    const ay = Math.sin(1.05);
+    g.lineBetween(lx - ax * 18, ly - ay * 18, lx + ax * 18, ly + ay * 18);
+    for (const t of [-8, 0, 8]) {
+      const bx = lx + ax * t;
+      const by = ly + ay * t;
+      g.lineBetween(bx, by, bx + 7, by - 3);
+      g.lineBetween(bx, by, bx - 8, by + 1);
+    }
+  }
 }
 
-/** Sonia's face in profile: one eye, a cheek, a little smile at the snout. */
+/** Sonia's face, front-facing on the big head: huge eyes, brows, nostrils, smile. */
 function turtleFace(g: Phaser.GameObjects.Graphics, m: Mood, blink: boolean): void {
   const H = TURTLE_HEAD;
-  const ex = H.x + 6;
-  const ey = H.y - 6;
-  if (blink || m === 'happy') {
-    g.lineStyle(4.5, INK, 1);
-    g.beginPath();
-    if (m === 'happy') g.arc(ex, ey + 3, 7, Math.PI, 0);
-    else g.arc(ex, ey - 2, 7, 0.15, Math.PI - 0.15);
-    g.strokePath();
-  } else {
+  const eyes = [
+    { x: H.x - 12, y: H.y - 4 },
+    { x: H.x + 14, y: H.y - 3 },
+  ];
+  // blush
+  g.fillStyle(0xffa860, 0.55);
+  g.fillEllipse(H.x - 22, H.y + 12, 13, 7);
+  g.fillEllipse(H.x + 24, H.y + 12, 10, 7);
+  for (const e of eyes) {
+    if (blink || m === 'happy') {
+      g.lineStyle(4, INK, 1);
+      g.beginPath();
+      if (m === 'happy') g.arc(e.x, e.y + 3, 7, Math.PI + 0.2, -0.2);
+      else g.arc(e.x, e.y, 8, 0.2, Math.PI - 0.2);
+      g.strokePath();
+      continue;
+    }
     g.fillStyle(INK, 1);
-    g.fillCircle(ex, ey, m === 'scared' ? 6 : 10);
+    g.fillEllipse(e.x, e.y, 21, 25);
+    g.fillStyle(0xfffbe8, 1);
+    g.fillEllipse(e.x, e.y, 16, 20);
+    g.fillStyle(0x0b0d16, 1);
+    const pr = m === 'scared' ? 4 : 6.5;
+    g.fillCircle(e.x + 1, e.y + 2, pr);
     g.fillStyle(0xffffff, 1);
-    if (m === 'scared') g.fillCircle(ex - 2, ey - 2, 2.2);
-    else {
-      sparkle(g, ex - 2, ey - 4, 2.3);
-      g.fillCircle(ex + 4, ey + 4, 1.8);
-    }
-    // lashes
-    g.lineStyle(2.6, INK, 1);
-    for (const a of [-0.5, -1.0, -1.5]) {
-      const px = ex + Math.cos(a) * 10;
-      const py = ey + Math.sin(a) * 10;
-      g.lineBetween(px, py, px + Math.cos(a) * 6, py + Math.sin(a) * 6);
+    g.fillCircle(e.x - 1, e.y - 1, m === 'scared' ? 1.5 : 2.4);
+  }
+  // brows: soft arcs, tilted when sad
+  g.lineStyle(3, INK, 1);
+  for (const [i, e] of eyes.entries()) {
+    const s = i === 0 ? -1 : 1;
+    if (m === 'sad') {
+      g.lineBetween(e.x - 7 * s, e.y - 20, e.x + 6 * s, e.y - 15);
+    } else {
+      g.beginPath();
+      g.arc(e.x, e.y - 8, 12, Math.PI + 0.75, -0.75);
+      g.strokePath();
     }
   }
-  if (m === 'sad') {
-    g.lineStyle(3.5, INK, 1);
-    g.lineBetween(ex - 8, ey - 14, ex + 8, ey - 18);
-  }
-  g.fillStyle(0xff6f9f, 0.5);
-  g.fillEllipse(ex - 6, ey + 14, 14, 8);
-  // nostril
-  g.fillStyle(0x4f8a3a, 1);
-  g.fillCircle(H.x + 23, H.y - 1, 1.6);
-  // mouth near the front of the snout
-  const mx = H.x + 14;
-  const my = H.y + 9;
+  // nostrils
+  g.fillStyle(INK, 1);
+  g.fillCircle(H.x - 1, H.y + 10, 1.8);
+  g.fillCircle(H.x + 7, H.y + 10, 1.8);
+  // mouth, the leaf sits in its right corner
+  const mx = H.x + 2;
+  const my = H.y + 18;
   g.lineStyle(3.5, INK, 1);
   if (m === 'happy') {
     g.fillStyle(INK, 1);
     g.beginPath();
-    g.arc(mx, my - 2, 7, 0, Math.PI);
+    g.arc(mx, my - 2, 9, 0, Math.PI);
     g.closePath();
     g.fillPath();
     g.fillStyle(0xff6b8a, 1);
-    g.fillEllipse(mx, my + 2, 7, 4);
+    g.fillEllipse(mx, my + 3, 9, 4);
   } else if (m === 'sad') {
     g.beginPath();
-    g.arc(mx, my + 7, 6, Math.PI + 0.4, -0.4);
+    g.arc(mx, my + 7, 7, Math.PI + 0.5, -0.5);
     g.strokePath();
   } else if (m === 'scared') {
     g.fillStyle(INK, 1);
-    g.fillEllipse(mx, my + 1, 7, 9);
+    g.fillEllipse(mx, my + 1, 8, 10);
   } else {
     g.beginPath();
-    g.arc(mx, my - 5, 8, 0.3, Math.PI - 0.5);
+    g.arc(mx + 2, my - 8, 13, 0.4, Math.PI - 0.6);
     g.strokePath();
   }
+}
+
+/**
+ * Kiminou: a frog ballerina in a classic plateau tutu, pink pointe shoes,
+ * arms open in second position and a little tiara.
+ */
+function drawBallerina(
+  g: Phaser.GameObjects.Graphics,
+  L: boolean,
+  tint: (col: number) => number,
+  c: number,
+): void {
+  const dark = L ? c : mix(c, 0x000000, 0.22);
+  const belly = L ? c : mix(c, 0xffffff, 0.45);
+  const tutu = tint(0xff9fcf);
+  const tutuDk = tint(0xf27ab6);
+  const tutuLt = tint(0xffd0e8);
+  // legs on pointe, ribbons crossing up the ankles
+  for (const s of [-1, 1]) {
+    g.lineStyle(9, dark, 1);
+    g.lineBetween(s * 10, 20, s * 13, 46);
+    g.fillStyle(tint(0xff8fc0), 1);
+    g.fillEllipse(s * 13, 49, 11, 13);
+    if (!L) {
+      g.lineStyle(1.6, 0xffc2dc, 1);
+      g.lineBetween(s * 9, 42, s * 17, 36);
+      g.lineBetween(s * 17, 42, s * 9, 36);
+      g.fillStyle(0xffffff, 0.5);
+      g.fillEllipse(s * 12, 46, 4, 3);
+    }
+  }
+  // arms open in second position
+  for (const s of [-1, 1]) {
+    g.lineStyle(7, c, 1);
+    g.beginPath();
+    g.moveTo(s * 18, 0);
+    g.lineTo(s * 36, -4);
+    g.lineTo(s * 52, 2);
+    g.strokePath();
+    g.fillStyle(c, 1);
+    g.fillCircle(s * 54, 3, 5);
+  }
+  // torso + pink bodice
+  g.fillStyle(c, 1);
+  g.fillEllipse(0, 4, 46, 40);
+  g.fillStyle(tutuDk, 1);
+  g.fillRoundedRect(-17, 0, 34, 20, 8);
+  g.fillStyle(tutu, 1);
+  g.fillRoundedRect(-15, 1, 30, 17, 7);
+  // plateau tutu: flat, wide and ruffled
+  g.fillStyle(tutuDk, 1);
+  g.fillEllipse(0, 22, 112, 26);
+  for (let k = 0; k < 14; k++) {
+    const a = (k / 14) * Math.PI * 2;
+    g.fillCircle(Math.cos(a) * 52, 22 + Math.sin(a) * 11, 6);
+  }
+  g.fillStyle(tutu, 1);
+  g.fillEllipse(0, 19, 104, 20);
+  g.fillStyle(tutuLt, 1);
+  g.fillEllipse(0, 16, 74, 11);
+  if (!L) {
+    g.lineStyle(1.4, tutuDk, 0.8);
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2;
+      g.lineBetween(Math.cos(a) * 18, 16 + Math.sin(a) * 4, Math.cos(a) * 48, 20 + Math.sin(a) * 9);
+    }
+    g.fillStyle(0xffffff, 0.9);
+    for (const [x, y] of [
+      [-30, 18],
+      [8, 24],
+      [36, 16],
+      [-10, 14],
+    ] as const)
+      sparkle(g, x, y, 2.4);
+    // bow on the bodice
+    g.fillStyle(0xff5fa2, 1);
+    g.fillTriangle(0, 6, -7, 2, -7, 10);
+    g.fillTriangle(0, 6, 7, 2, 7, 10);
+    g.fillCircle(0, 6, 2.4);
+  }
+  // big frog head with the two eye bumps
+  g.fillStyle(c, 1);
+  g.fillEllipse(0, -26, 96, 52);
+  g.fillCircle(-24, -42, 17);
+  g.fillCircle(24, -42, 17);
+  if (L) return;
+  g.fillStyle(belly, 0.55);
+  g.fillEllipse(0, -14, 54, 16);
+  g.fillStyle(0xffffff, 0.25);
+  g.fillEllipse(-24, -50, 14, 6);
+  g.fillEllipse(24, -50, 14, 6);
+  // little tiara between the eyes
+  g.fillStyle(0xffd23f, 1);
+  g.fillRoundedRect(-11, -56, 22, 5, 2);
+  g.fillTriangle(-10, -55, -6, -55, -8, -62);
+  g.fillTriangle(-3, -55, 3, -55, 0, -66);
+  g.fillTriangle(6, -55, 10, -55, 8, -62);
+  g.fillStyle(0xff5fa2, 1);
+  g.fillCircle(0, -58, 2.2);
 }
 
 /** Tulipe: a pink 5-petal flower with yellow stamens, potted (the face is on the pot). */
