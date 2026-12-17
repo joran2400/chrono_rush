@@ -106,6 +106,8 @@ export interface CharactersConfig {
     /** Rewarded ads for coins allowed per local day. */
     adsPerDay: number;
   };
+  /** Test builds only: every hero is owned on load (keep false for a release). */
+  testUnlockAll?: boolean;
   duplicateRefund: Record<Rarity, number>;
   /** Clash-style upgrades: duplicates give cards, cards + coins give levels. */
   upgrade: {
@@ -164,10 +166,13 @@ export interface Profile {
 }
 
 /**
- * Bumped when a new version asks every player to unlock the heroes again:
- * older profiles keep their coins and stats but lose their collection.
+ * Profile generation, bumped when a new version resets something for every
+ * player. Below HEROES_RESET_EPOCH the collection restarts (starter only);
+ * below COINS_RESET_EPOCH the coins restart at `startCoins`.
  */
-export const HERO_EPOCH = 8;
+export const HERO_EPOCH = 9;
+export const HEROES_RESET_EPOCH = 8;
+export const COINS_RESET_EPOCH = 9;
 /** Lowest run level at which a win unlocks the mini-game in the sandbox. */
 export const SANDBOX_UNLOCK_LEVEL = 2;
 
@@ -243,12 +248,13 @@ export function sanitizeProfile(p: Partial<Profile> | null, cfg = CHARACTERS_CON
   if (!p) return base;
   const known = new Set(cfg.characters.map((c) => c.id));
   // Older collection generation: heroes start over (starter only, no cards, no levels).
-  const reset = (p.heroEpoch ?? 0) < HERO_EPOCH;
+  const epoch = p.heroEpoch ?? 0;
+  const reset = epoch < HEROES_RESET_EPOCH;
   const owned = reset
     ? [...base.owned]
     : Array.from(new Set([base.owned[0], ...(p.owned ?? []).filter((id) => known.has(id))]));
   return {
-    coins: Math.max(0, Math.floor(p.coins ?? base.coins)),
+    coins: epoch < COINS_RESET_EPOCH ? base.coins : Math.max(0, Math.floor(p.coins ?? base.coins)),
     owned,
     selected: p.selected && owned.includes(p.selected) ? p.selected : owned[0],
     dailyDate: p.dailyDate ?? '',

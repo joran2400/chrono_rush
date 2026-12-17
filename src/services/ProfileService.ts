@@ -1,4 +1,5 @@
 import {
+  CHARACTERS_CONFIG,
   claimAdReward,
   creditRun,
   localDay,
@@ -21,11 +22,17 @@ export class ProfileService {
   private loaded = false;
   private readonly listeners: Array<(p: Profile) => void> = [];
 
-  constructor(private readonly storage: StorageService) {}
+  constructor(
+    private readonly storage: StorageService,
+    /** Every hero owned on load (test builds, see `testUnlockAll`). */
+    private readonly unlockAll = CHARACTERS_CONFIG.testUnlockAll === true,
+  ) {}
 
   async load(): Promise<Profile> {
     if (!this.loaded) {
       this.profile = sanitizeProfile(await this.storage.get<Partial<Profile>>(KEY));
+      if (this.unlockAll)
+        this.profile = { ...this.profile, owned: CHARACTERS_CONFIG.characters.map((c) => c.id) };
       this.loaded = true;
     }
     return this.profile;

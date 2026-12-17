@@ -172,13 +172,18 @@ describe('profile economy', () => {
 
   it('persists selection only for owned characters', async () => {
     const storage = new MemoryStorage();
-    const svc = new ProfileService(storage);
+    const svc = new ProfileService(storage, false);
     await svc.load();
     await svc.select('drako');
     expect(svc.current.selected).toBe(CHARACTERS[0].id);
-    const reloaded = new ProfileService(storage);
+    const reloaded = new ProfileService(storage, false);
     expect((await reloaded.load()).coins).toBe(CHARACTERS_CONFIG.economy.startCoins);
   });
+});
+
+it('test unlock gives every hero', async () => {
+  const svc = new ProfileService(new MemoryStorage(), true);
+  expect((await svc.load()).owned).toHaveLength(CHARACTERS.length);
 });
 
 describe('character perks in the session', () => {
@@ -557,7 +562,7 @@ describe('rewarded ads for coins', () => {
 });
 
 describe('new collection generation', () => {
-  it('a profile from before the reset keeps its coins but restarts with the starter only', () => {
+  it('a profile from before the resets restarts with the starter only and start coins', () => {
     const p = sanitizeProfile({
       coins: 340,
       owned: ['neko', 'joran', 'kimy'],
@@ -565,15 +570,20 @@ describe('new collection generation', () => {
       levels: { joran: 4 },
       cards: { kimy: 3 },
     });
-    expect(p.coins).toBe(340);
+    expect(p.coins).toBe(CHARACTERS_CONFIG.economy.startCoins);
     expect(p.owned).toEqual([STARTER_ID]);
     expect(p.selected).toBe(STARTER_ID);
     expect(p.levels).toEqual({});
     expect(p.cards).toEqual({});
     expect(p.heroEpoch).toBe(HERO_EPOCH);
     // Saved again with the new epoch: nothing is reset a second time.
-    const again = sanitizeProfile({ ...p, owned: [STARTER_ID, 'kimy'] });
+    const again = sanitizeProfile({ ...p, coins: 340, owned: [STARTER_ID, 'kimy'] });
     expect(again.owned).toContain('kimy');
+    expect(again.coins).toBe(340);
+    // Generation 8 (collection already reset): only the coins restart.
+    const v8 = sanitizeProfile({ ...p, coins: 9000, heroEpoch: 8, owned: [STARTER_ID, 'kimy'] });
+    expect(v8.owned).toContain('kimy');
+    expect(v8.coins).toBe(CHARACTERS_CONFIG.economy.startCoins);
   });
 
   it('sandbox unlocks are kept', () => {

@@ -4,9 +4,10 @@
     "coinsPerSuccess": 3,
     "coinsPerMinute": 4,
     "dailyCap": 1800,
-    "adReward": 40,
+    "adReward": 50,
     "adsPerDay": 3
   },
+  "testUnlockAll": true,
   "duplicateRefund": {
     "common": 15,
     "rare": 40,

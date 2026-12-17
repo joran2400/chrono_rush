@@ -605,15 +605,22 @@ export class CharacterView extends Phaser.GameObjects.Container {
         break;
       }
       case 'squirrel': {
-        // dark bushy tail rising behind, its tip curling up between the ears
+        // round bushy tail rising behind the back, its top curling outward
+        const key: Array<[number, number, number]> = [
+          [34, 30, 13],
+          [48, 10, 18],
+          [56, -14, 21],
+          [50, -36, 21],
+          [36, -44, 17],
+          [26, -36, 12],
+        ];
         const pts: Array<[number, number, number]> = [];
-        for (let k = 0; k <= 10; k++) {
-          const t = k / 10;
-          pts.push([
-            34 + t * 10 + t * t * t * 14,
-            30 - t * 100,
-            16 + Math.sin(t * Math.PI * 0.85) * 12,
-          ]);
+        for (let k = 0; k <= 15; k++) {
+          const u = (k / 15) * (key.length - 1);
+          const i = Math.min(key.length - 2, Math.floor(u));
+          const f = u - i;
+          const [a, b] = [key[i], key[i + 1]];
+          pts.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]);
         }
         // fluffy scalloped outline: tufts all around the tail
         g.fillStyle(tint(0x8a4824), 1);
@@ -628,9 +635,10 @@ export class CharacterView extends Phaser.GameObjects.Container {
         if (!L) {
           // lighter fluffy core
           g.fillStyle(0xc4773e, 1);
-          for (const [x, y, r] of pts.slice(2)) g.fillCircle(x - r * 0.15, y - r * 0.1, r * 0.55);
+          for (const [x, y, r] of pts.slice(2, 14))
+            g.fillCircle(x - r * 0.15, y - r * 0.1, r * 0.55);
           g.fillStyle(0xe0a066, 0.8);
-          for (const [x, y, r] of pts.slice(4, 10))
+          for (const [x, y, r] of pts.slice(5, 11))
             g.fillCircle(x - r * 0.25, y - r * 0.2, r * 0.25);
         }
         // pointed tufted ears
@@ -1034,7 +1042,7 @@ export class CharacterView extends Phaser.GameObjects.Container {
         }
         for (let k = 0; k <= 12; k++) {
           const x = 52 - (k / 12) * 104;
-          head.push({ x, y: 2 + 14 * (1 - (x / 52) ** 2) });
+          head.push({ x, y: 4 + 20 * (1 - (x / 52) ** 2) });
         }
         g.fillStyle(0x1d7a4c, 1);
         g.fillPoints(head, true);
@@ -1071,13 +1079,13 @@ export class CharacterView extends Phaser.GameObjects.Container {
         break;
       }
       case 'cat':
-        // crescent moon patch, low on the left side, horns pointing right
-        g.fillStyle(0xdfe6ff, 1);
-        g.fillCircle(-20, 36, 8);
+        // small crescent moon on the forehead, horns pointing up
+        g.fillStyle(0xfff1b8, 1);
+        g.fillCircle(0, -30, 6);
         g.fillStyle(c, 1);
-        g.fillCircle(-16.5, 34, 7);
+        g.fillCircle(0, -33, 5.4);
         g.fillStyle(0xffffff, 0.9);
-        sparkle(g, -8, 42, 1.6);
+        sparkle(g, 9, -36, 1.4);
         break;
       case 'fox':
         g.fillStyle(0xffffff, 0.95);
@@ -2205,10 +2213,24 @@ export class CharacterView extends Phaser.GameObjects.Container {
         g.fillStyle(0xff6b8a, 1);
         g.fillEllipse(0, my + 10, 16, 7);
       } else {
-        frogTongue(g, my + 15);
-        g.lineStyle(4, 0x1f6a40, 1);
+        // wide open smile, a round pink tongue resting inside
+        g.fillStyle(0x1f4a30, 1);
         g.beginPath();
-        g.arc(0, my - 6, 22, 0.35, Math.PI - 0.35);
+        g.moveTo(-20, my - 4);
+        g.arc(0, my - 6, 20, 0.1, Math.PI - 0.1);
+        g.closePath();
+        g.fillPath();
+        g.fillStyle(0x7a2438, 1);
+        g.fillEllipse(0, my + 4, 26, 12);
+        g.fillStyle(0xff7a98, 1);
+        g.fillEllipse(0, my + 8, 22, 10);
+        g.fillStyle(0xffb3c6, 1);
+        g.fillEllipse(-4, my + 6, 8, 3.5);
+        g.lineStyle(1.6, 0xd8456a, 1);
+        g.lineBetween(0, my + 5, 0, my + 11);
+        g.lineStyle(3, 0x1f6a40, 1);
+        g.beginPath();
+        g.arc(0, my - 6, 21, 0.08, Math.PI - 0.08);
         g.strokePath();
       }
     } else if (sp === 'elf' && m === 'idle') {
@@ -2278,9 +2300,9 @@ export class CharacterView extends Phaser.GameObjects.Container {
       } else if (sp === 'fox') {
         // sly smirk, centered under the nose, one corner raised
         g.beginPath();
-        g.arc(0, my - 7, 8, 0.35, Math.PI - 0.35);
+        g.arc(0, my - 2, 8, 0.35, Math.PI - 0.35);
         g.strokePath();
-        g.lineBetween(7.5, my - 4, 11, my - 8);
+        g.lineBetween(7.5, my + 1, 11, my - 3);
       } else {
         if (sp === 'calico') {
           // little tongue poking out under the "w"
@@ -2402,7 +2424,7 @@ const SPECIES_COLOR: Partial<Record<Species, number>> = {
   squirrel: 0xc0703a,
   robot: 0xa7adba,
   elf: 0x3fbf6a,
-  duck: 0xdcdee4,
+  duck: 0x6fbf72,
   ballerina: 0x5ccf6e,
   dragon: 0x26222e,
   pickle: 0x5e9a34,
@@ -2530,31 +2552,6 @@ function duckBill(g: Phaser.GameObjects.Graphics, m: Mood, my: number): void {
 }
 
 /** Kroa's tongue hanging out of the mouth with a mosquito on the tip. */
-function frogTongue(g: Phaser.GameObjects.Graphics, my: number): void {
-  g.fillStyle(0xff6b8a, 1);
-  beam(g, 4, my - 1, 12, my + 12, 9);
-  g.fillCircle(14, my + 16, 7.5);
-  g.lineStyle(1.5, 0xd8456a, 1);
-  g.lineBetween(6, my + 1, 12, my + 12);
-  // mosquito
-  const x = 16;
-  const y = my + 11;
-  g.fillStyle(0xdff3ff, 0.75);
-  g.fillEllipse(x - 4, y - 7, 9, 5);
-  g.fillEllipse(x + 5, y - 7, 9, 5);
-  g.lineStyle(1.2, 0x3a3f4f, 1);
-  for (const s of [-1, 1]) {
-    g.lineBetween(x + s * 2, y, x + s * 7, y + 5);
-    g.lineBetween(x + s * 1, y + 1, x + s * 4, y + 7);
-  }
-  g.lineBetween(x - 4, y - 1, x - 11, y - 3);
-  g.fillStyle(0x3a3f4f, 1);
-  g.fillEllipse(x, y - 1, 9, 4.6);
-  g.fillCircle(x - 4.5, y - 1.5, 2.4);
-  g.fillStyle(0xff3b30, 1);
-  g.fillCircle(x - 5.2, y - 2.1, 0.9);
-}
-
 /** Small heart centered on (x, y). Uses the current fill. */
 function heart(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number): void {
   g.fillCircle(x - r * 0.5, y - r * 0.25, r * 0.6);
@@ -2644,12 +2641,10 @@ function pickleMouth(g: Phaser.GameObjects.Graphics, m: Mood, my: number): void 
 }
 
 /**
- * Sonia: chubby crayon-style turtle seen in three-quarter view, a big round
- * head in front of a domed shell with yellow ring markings, nibbling a leaf.
- * Ink outlines: each part is drawn grown by OUT in ink, then filled.
+ * Sonia: chubby turtle seen in three-quarter view, a big round head in front
+ * of a domed shell with yellow ring markings, nibbling a leaf.
  */
 const TURTLE_HEAD = { x: 16, y: -24, r: 28 };
-const OUT = 3;
 function drawTurtle(
   g: Phaser.GameObjects.Graphics,
   L: boolean,
@@ -2661,12 +2656,8 @@ function drawTurtle(
   const ring = tint(0xe6d84e);
   const band = tint(0xf2c94c);
   const H = TURTLE_HEAD;
-  /** Fills a shape twice: grown in ink (outline), then in its color. */
+  /** Fills a shape (`grow` is 0: kept for the shape helpers). */
   const inked = (col: number, draw: (grow: number) => void) => {
-    if (!L) {
-      g.fillStyle(INK, 1);
-      draw(OUT);
-    }
     g.fillStyle(col, 1);
     draw(0);
   };
@@ -2684,8 +2675,6 @@ function drawTurtle(
     );
     if (!L) {
       for (const d of [-7, 0, 7]) {
-        g.fillStyle(INK, 1);
-        g.fillEllipse(x + d * k, y + 1, 7.5, 6.5);
         g.fillStyle(0xf3e7a0, 1);
         g.fillEllipse(x + d * k, y + 1, 5, 4);
       }
@@ -2704,6 +2693,7 @@ function drawTurtle(
     }
     return dome;
   };
+  inked(tint(0x3a8a30), (o) => g.fillPoints(domePts(o + 3), true));
   inked(shell, (o) => g.fillPoints(domePts(o), true));
   if (!L) {
     // yellow ring markings (scutes) and a darker plate grid
@@ -2718,9 +2708,7 @@ function drawTurtle(
       [-26, 10, 9, 7, 0],
       [-2, 10, 7, 6, 0],
     ] as const) {
-      g.lineStyle(5, 0xd4c33e, 1);
-      g.strokePoints(ellipsePts(x, y, rx, ry, rot), true);
-      g.lineStyle(2.5, ring, 1);
+      g.lineStyle(3.5, ring, 0.9);
       g.strokePoints(ellipsePts(x, y, rx, ry, rot), true);
     }
     g.fillStyle(0xffffff, 0.2);
@@ -2749,7 +2737,12 @@ function drawTurtle(
       g.lineBetween(x, y, x - 2, y + 11);
     }
   }
-  // neck + big round head with a muzzle bump
+  // neck + big round head with a muzzle bump, a soft shade behind them
+  if (!L) {
+    g.fillStyle(0x000000, 0.14);
+    g.fillCircle(H.x - 3, H.y + 3, H.r + 2);
+    g.fillEllipse(9, 8, 34, 36);
+  }
   inked(skin, (o) => g.fillEllipse(12, 6, 30 + o * 2, 34 + o * 2));
   inked(skin, (o) => {
     g.fillCircle(H.x, H.y, H.r + o);
@@ -2784,10 +2777,10 @@ function turtleFace(g: Phaser.GameObjects.Graphics, m: Mood, blink: boolean): vo
     { x: H.x - 12, y: H.y - 4 },
     { x: H.x + 14, y: H.y - 3 },
   ];
-  // blush
-  g.fillStyle(0xffa860, 0.55);
-  g.fillEllipse(H.x - 22, H.y + 12, 13, 7);
-  g.fillEllipse(H.x + 24, H.y + 12, 10, 7);
+  // cheeks
+  g.fillStyle(0xff6f9f, 0.5);
+  g.fillEllipse(H.x - 22, H.y + 12, 15, 8);
+  g.fillEllipse(H.x + 24, H.y + 12, 12, 8);
   for (const e of eyes) {
     if (blink || m === 'happy') {
       g.lineStyle(4, INK, 1);
@@ -2797,15 +2790,20 @@ function turtleFace(g: Phaser.GameObjects.Graphics, m: Mood, blink: boolean): vo
       g.strokePath();
       continue;
     }
+    // the game's glossy eyes: dark iris, star highlight, blue reflection
+    const r = m === 'scared' ? 6 : 10.5;
     g.fillStyle(INK, 1);
-    g.fillEllipse(e.x, e.y, 21, 25);
-    g.fillStyle(0xfffbe8, 1);
-    g.fillEllipse(e.x, e.y, 16, 20);
-    g.fillStyle(0x0b0d16, 1);
-    const pr = m === 'scared' ? 4 : 6.5;
-    g.fillCircle(e.x + 1, e.y + 2, pr);
+    g.fillEllipse(e.x, e.y + 1, r * 2, r * 2.2);
+    if (m === 'scared') {
+      g.fillStyle(0xffffff, 1);
+      g.fillCircle(e.x - 2, e.y - 1, 2);
+      continue;
+    }
     g.fillStyle(0xffffff, 1);
-    g.fillCircle(e.x - 1, e.y - 1, m === 'scared' ? 1.5 : 2.4);
+    sparkle(g, e.x - 3, e.y - 4, 2.6);
+    g.fillCircle(e.x + 3.5, e.y + 5, 2);
+    g.fillStyle(0x6f7bff, 0.35);
+    g.fillEllipse(e.x, e.y + 7, r * 1.3, r * 0.6);
   }
   // brows: soft arcs, tilted when sad
   g.lineStyle(3, INK, 1);
